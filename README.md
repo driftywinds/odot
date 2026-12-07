@@ -59,7 +59,7 @@ welcome screen and sign in later when you want to sync.
   and the device relay.
 
 - Package / bundle id: `com.dw.otda`
-- Target server: OpenTodo **v1.16.0** (`/api/v1`), backward-compatible with
+- Target server: OpenTodo **v1.17.2** (`/api/v1`), backward-compatible with
   **v1.5.0 and later**; see [the impact history](docs/IMPACT.md)
 - Platforms: Android, iOS (the home-screen widget, the quick-add popup and the
   exact-alarm reminders are Android only)

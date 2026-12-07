@@ -3,15 +3,16 @@
 One running compatibility record, kept up to date after each OpenTodo release.
 **Do not create a new `opentodo-x.y-impact.md`; add a new entry here.**
 
-Last checked: **5 December 2026** against OpenTodo **v1.16.0**.
+Last checked: **7 December 2026** against OpenTodo **v1.17.2**.
 
 ## Current status
 
-- **Odot target:** OpenTodo **v1.16.0** (`/api/v1`).
-- **Supported servers:** OpenTodo **v1.5.0 through v1.16.x**.
+- **Odot target:** OpenTodo **v1.17.2** (`/api/v1`).
+- **Supported servers:** OpenTodo **v1.5.0 through v1.17.x**.
 - **Odot build:** current release works without a compatibility change.
-- **Server migrations:** OpenTodo's `0077` and `0078` are additive and handled by
-  the server on start; 1.16 adds no migration. Odot has no migration to run.
+- **Server migrations:** OpenTodo `0079` and `0080` add tables for synced
+  calendar colours and form links. They are additive and run on the server;
+  Odot has no migration to run.
 
 The OpenTodo 1.x promise still holds: routes, task fields and error codes are
 added, not removed or changed. Odot keeps its field-level local replica and
@@ -47,6 +48,45 @@ guide. Odot is a **Path 3 (full offline)** client.
 No guide change is required for OpenTodo 1.16 compatibility.
 
 ## Version history
+
+### 1.17.2 — 7 December 2026
+
+The first published 1.17 release (1.17.0 and 1.17.1 were tagged but not
+published): all-workspaces views, Inbox sections, global custom fields, sharing
+with sub-projects, assignment from quick add, per-device notification categories,
+Home Assistant zones, and server-side service desks/request forms.
+
+- Server: **migrations `0079` and `0080`**, both additive; no new mandatory
+  setting. Service desks are off until the owner enables them.
+- API: **316 paths**, up from 311. The five additions are
+  `/settings/desks` (GET/PUT), `/forms/{id}/link` (POST/GET/DELETE),
+  `/forms/{token}` (GET), `/forms/{token}/submit` (POST) and
+  `/places/home-assistant` (PUT). No paths or operations were removed.
+- Sync: the `/api/v1/sync` path and its request/response schema are unchanged.
+- Schema additions: `project.desk`; `task.request_status` and `task.requester`
+  (`requester` is E2EE content); `field.workspace_id = "*"` for global fields;
+  a new `form` entity; `label.hidden_props`; `comment.visibility`;
+  `place.managed_by`; view-level `hidden_props`; `user_prefs` fields for
+  all-workspaces and hidden properties; `focus_flow_ratio`; `unlinked_mentions`;
+  and new error codes for desks/forms. All are additive.
+- UI: web/native app features only; the server also adds the Android Project
+  widget metadata, but that widget belongs to OpenTodo's own Android app.
+- Data: existing task/project/note/comment shapes are unchanged.
+
+**Effect on Odot:** **none required for compatibility.** Odot's sync path,
+field-level replica and `/api/v1` calls are unchanged. It tolerates the new
+fields/entities by design. `form` rows are stored but not shown; Inbox sections,
+global fields and all-workspaces views are ignored by Odot's own screens; a task
+with `requester`/`request_status` still opens and edits normally. Service desks
+are off by default and refused on E2EE accounts, so they cannot appear in an
+encrypted Odot account.
+
+**Optional, not required:** add a Desk/Forms UI, global-field support, Inbox
+section grouping, workspace-wide views, Home Assistant place management, or
+per-device push notification categories. These are feature work, not a
+compatibility release. Adding `requester` (and `form` content fields) to Odot's
+E2EE content table would be harmless hardening, but Odot never writes those
+fields and does not display them today.
 
 ### 1.16.0 — 4 December 2026
 

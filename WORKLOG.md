@@ -1,5 +1,34 @@
 # Work log
 
+## 2026-12-07 17:35 — OpenTodo v1.17.2 impact check
+
+**Goal:** Check the new OpenTodo release against Odot's server target and decide
+whether a compatibility change is needed.
+
+**Findings:**
+- Newest OpenTodo release: **v1.17.2** (7 December 2026); 1.17.0/1.17.1 were
+  tagged but never published.
+- OpenAPI: **311 → 316 paths**; five additions only, no removals. `/api/v1/sync`
+  and its schema are byte-identical.
+- Sync fields added, all additive: project `desk`; task `request_status`,
+  `requester`; field `workspace_id="*"`; new `form` entity; label/comment/place/
+  view/user-pref additions; desks/forms errors.
+- Server migrations `0079`/`0080` are additive; no new mandatory setting.
+- Service desks are off by default and refused on E2EE accounts. Odot's unknown
+  field/entity tolerance covers `form` and the new task/project fields.
+
+**Decision:** no Odot compatibility code or release required. Updated target and
+supported range to v1.17.2 / v1.5–v1.17.x. Desk/Forms, global fields, Inbox
+sections, all-workspaces and Home Assistant places are optional features.
+
+**Validation:** compared v1.16.0 and v1.17.2 `openapi.json`, `ops.go`,
+`contentfields.go` and `docs/api.md`; docs updated. No app tests needed for a
+documentation-only change.
+
+**Release:** none.
+
+---
+
 ## 2026-12-07 13:40 — Compact, 90% defaults
 
 **Goal:** Make the app and widget start compact with 90% text for new/unchanged
