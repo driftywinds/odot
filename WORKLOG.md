@@ -22,9 +22,12 @@ save window; the next widget tap must reach the launcher immediately.
 - No Dart refresh removed: saves and reminders still complete in the popup
   isolate, but no longer hold the foreground.
 
-**Validation:** Android debug build succeeds; awaiting v1.8.11 on-device logcat.
+**Validation:** Android debug build succeeds. v1.8.11 installed over v1.8.10 on
+the CPH2649IN; the reported tap-through bug is no longer reproducible after
+dismissing the sheet and tapping the next widget row.
 
-**Release:** not started.
+**Release:** [Odot v1.8.11](https://github.com/driftywinds/odot/releases/tag/v1.8.11)
+(prerelease flag kept, six assets, release workflow `47774902893`).
 
 ---
 
