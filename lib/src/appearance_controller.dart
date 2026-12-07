@@ -19,9 +19,9 @@ class AppearanceController extends ChangeNotifier {
 
   String _themeChoice = 'dark';
   String _darkStyle = 'amoled';
-  String _density = 'comfortable';
+  String _density = 'compact';
   String _rowDetails = 'all';
-  double _textScale = 1;
+  double _textScale = 0.9;
   bool _showWeekStats = false;
   bool _showDailyNoteCard = true;
   bool _useAllo = true;
@@ -55,8 +55,8 @@ class AppearanceController extends ChangeNotifier {
     } else {
       _darkStyle = prefs.getString(darkPref) ?? 'amoled';
     }
-    _density = prefs.getString(densityPref) ?? 'comfortable';
-    _textScale = (prefs.getDouble(textScalePref) ?? 1)
+    _density = prefs.getString(densityPref) ?? 'compact';
+    _textScale = (prefs.getDouble(textScalePref) ?? 0.9)
         .clamp(0.8, 1.4)
         .toDouble();
     _rowDetails = prefs.getString(rowDetailsPref) ?? 'all';

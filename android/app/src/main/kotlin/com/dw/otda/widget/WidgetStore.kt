@@ -120,8 +120,8 @@ internal class WidgetStyle(
 
     companion object {
         fun read(prefs: SharedPreferences): WidgetStyle = WidgetStyle(
-            scale = readInt(prefs, "widget_text_scale", 100).coerceIn(70, 160) / 100f,
-            density = when (readChoice(prefs, "widget_density", setOf("compact", "standard", "roomy"), "standard")) {
+            scale = readInt(prefs, "widget_text_scale", 90).coerceIn(70, 160) / 100f,
+            density = when (readChoice(prefs, "widget_density", setOf("compact", "standard", "roomy"), "compact")) {
                 "compact" -> 0.85f
                 "roomy" -> 1.2f
                 else -> 1f

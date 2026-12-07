@@ -5,8 +5,8 @@ void main() {
   test('defaults match the native side', () {
     final p = const WidgetSettings().toPrefs();
     expect(p, {
-      'widget_text_scale': 100,
-      'widget_density': 'standard',
+      'widget_text_scale': 90,
+      'widget_density': 'compact',
       'widget_theme': 'system',
       'widget_background': 100,
       'widget_show_sections': true,
@@ -39,7 +39,7 @@ void main() {
     };
     final s = WidgetSettings.fromPrefs((k) => odd[k]);
     expect(s.textScalePct, 160);
-    expect(s.density, 'standard');
+    expect(s.density, 'compact');
     expect(s.theme, 'system');
     expect(s.backgroundPct, 20);
     expect(s.showDue, isTrue);

@@ -1,5 +1,24 @@
 # Work log
 
+## 2026-12-07 13:40 — Compact, 90% defaults
+
+**Goal:** Make the app and widget start compact with 90% text for new/unchanged
+installs.
+
+**Decisions:**
+- Appearance defaults: `density = compact`, `textScale = 0.9` (90%).
+- Widget defaults: `textScalePct = 90`, `density = compact`; the Kotlin fallback
+  in `WidgetStyle.read` matches.
+- Existing saved choices are respected; only the fallback/default changed.
+- Updated the widget default unit tests and added an appearance-default test.
+
+**Validation:** analyzer clean; targeted tests pass; full suite **745 passed,
+1 skipped**.
+
+**Release:** v1.8.12 pending.
+
+---
+
 ## 2026-12-07 13:20 — Widget popup: move the released window behind home
 
 **Goal:** Stop the dismissed task-sheet window holding focus for its two-second

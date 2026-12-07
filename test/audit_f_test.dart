@@ -25,6 +25,14 @@ void main() {
     await db.close();
   });
 
+  test('appearance defaults are compact and 90 percent', () async {
+    SharedPreferences.setMockInitialValues({});
+    final controller = AppearanceController();
+    await controller.load(await SharedPreferences.getInstance());
+    expect(controller.density, 'compact');
+    expect(controller.textScale, 0.9);
+  });
+
   test('appearance preferences load and persist typed values', () async {
     SharedPreferences.setMockInitialValues({
       'ui.theme': 'light',

@@ -8,8 +8,8 @@ import 'package:home_widget/home_widget.dart';
 /// special decoding. Keep the keys and the defaults in step with `TasksWidget.kt`.
 class WidgetSettings {
   const WidgetSettings({
-    this.textScalePct = 100,
-    this.density = 'standard',
+    this.textScalePct = 90,
+    this.density = 'compact',
     this.theme = 'system',
     this.backgroundPct = 100,
     this.showSections = true,
