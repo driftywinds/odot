@@ -30,9 +30,11 @@
 
 **Validation:** analyzer clean; **761 passed, 1 skipped** (one unrelated
 task-sheet case failed once under parallel load and passed both alone and on a
-full rerun); connect-screen tests pass.
+full rerun); connect-screen tests pass. The released v1.8.14 APK installs and
+renders the fresh welcome form; SHA-256 matches `SHA256SUMS`.
 
-**Release:** v1.8.14 pending.
+**Release:** [Odot v1.8.14](https://github.com/driftywinds/odot/releases/tag/v1.8.14),
+marked **latest**; six assets; release workflow `47836264873`.
 
 ---
 
