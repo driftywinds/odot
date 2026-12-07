@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.android.FlutterActivityLaunchConfigs
@@ -24,7 +25,10 @@ class TaskSheetActivity : FlutterActivity() {
 
     private var channel: MethodChannel? = null
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val finishWatchdog = Runnable { finishAndRemoveTask() }
+    private val finishWatchdog = Runnable {
+        Log.w("OdotPopup", "watchdog: removing a window that did not close")
+        finishAndRemoveTask()
+    }
 
     override fun getDartEntrypointFunctionName(): String = "taskSheetMain"
 
@@ -56,16 +60,24 @@ class TaskSheetActivity : FlutterActivity() {
                     finishAndRemoveTask()
                 }
                 "release" -> {
-                    // The sheet is gone but Dart is still saving. Let touches fall
-                    // through to the launcher, and guarantee this transparent
-                    // window cannot outlive the save if Dart is stuck.
-                    window?.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
+                    // The sheet is gone but Dart is still saving. Make this window
+                    // invisible and non-interactive, and put it behind the home
+                    // screen, so the next widget tap reaches the launcher instead
+                    // of queueing behind a transparent focused activity.
+                    window?.addFlags(
+                        WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                    )
                     window?.setDimAmount(0f)
+                    window?.attributes = window?.attributes?.apply { alpha = 0f }
+                    val moved = moveTaskToBack(true)
+                    Log.i("OdotPopup", "release: movedBack=$moved finishing=$isFinishing")
                     mainHandler.removeCallbacks(finishWatchdog)
                     mainHandler.postDelayed(finishWatchdog, RELEASE_WATCHDOG_MS)
                     result.success(true)
                 }
                 "close" -> {
+                    Log.i("OdotPopup", "close requested")
                     mainHandler.removeCallbacks(finishWatchdog)
                     result.success(true)
                     finishAndRemoveTask()
@@ -87,8 +99,13 @@ class TaskSheetActivity : FlutterActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         mainHandler.removeCallbacks(finishWatchdog)
+        Log.i("OdotPopup", "new task intent while releasing")
         // A new row was tapped while releasing: this window is a live sheet again.
-        window?.clearFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
+        window?.clearFlags(
+            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+        )
+        window?.attributes = window?.attributes?.apply { alpha = 1f }
         intent.getStringExtra(EXTRA_ID)?.takeIf { it.isNotBlank() }?.let { channel?.invokeMethod("task", it) }
     }
 

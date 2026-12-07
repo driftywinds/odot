@@ -1,5 +1,33 @@
 # Work log
 
+## 2026-12-07 13:20 — Widget popup: move the released window behind home
+
+**Goal:** Stop the dismissed task-sheet window holding focus for its two-second
+save window; the next widget tap must reach the launcher immediately.
+
+**Diagnosis from live logcat (v1.8.10, CPH2649IN):**
+- `TaskSheetActivity` was launched, then stayed top/focused while Dart was
+  refreshing. It was removed only by the native 2 s watchdog; log:
+  `watchdog: removing a window that did not close` at `13:14:45.17`.
+- During that window `mCurrentFocus` stayed on `TaskSheetActivity`, so early taps
+  on the next widget row were lost. The duplicate-row fix itself was working:
+  the on-device widget shows each task once.
+
+**Fix:**
+- On `release`, also clear focus, set window alpha to 0, and call
+  `moveTaskToBack(true)`, so home owns focus while Dart finishes saving.
+- Restore alpha/flags in `onNewIntent` when a new row arrives.
+- Keep the 2 s watchdog as a last resort; add `OdotPopup` logcat markers:
+  `release: movedBack=...`, `close requested`, `watchdog: ...`.
+- No Dart refresh removed: saves and reminders still complete in the popup
+  isolate, but no longer hold the foreground.
+
+**Validation:** Android debug build succeeds; awaiting v1.8.11 on-device logcat.
+
+**Release:** not started.
+
+---
+
 ## 2026-12-07 12:00 — Widget tap overlay and duplicate rows
 
 **Goal:** Make a widget-row tap leave no invisible window behind, and stop the
