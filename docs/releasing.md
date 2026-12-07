@@ -18,6 +18,11 @@ Two workflows, adapted from the scrobbler project:
   the universal APK, one APK per ABI and the Play bundle, uploads them and
   publishes a GitHub release.
 
+**GitHub releases stay prereleases by default.** The workflow creates them with
+`prerelease: true`; do not mark one latest or clear the flag unless the user
+explicitly asks for that release to be public/latest. This is deliberate: tags
+are produced for testing, while promotion is a separate decision.
+
 Add these repository secrets before the first signed release:
 
 | Secret | What it is |

@@ -21,7 +21,8 @@ stale server list, theme, session or replica restored by the OS.
 **Validation:** XML parsed; backup-policy test passes; analyzer clean; full suite
 **763 passed, 1 skipped**. iOS native code is not compiled on Windows.
 
-**Release:** v1.8.15 pending.
+**Release:** [Odot v1.8.15](https://github.com/driftywinds/odot/releases/tag/v1.8.15),
+kept as a **prerelease** (not promoted to latest, per release policy); six assets.
 
 ---
 
