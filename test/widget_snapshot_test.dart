@@ -44,6 +44,23 @@ void main() {
     expect(labels, ['Today', 'Overdue', 'Tomorrow', 'This week', 'Later']);
   });
 
+  test('a task id arriving twice is shown once', () {
+    final duplicate = task('same', {
+      'title': 'Only once',
+      'due': {'date': today},
+    });
+    final snapshot = buildWidgetSnapshot(
+      [duplicate, duplicate],
+      const [],
+      today: today,
+    );
+    final tasks = [
+      for (final row in snapshot['rows'] as List)
+        if ((row as Map)['t'] == 'task') row,
+    ];
+    expect(tasks, hasLength(1));
+  });
+
   test('task rows carry the priority the widget colours the ring from', () {
     final snapshot = buildWidgetSnapshot(
       [

@@ -81,6 +81,7 @@ List<_Candidate> _candidates(
   Set<String> pinned = const {},
 }) {
   final rows = <_Candidate>[];
+  final seen = <String>{};
   bool finishedToday(Task task) {
     final millis = task.completedAt;
     if (millis == null || task.isDeleted) return false;
@@ -94,6 +95,9 @@ List<_Candidate> _candidates(
 
   for (final task in tasks) {
     if (task.isDeleted) continue;
+    // The same id can arrive twice while two refresh paths overlap in the
+    // isolate; a task belongs in the glance list once.
+    if (!seen.add(task.id)) continue;
     // Pinned open tasks come before every other section, even Done today. A
     // completed task is never pinned; its pin is cleared by the repository.
     if (pinned.contains(task.id) && !task.isCompleted) {

@@ -117,7 +117,7 @@ class AppState extends ChangeNotifier {
       } on FormatException {
         refused = change.value;
       }
-      if (gone || jsonEncode(row?[change.field]) != jsonEncode(refused)) {
+      if (gone || jsonEncode(row[change.field]) != jsonEncode(refused)) {
         await db.clearRejectedOp(change.opId);
       }
     }

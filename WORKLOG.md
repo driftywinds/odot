@@ -1,5 +1,42 @@
 # Work log
 
+## 2026-12-07 12:00 — Widget tap overlay and duplicate rows
+
+**Goal:** Make a widget-row tap leave no invisible window behind, and stop the
+widget occasionally drawing every task twice.
+
+**Decisions:**
+- The row tap goes through `WidgetActionActivity` → transparent
+  `TaskSheetActivity`. On dismiss, Dart releases the window (touch-through) and
+  then refreshes widget/reminder surfaces before closing. If that refresh hangs,
+  the transparent activity lived on; added a **2 s native watchdog** that always
+  removes the task, bounded the Dart refresh, and removed the watchdog on a new
+  row tap.
+- The collection adapter URI included the **theme**. A style change therefore
+  looked like a different adapter, which can leave the old adapter's rows next
+  to the new one on some launchers. The adapter identity is now one stable URI
+  per widget instance (`odot-widget://list/<id>`); the theme remains a layout
+  change.
+- Added defensive de-duplication by task id/day/series/occurrence in both the
+  snapshot builder and the native `visibleRows`, with a `Log.w` diagnostic when
+  a duplicate is dropped. Sections are de-duplicated too.
+- `WidgetActionActivity` still uses `finish()`; `finishAndRemoveTask()` there
+  risked removing the task holding the just-started sheet.
+
+**Trajectory:**
+- [x] Diagnose popup activity lifecycle
+- [x] Add native watchdog + Dart timeout
+- [x] Stabilise adapter identity
+- [x] De-duplicate snapshot/native rows
+- [ ] Full suite, Android build and v1.8.3 release
+
+**Validation:** analyzer clean; full suite **744 passed, 1 skipped**; widget
+snapshot/ops tests pass; Android debug build succeeds. Release build pending.
+
+**Release:** not started.
+
+---
+
 ## 2026-12-05 11:45 — Notes across the app
 
 **Goal:** Reuse the Yjs task-note path for standalone notes, project notes,

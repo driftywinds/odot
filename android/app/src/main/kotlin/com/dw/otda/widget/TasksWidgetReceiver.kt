@@ -152,9 +152,11 @@ internal object WidgetRenderer {
 
             val adapter = Intent(context, TasksWidgetService::class.java)
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-                // The theme is part of the identity: a different one is a different adapter, so the
-                // launcher drops the old layouts instead of mixing the two.
-                .setData(Uri.parse("odot-widget://list/$appWidgetId/${style.theme}"))
+                // One stable adapter identity per widget instance. The theme is
+                // a layout swap, not a different data set: keying the URI by
+                // theme let an old adapter survive a style change and draw its
+                // rows alongside the new one (the duplicate-task bug).
+                .setData(Uri.parse("odot-widget://list/$appWidgetId"))
             views.setRemoteAdapter(R.id.list, adapter)
             views.setEmptyView(R.id.list, R.id.empty)
             views.setTextViewTextSize(R.id.empty_text, TypedValue.COMPLEX_UNIT_SP, style.sp(16))

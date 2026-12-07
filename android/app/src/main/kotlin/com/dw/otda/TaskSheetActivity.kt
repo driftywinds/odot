@@ -2,6 +2,8 @@ package com.dw.otda
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.android.FlutterActivityLaunchConfigs
@@ -21,6 +23,8 @@ import io.flutter.plugin.common.MethodChannel
 class TaskSheetActivity : FlutterActivity() {
 
     private var channel: MethodChannel? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val finishWatchdog = Runnable { finishAndRemoveTask() }
 
     override fun getDartEntrypointFunctionName(): String = "taskSheetMain"
 
@@ -52,12 +56,17 @@ class TaskSheetActivity : FlutterActivity() {
                     finishAndRemoveTask()
                 }
                 "release" -> {
-                    // The sheet is gone but Dart is still saving: let touches fall through to the
-                    // launcher so the widget answers at once instead of waiting for "close".
+                    // The sheet is gone but Dart is still saving. Let touches fall
+                    // through to the launcher, and guarantee this transparent
+                    // window cannot outlive the save if Dart is stuck.
                     window?.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
+                    window?.setDimAmount(0f)
+                    mainHandler.removeCallbacks(finishWatchdog)
+                    mainHandler.postDelayed(finishWatchdog, RELEASE_WATCHDOG_MS)
                     result.success(true)
                 }
                 "close" -> {
+                    mainHandler.removeCallbacks(finishWatchdog)
                     result.success(true)
                     finishAndRemoveTask()
                 }
@@ -68,6 +77,7 @@ class TaskSheetActivity : FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        mainHandler.removeCallbacks(finishWatchdog)
         channel?.setMethodCallHandler(null)
         channel = null
         super.cleanUpFlutterEngine(flutterEngine)
@@ -76,6 +86,7 @@ class TaskSheetActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        mainHandler.removeCallbacks(finishWatchdog)
         // A new row was tapped while releasing: this window is a live sheet again.
         window?.clearFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
         intent.getStringExtra(EXTRA_ID)?.takeIf { it.isNotBlank() }?.let { channel?.invokeMethod("task", it) }
@@ -94,5 +105,8 @@ class TaskSheetActivity : FlutterActivity() {
     companion object {
         const val CHANNEL = "com.dw.odot/tasksheet"
         const val EXTRA_ID = "id"
+
+        /** A refresh that has not finished by then must not leave an invisible window behind. */
+        private const val RELEASE_WATCHDOG_MS = 2_000L
     }
 }

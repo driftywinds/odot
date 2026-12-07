@@ -107,10 +107,15 @@ class _TaskSheetHostState extends State<_TaskSheetHost> {
       // before the window goes.
       if (mine == _generation) {
         // The sheet is already off screen; do not let this invisible window eat taps while saving.
-        await SystemBridge.releaseTaskSheet();
+        await SystemBridge.releaseTaskSheet().timeout(
+          const Duration(seconds: 2),
+          onTimeout: () {},
+        );
         if (repo != null && !handedToApp) {
           try {
-            await refreshTaskSurfaces(repo);
+            // The widget and reminder push must not keep the transparent window
+            // alive. A slow database read is reported, then the window closes.
+            await refreshTaskSurfaces(repo).timeout(const Duration(seconds: 2));
           } on Object catch (e) {
             await DebugLog.add(
               'task sheet refresh FAILED: $e',
@@ -118,7 +123,10 @@ class _TaskSheetHostState extends State<_TaskSheetHost> {
             );
           }
         }
-        await SystemBridge.closeTaskSheet();
+        await SystemBridge.closeTaskSheet().timeout(
+          const Duration(seconds: 2),
+          onTimeout: () {},
+        );
       }
     }
   }

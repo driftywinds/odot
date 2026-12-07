@@ -1,5 +1,7 @@
 package com.dw.otda.widget
 
+import android.util.Log
+
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -165,11 +167,31 @@ internal sealed interface WidgetRow {
  * and never a heading with nothing under it.
  */
 internal fun visibleRows(rows: List<WidgetRow>, showCompleted: Boolean, showSections: Boolean): List<WidgetRow> {
-    val kept = rows.filter { it !is WidgetRow.Task || showCompleted || !it.done }
-    val out = ArrayList<WidgetRow>(kept.size)
-    for ((index, row) in kept.withIndex()) {
+    val seenTasks = HashSet<String>()
+    val seenSections = HashSet<String>()
+    val kept = rows.filter { row ->
+        when (row) {
+            is WidgetRow.Section -> {
+                val fresh = seenSections.add(row.label)
+                if (!fresh) Log.w("OdotWidget", "dropped duplicate section '${row.label}'")
+                fresh
+            }
+            is WidgetRow.Task -> {
+                // A task id may repeat when two refresh paths or an old adapter
+                // overlap; draw one row for it. Keep the day/series identity in
+                // the key so two legitimate occurrences are not collapsed.
+                val key = "${row.id}\u0000${row.day}\u0000${row.sid}\u0000${row.occ}"
+                val fresh = seenTasks.add(key)
+                if (!fresh) Log.w("OdotWidget", "dropped duplicate task '${row.title}' (${row.id})")
+                fresh
+            }
+        }
+    }
+    val shown = kept.filter { it !is WidgetRow.Task || showCompleted || !it.done }
+    val out = ArrayList<WidgetRow>(shown.size)
+    for ((index, row) in shown.withIndex()) {
         if (row is WidgetRow.Section) {
-            val next = kept.getOrNull(index + 1)
+            val next = shown.getOrNull(index + 1)
             if (!showSections || next == null || next is WidgetRow.Section) continue
         }
         out.add(row)
