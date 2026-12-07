@@ -38,12 +38,13 @@
 - [x] Implement bare repeat and unit durations
 - [x] Tests and docs
 - [x] Analyze and full suite
-- [ ] Release v1.8.13 and mark latest
+- [x] Release v1.8.13 and mark latest
 
 **Validation:** analyzer clean; **759 passed, 1 skipped**; all shared vectors
 unchanged.
 
-**Release:** v1.8.13 pending.
+**Release:** [Odot v1.8.13](https://github.com/driftywinds/odot/releases/tag/v1.8.13),
+marked **latest** (prerelease off), six assets; release workflow `47821563580`.
 
 ---
 
