@@ -121,8 +121,27 @@ English, a project named *Work* (`w`).
 | `Draft ~deep 30m/2h` | `Draft` | energy deep (if energy is on); spent 30 min of a 2 h estimate |
 | `Stretch remind me 30 min before` | `Stretch` | reminder: 30 minutes before the due |
 | `Standup every weekday at 9:30` | `Standup` | recurrence `every weekday`, due time `09:30` |
+| `Water plants repeat daily till 26/11/2027` | `Water plants` | recurrence `every day until 2027-11-26`, first due today |
 | `Buy "tomorrow" candles` | `Buy tomorrow candles` | no date: quoted words are literal, the quote marks are dropped |
 | `Buy milk` | `Buy milk` | nothing but the title |
+
+### Recurrence with an end date
+
+A single period word can open a rule, with or without the `repeat` connector:
+`daily`, `weekly`, `monthly`, `yearly` (and `annually`). The same works as
+`every day`, `every week`, `every month`, `every year`.
+
+The end is `until` or `till`, followed by any date phrase the parser already
+understands: a numeric date (`26/11/2027`, `26-11-2027`, `26.11.2027`), a month
+name (`26 November 2027`, `Nov 26, 2027`), or a relative phrase (`tomorrow`).
+`the` before the date is optional (`until the 26/11/2027`). A sentence period or
+comma right after the date is treated as punctuation, not as part of the title.
+`from <date>` / `starting <date>` can set where the series starts; the first
+occurrence then supplies the due date.
+
+The slash in `daily/weekly/monthly/yearly` is documentation shorthand for four
+separate phrases, not one grammar token: type one period, for example
+`repeat daily till 26/11/2027`.
 
 ### Relative phrases: `in <n><unit>`
 

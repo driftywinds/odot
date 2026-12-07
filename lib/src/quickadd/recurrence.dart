@@ -407,7 +407,24 @@ RecurrenceMatch? _ruleAt(List<Token> tokens, int i, DateContext ctx) {
     startTail();
     final until = tail(k, 'untilWords');
     if (until != 0) {
-      final dm = matchDateAt(tokens, k + until, ctx);
+      var dateAt = k + until;
+      // "until the 26th" / "until the 26/11/2027": the article belongs to the
+      // date phrase, not to the task title.
+      var article = 0;
+      for (final w in ctx.vocabs) {
+        final n = phraseAt(
+          tokens,
+          dateAt,
+          w.ordinalArticles,
+          '${w.code}:until-article',
+        );
+        if (n > article) article = n;
+      }
+      var dm = matchDateAt(tokens, dateAt, ctx);
+      if (dm == null && article != 0) {
+        dateAt += article;
+        dm = matchDateAt(tokens, dateAt, ctx);
+      }
       if (dm != null && parseRule('$rule until ${dm.date}').ok) {
         rule += ' until ${dm.date}';
         k = dm.to;

@@ -794,14 +794,19 @@ bool _dateWordBefore(List<Token> tokens, int j, DateContext ctx) {
 ) {
   final t = _tok(tokens, j);
   if (t == null || t.quoted) return null;
-  final iso = _isoRe.firstMatch(t.norm);
+  // A sentence may end right after the date ("till 26/11/2027."). The token
+  // still covers the punctuation, so the title loses all of it, but the date
+  // grammar reads the date itself. A trailing dot stays optional for the German
+  // "12.11." form; stripping it here does not change that reading.
+  final norm = t.norm.replaceFirst(RegExp(r'[.,;:!?]+$'), '');
+  final iso = _isoRe.firstMatch(norm);
   if (iso != null) {
     final y = int.parse(iso[1]!),
         m = int.parse(iso[2]!),
         d = int.parse(iso[3]!);
     return isValidDate(y, m, d) ? (date: toISO(y, m, d), n: 1) : null;
   }
-  final m = numericDateRe.firstMatch(t.norm);
+  final m = numericDateRe.firstMatch(norm);
   if (m == null) return null;
   final dotted = m[2] == '.';
   // In a quick-add line, a month-first dashed day and month without a year is a
@@ -815,7 +820,7 @@ bool _dateWordBefore(List<Token> tokens, int j, DateContext ctx) {
     return null;
   }
   // A trailing dot only belongs to the German "12.11." form.
-  if (t.norm.endsWith('.') && !dotted) return null;
+  if (norm.endsWith('.') && !dotted) return null;
   // "9.30" is a time or a number in month/day locales; dotted dates are D.M only.
   if (dotted && ctx.dayMonthOrder != DayMonthOrder.dm) return null;
   final a = int.parse(m[1]!);

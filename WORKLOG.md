@@ -1,5 +1,44 @@
 # Work log
 
+## 2026-12-07 17:50 — Recurrence until dates in quick add
+
+**Goal:** Confirm and cover phrases such as
+`repeat daily till 26/11/2027`, and close the parser gaps around them.
+
+**Decisions:**
+- The core phrase was already understood: `repeat` is an optional connector,
+  `daily`/`weekly`/`monthly`/`yearly` are existing period words, and `until`/`till`
+  already consumed a following date. I did not duplicate that grammar.
+- Closed two real adjacent gaps found while probing: a sentence period/comma after
+  the numeric date used to leave the end phrase in the title, and `until the
+  <date>` left `until the` behind. Both are now consumed as part of the date tail.
+- Kept slash-separated `daily/weekly/monthly/yearly` as documentation shorthand,
+  not a literal grammar form. One period word is required; this is not a clash,
+  just ambiguity that should not be guessed.
+- No shared web vector changes: the new cases are Odot-side tests, so the ported
+  vectors remain byte-identical to the web copy.
+
+**Workflow:**
+- Probed the parser against every period word, `until`/`till`, numeric/month-name
+  dates, start phrases, and punctuation.
+- Patched `dates.dart` and `recurrence.dart`; added
+  `test/quickadd/recurrence_until_test.dart`; documented the forms.
+- Run targeted quick-add tests, then the full suite.
+
+**Trajectory:**
+- [x] Probe existing behaviour
+- [x] Patch punctuation and `until the` tail
+- [x] Add recurrence-until tests and parser docs
+- [x] Full suite and analyze
+- [x] Commit
+
+**Validation:** analyzer clean; **755 passed, 1 skipped**; all 306 shared
+quick-add vectors pass unchanged.
+
+**Release:** none requested; no version bump.
+
+---
+
 ## 2026-12-07 17:35 — OpenTodo v1.17.2 impact check
 
 **Goal:** Check the new OpenTodo release against Odot's server target and decide
