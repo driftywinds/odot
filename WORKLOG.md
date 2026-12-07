@@ -28,7 +28,7 @@ widget occasionally drawing every task twice.
 - [x] Add native watchdog + Dart timeout
 - [x] Stabilise adapter identity
 - [x] De-duplicate snapshot/native rows
-- [ ] Full suite, Android build and v1.8.3 release
+- [ ] Full suite, Android build and v1.8.10 release
 
 **Validation:** analyzer clean; full suite **744 passed, 1 skipped**; widget
 snapshot/ops tests pass; Android debug build succeeds. Release build pending.
