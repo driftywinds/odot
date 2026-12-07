@@ -158,7 +158,10 @@ Future<void> showSyncSheet(
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(status.label, style: theme.textTheme.titleLarge),
+                    child: Text(
+                      status.label,
+                      style: theme.textTheme.titleLarge,
+                    ),
                   ),
                 ],
               ),
@@ -174,7 +177,9 @@ Future<void> showSyncSheet(
                 leading: const Icon(Icons.schedule_rounded),
                 title: const Text('Last sync'),
                 trailing: Text(
-                  state.lastSync == null ? 'Never' : relativeAgo(state.lastSync!),
+                  state.lastSync == null
+                      ? 'Never'
+                      : relativeAgo(state.lastSync!),
                 ),
               ),
               if (state.rejectedCount > 0)
@@ -320,8 +325,7 @@ class _RejectedListState extends State<_RejectedList> {
                 trailing: FilledButton.tonal(
                   onPressed: () => widget.onFix(group.first),
                   child: Text(
-                    group.first.title != null &&
-                            _openable(group.first.entity)
+                    group.first.title != null && _openable(group.first.entity)
                         ? 'Fix'
                         : 'Clear',
                   ),

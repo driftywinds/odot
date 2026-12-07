@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/gestures.dart' show GestureRecognizer, TapGestureRecognizer;
+import 'package:flutter/gestures.dart'
+    show GestureRecognizer, TapGestureRecognizer;
 import 'package:flutter/services.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
@@ -442,7 +443,9 @@ abstract final class MarkdownEdit {
     _mapLines(c, (line, i) {
       final match = _anyMarker.firstMatch(line);
       final indent = match?[1] ?? RegExp(r'^\s*').firstMatch(line)![0]!;
-      final rest = match == null ? line.trimLeft() : line.substring(match[0]!.length);
+      final rest = match == null
+          ? line.trimLeft()
+          : line.substring(match[0]!.length);
       if (all) return '$indent$rest';
       final mark = prefix == '1. ' ? '${i + 1}. ' : prefix;
       return '$indent$mark$rest';
@@ -699,9 +702,8 @@ class _MarkdownViewState extends State<_MarkdownView> {
     // Parse only when the text changed; link recognizers are rebuilt with the
     // spans and released with them.
     if (_parsed != widget.data) {
-      _document = md.Document(
-        extensionSet: md.ExtensionSet.gitHubFlavored,
-      ).parse(widget.data);
+      _document = md.Document(extensionSet: md.ExtensionSet.gitHubFlavored)
+          .parse(widget.data);
       _parsed = widget.data;
     }
     _release();

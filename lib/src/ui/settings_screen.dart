@@ -20,8 +20,7 @@ import 'connect_screen.dart';
 import 'encryption_settings.dart';
 import 'export_screen.dart';
 import 'format.dart';
-import 'notes_screen.dart'
-    show loadNewNoteMode, newNoteModeKey, newNoteModes;
+import 'notes_screen.dart' show loadNewNoteMode, newNoteModeKey, newNoteModes;
 import 'reauth.dart';
 import 'settings/local_backup_card.dart';
 import 'settings_rows.dart';

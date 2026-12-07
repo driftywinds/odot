@@ -1653,294 +1653,301 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
         body: Stack(
           children: [
-        RefreshIndicator(
-          notificationPredicate: (_) => !widget.state.isLocalOnly,
-          onRefresh: _refresh,
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverAppBar(
-                pinned: true,
-                title: _view == TaskView.search
-                    ? TextField(
-                        controller: _searchField,
-                        autofocus: true,
-                        textInputAction: TextInputAction.search,
-                        decoration: const InputDecoration(
-                          hintText: 'Search tasks',
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          filled: false,
+            RefreshIndicator(
+              notificationPredicate: (_) => !widget.state.isLocalOnly,
+              onRefresh: _refresh,
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverAppBar(
+                    pinned: true,
+                    title: _view == TaskView.search
+                        ? TextField(
+                            controller: _searchField,
+                            autofocus: true,
+                            textInputAction: TextInputAction.search,
+                            decoration: const InputDecoration(
+                              hintText: 'Search tasks',
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              filled: false,
+                            ),
+                            style: theme.textTheme.titleMedium,
+                          )
+                        : Text(
+                            _title,
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.6,
+                            ),
+                          ),
+                    actions: [
+                      if (_canViewOptions)
+                        SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: IconButton(
+                            tooltip: 'View options',
+                            onPressed: _showListOptions,
+                            icon: Icon(
+                              _hasViewOptions
+                                  ? Icons.filter_alt
+                                  : Icons.filter_alt_outlined,
+                              color: _hasViewOptions ? scheme.primary : null,
+                            ),
+                          ),
                         ),
-                        style: theme.textTheme.titleMedium,
-                      )
-                    : Text(
-                        _title,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.6,
+                      if (!widget.state.isLocalOnly)
+                        HomeSyncButton(
+                          state: widget.state,
+                          syncing: _refreshing,
+                          onTap: _showSyncDetails,
                         ),
+                      IconButton(
+                        tooltip: 'Settings',
+                        onPressed: () async {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  SettingsScreen(state: widget.state),
+                            ),
+                          );
+                          // The New note button's label follows the setting.
+                          await _loadNewNoteMode();
+                        },
+                        icon: const Icon(Icons.tune_rounded),
                       ),
-                actions: [
-                  if (_canViewOptions)
-                    SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: IconButton(
-                        tooltip: 'View options',
-                        onPressed: _showListOptions,
-                        icon: Icon(
-                          _hasViewOptions
-                              ? Icons.filter_alt
-                              : Icons.filter_alt_outlined,
-                          color: _hasViewOptions ? scheme.primary : null,
-                        ),
-                      ),
-                    ),
-                  if (!widget.state.isLocalOnly)
-                    HomeSyncButton(
-                      state: widget.state,
-                      syncing: _refreshing,
-                      onTap: _showSyncDetails,
-                    ),
-                  IconButton(
-                    tooltip: 'Settings',
-                    onPressed: () async {
-                      await Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => SettingsScreen(state: widget.state),
-                        ),
-                      );
-                      // The New note button's label follows the setting.
-                      await _loadNewNoteMode();
-                    },
-                    icon: const Icon(Icons.tune_rounded),
+                      const SizedBox(width: 4),
+                    ],
                   ),
-                  const SizedBox(width: 4),
+                  SliverToBoxAdapter(
+                    child: _Header(
+                      subtitle: _view == TaskView.today
+                          ? longToday(DateTime.now())
+                          : (_view == TaskView.calendar
+                                ? friendlyDate(_calendarDay, _today)
+                                : (_view == TaskView.inbox
+                                      ? 'Everything, in one place'
+                                      : null)),
+                      state: widget.state,
+                      shown: _isPersonalView
+                          ? tasks.where(_isMyTask).length
+                          : tasks.length,
+                      showSync: _syncFlash && !widget.state.isLocalOnly,
+                    ),
+                  ),
+                  if (_view == TaskView.today &&
+                      _reviewsEnabled &&
+                      _showWeekStats &&
+                      _weekStats != null)
+                    SliverToBoxAdapter(
+                      child: _WeekCard(stats: _weekStats!, onTap: _openStats),
+                    ),
+                  if (_view == TaskView.today &&
+                      _showDailyNoteCard &&
+                      widget.state.repo != null)
+                    SliverToBoxAdapter(
+                      child: DailyNoteCard(
+                        state: widget.state,
+                        day: _today,
+                        reloadKey: (_notesTick, widget.state.lastSync),
+                      ),
+                    ),
+                  if (_view == TaskView.project &&
+                      _projectId != null &&
+                      widget.state.repo != null)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                        child: SegmentedButton<bool>(
+                          showSelectedIcon: false,
+                          segments: const [
+                            ButtonSegment(
+                              value: false,
+                              icon: Icon(Icons.checklist_rounded, size: 18),
+                              label: Text('Tasks'),
+                            ),
+                            ButtonSegment(
+                              value: true,
+                              icon: Icon(
+                                Icons.sticky_note_2_outlined,
+                                size: 18,
+                              ),
+                              label: Text('Notes'),
+                            ),
+                          ],
+                          selected: {_projectNotesTab},
+                          onSelectionChanged: (value) =>
+                              setState(() => _projectNotesTab = value.first),
+                        ),
+                      ),
+                    ),
+                  if (_view == TaskView.calendar)
+                    SliverToBoxAdapter(
+                      child: MonthCalendar(
+                        // A repeating task appears once per occurrence, so the grid's
+                        // dots count what actually falls on each day.
+                        tasks: [
+                          for (final entry in _calendarOccurrences)
+                            Task(entry.$2.id, {
+                              ...entry.$2.raw,
+                              'due': {'date': entry.$1},
+                            }),
+                        ],
+                        initialMonth: DateTime.now(),
+                        onDaySelected: (day) => setState(() {
+                          _calendarDay =
+                              '${day.year.toString().padLeft(4, '0')}-'
+                              '${day.month.toString().padLeft(2, '0')}-'
+                              '${day.day.toString().padLeft(2, '0')}';
+                        }),
+                      ),
+                    ),
+                  if (_view == TaskView.calendar &&
+                      _showDailyNoteCard &&
+                      _calendarDay.isNotEmpty &&
+                      widget.state.repo != null)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: DailyNoteCard(
+                          state: widget.state,
+                          day: _calendarDay,
+                          reloadKey: (_notesTick, widget.state.lastSync),
+                        ),
+                      ),
+                    ),
+                  if (_view == TaskView.project &&
+                      _projectNotesTab &&
+                      _projectId != null &&
+                      widget.state.repo != null)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 96),
+                        child: ProjectNotesPanel(
+                          key: ValueKey('project-notes-$_projectId'),
+                          state: widget.state,
+                          projectId: _projectId!,
+                          projectName: _projectNames[_projectId] ?? 'Project',
+                          reloadKey: (_notesTick, widget.state.lastSync),
+                        ),
+                      ),
+                    )
+                  else if (_loading)
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (tasks.isEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: _EmptyState(view: _view),
+                    )
+                  else ...[
+                    SliverList(
+                      delegate: SliverChildBuilderDelegate((context, index) {
+                        final entry = entries[index];
+                        if (entry is String) {
+                          return SectionLabel(
+                            entry,
+                            color: entry == 'Overdue'
+                                ? scheme.error
+                                : (entry == 'Pinned' ? scheme.primary : null),
+                            icon: entry == 'Pinned'
+                                ? Icons.push_pin_rounded
+                                : null,
+                          );
+                        }
+                        final row = entry as _TaskRowEntry;
+                        final task = row.task;
+                        final recurrenceRule = recurrenceFor(task, _tasks);
+                        return Dismissible(
+                          key: ValueKey('swipe-${task.id}-${row.depth}'),
+                          // A completed row can only be swiped back open; rescheduling
+                          // something already done made it disappear from Done Today.
+                          direction: task.isCompleted
+                              ? DismissDirection.startToEnd
+                              : DismissDirection.horizontal,
+                          background: _swipeBackground(
+                            context,
+                            Alignment.centerLeft,
+                            task.isCompleted
+                                ? Icons.undo_rounded
+                                : Icons.check_rounded,
+                            task.isCompleted ? 'Reopen' : 'Complete',
+                            scheme.primary,
+                          ),
+                          secondaryBackground: _swipeBackground(
+                            context,
+                            Alignment.centerRight,
+                            Icons.event_rounded,
+                            'Tomorrow',
+                            scheme.secondary,
+                          ),
+                          onDismissed: (direction) => unawaited(
+                            _swipeTask(
+                              task,
+                              direction == DismissDirection.startToEnd
+                                  ? _SwipeAction.complete
+                                  : _SwipeAction.schedule,
+                            ),
+                          ),
+                          child: _TaskRow(
+                            key: ValueKey(task.id),
+                            task: task,
+                            today: _today,
+                            depth: row.depth,
+                            hasChildren: row.hasChildren,
+                            collapsed: row.collapsed,
+                            progress: _subtaskProgress[task.id],
+                            details: widget.state.rowDetails,
+                            compact: widget.state.compact,
+                            recurrenceRule: recurrenceRule,
+                            // Inside a project every row is in it; naming it again is noise.
+                            projectName:
+                                task.projectId == null ||
+                                    _view == TaskView.project
+                                ? null
+                                : _projectNames[task.projectId],
+                            projectColor: task.projectId == null
+                                ? null
+                                : _projectColors[task.projectId],
+                            dueOverride: switch (_view) {
+                              TaskView.upcoming => _upcomingDays[task.id],
+                              TaskView.inbox => _inboxDays[task.id],
+                              TaskView.calendar => _calendarDay,
+                              _ => null,
+                            },
+                            // Upcoming lists a repeating task on its next occurrence, which
+                            // is not done even though today's was.
+                            showDone:
+                                !(_view == TaskView.upcoming &&
+                                    recurrenceRule.isNotEmpty),
+                            showTodayLabel: _view != TaskView.today,
+                            parentTitle: row.depth == 0
+                                ? _orphanParentTitle(task)
+                                : null,
+                            hasNotes:
+                                task.raw['description']
+                                    ?.toString()
+                                    .trim()
+                                    .isNotEmpty ==
+                                true,
+                            onToggle: () => _toggle(task),
+                            onOpen: () => _open(task),
+                            onMenu: () => _taskMenu(task),
+                            onToggleCollapse: () => _toggleCollapse(task.id),
+                          ),
+                        );
+                      }, childCount: entries.length),
+                    ),
+                    // Room for the add button to clear the last row.
+                    const SliverToBoxAdapter(child: SizedBox(height: 96)),
+                  ],
                 ],
               ),
-              SliverToBoxAdapter(
-                child: _Header(
-                  subtitle: _view == TaskView.today
-                      ? longToday(DateTime.now())
-                      : (_view == TaskView.calendar
-                            ? friendlyDate(_calendarDay, _today)
-                            : (_view == TaskView.inbox
-                                  ? 'Everything, in one place'
-                                  : null)),
-                  state: widget.state,
-                  shown: _isPersonalView
-                      ? tasks.where(_isMyTask).length
-                      : tasks.length,
-                  showSync: _syncFlash && !widget.state.isLocalOnly,
-                ),
-              ),
-              if (_view == TaskView.today &&
-                  _reviewsEnabled &&
-                  _showWeekStats &&
-                  _weekStats != null)
-                SliverToBoxAdapter(
-                  child: _WeekCard(stats: _weekStats!, onTap: _openStats),
-                ),
-              if (_view == TaskView.today &&
-                  _showDailyNoteCard &&
-                  widget.state.repo != null)
-                SliverToBoxAdapter(
-                  child: DailyNoteCard(
-                    state: widget.state,
-                    day: _today,
-                    reloadKey: (_notesTick, widget.state.lastSync),
-                  ),
-                ),
-              if (_view == TaskView.project &&
-                  _projectId != null &&
-                  widget.state.repo != null)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-                    child: SegmentedButton<bool>(
-                      showSelectedIcon: false,
-                      segments: const [
-                        ButtonSegment(
-                          value: false,
-                          icon: Icon(Icons.checklist_rounded, size: 18),
-                          label: Text('Tasks'),
-                        ),
-                        ButtonSegment(
-                          value: true,
-                          icon: Icon(Icons.sticky_note_2_outlined, size: 18),
-                          label: Text('Notes'),
-                        ),
-                      ],
-                      selected: {_projectNotesTab},
-                      onSelectionChanged: (value) =>
-                          setState(() => _projectNotesTab = value.first),
-                    ),
-                  ),
-                ),
-              if (_view == TaskView.calendar)
-                SliverToBoxAdapter(
-                  child: MonthCalendar(
-                    // A repeating task appears once per occurrence, so the grid's
-                    // dots count what actually falls on each day.
-                    tasks: [
-                      for (final entry in _calendarOccurrences)
-                        Task(entry.$2.id, {
-                          ...entry.$2.raw,
-                          'due': {'date': entry.$1},
-                        }),
-                    ],
-                    initialMonth: DateTime.now(),
-                    onDaySelected: (day) => setState(() {
-                      _calendarDay =
-                          '${day.year.toString().padLeft(4, '0')}-'
-                          '${day.month.toString().padLeft(2, '0')}-'
-                          '${day.day.toString().padLeft(2, '0')}';
-                    }),
-                  ),
-                ),
-              if (_view == TaskView.calendar &&
-                  _showDailyNoteCard &&
-                  _calendarDay.isNotEmpty &&
-                  widget.state.repo != null)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: DailyNoteCard(
-                      state: widget.state,
-                      day: _calendarDay,
-                      reloadKey: (_notesTick, widget.state.lastSync),
-                    ),
-                  ),
-                ),
-              if (_view == TaskView.project &&
-                  _projectNotesTab &&
-                  _projectId != null &&
-                  widget.state.repo != null)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 96),
-                    child: ProjectNotesPanel(
-                      key: ValueKey('project-notes-$_projectId'),
-                      state: widget.state,
-                      projectId: _projectId!,
-                      projectName: _projectNames[_projectId] ?? 'Project',
-                      reloadKey: (_notesTick, widget.state.lastSync),
-                    ),
-                  ),
-                )
-              else if (_loading)
-                const SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (tasks.isEmpty)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: _EmptyState(view: _view),
-                )
-              else ...[
-                SliverList(
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final entry = entries[index];
-                    if (entry is String) {
-                      return SectionLabel(
-                        entry,
-                        color: entry == 'Overdue'
-                            ? scheme.error
-                            : (entry == 'Pinned' ? scheme.primary : null),
-                        icon: entry == 'Pinned' ? Icons.push_pin_rounded : null,
-                      );
-                    }
-                    final row = entry as _TaskRowEntry;
-                    final task = row.task;
-                    final recurrenceRule = recurrenceFor(task, _tasks);
-                    return Dismissible(
-                      key: ValueKey('swipe-${task.id}-${row.depth}'),
-                      // A completed row can only be swiped back open; rescheduling
-                      // something already done made it disappear from Done Today.
-                      direction: task.isCompleted
-                          ? DismissDirection.startToEnd
-                          : DismissDirection.horizontal,
-                      background: _swipeBackground(
-                        context,
-                        Alignment.centerLeft,
-                        task.isCompleted
-                            ? Icons.undo_rounded
-                            : Icons.check_rounded,
-                        task.isCompleted ? 'Reopen' : 'Complete',
-                        scheme.primary,
-                      ),
-                      secondaryBackground: _swipeBackground(
-                        context,
-                        Alignment.centerRight,
-                        Icons.event_rounded,
-                        'Tomorrow',
-                        scheme.secondary,
-                      ),
-                      onDismissed: (direction) => unawaited(
-                        _swipeTask(
-                          task,
-                          direction == DismissDirection.startToEnd
-                              ? _SwipeAction.complete
-                              : _SwipeAction.schedule,
-                        ),
-                      ),
-                      child: _TaskRow(
-                        key: ValueKey(task.id),
-                        task: task,
-                        today: _today,
-                        depth: row.depth,
-                        hasChildren: row.hasChildren,
-                        collapsed: row.collapsed,
-                        progress: _subtaskProgress[task.id],
-                        details: widget.state.rowDetails,
-                        compact: widget.state.compact,
-                        recurrenceRule: recurrenceRule,
-                        // Inside a project every row is in it; naming it again is noise.
-                        projectName:
-                            task.projectId == null || _view == TaskView.project
-                            ? null
-                            : _projectNames[task.projectId],
-                        projectColor: task.projectId == null
-                            ? null
-                            : _projectColors[task.projectId],
-                        dueOverride: switch (_view) {
-                          TaskView.upcoming => _upcomingDays[task.id],
-                          TaskView.inbox => _inboxDays[task.id],
-                          TaskView.calendar => _calendarDay,
-                          _ => null,
-                        },
-                        // Upcoming lists a repeating task on its next occurrence, which
-                        // is not done even though today's was.
-                        showDone:
-                            !(_view == TaskView.upcoming &&
-                                recurrenceRule.isNotEmpty),
-                        showTodayLabel: _view != TaskView.today,
-                        parentTitle: row.depth == 0
-                            ? _orphanParentTitle(task)
-                            : null,
-                        hasNotes:
-                            task.raw['description']
-                                ?.toString()
-                                .trim()
-                                .isNotEmpty ==
-                            true,
-                        onToggle: () => _toggle(task),
-                        onOpen: () => _open(task),
-                        onMenu: () => _taskMenu(task),
-                        onToggleCollapse: () => _toggleCollapse(task.id),
-                      ),
-                    );
-                  }, childCount: entries.length),
-                ),
-                // Room for the add button to clear the last row.
-                const SliverToBoxAdapter(child: SizedBox(height: 96)),
-              ],
-            ],
-          ),
-        ),
+            ),
             // Tapping the dimmed page folds the add button away.
             if (_fabOpen)
               Positioned.fill(
@@ -1948,9 +1955,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   behavior: HitTestBehavior.opaque,
                   onTap: _closeFab,
                   child: ColoredBox(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.scrim.withValues(alpha: 0.45),
+                    color: Theme.of(context).colorScheme.scrim
+                        .withValues(alpha: 0.45),
                   ),
                 ),
               ),
@@ -1980,7 +1986,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 onNewTask: () => unawaited(_fabNewTask()),
                 onNewNote: () => unawaited(_fabNewNote()),
                 taskLabel: AppLocalizations.of(context).newTask,
-                noteLabel: _newNoteMode == 'daily' ? "Today's note" : 'New note',
+                noteLabel: _newNoteMode == 'daily'
+                    ? "Today's note"
+                    : 'New note',
               ),
         bottomNavigationBar: _BottomBar(view: _view, onSelect: _go),
       ),

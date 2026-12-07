@@ -47,9 +47,11 @@ String dailyNoteLabel(String day) {
   if (parsed == null) return day;
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
-  final diff = DateTime(parsed.year, parsed.month, parsed.day)
-      .difference(today)
-      .inDays;
+  final diff = DateTime(
+    parsed.year,
+    parsed.month,
+    parsed.day,
+  ).difference(today).inDays;
   if (diff == 0) return 'Today';
   if (diff == -1) return 'Yesterday';
   if (diff == 1) return 'Tomorrow';
@@ -295,10 +297,7 @@ class NoteCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: scheme.onSurfaceVariant,
-              ),
+              Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
             ],
           ),
         ),
@@ -642,9 +641,7 @@ class _NotesScreenState extends State<NotesScreen> {
           _NoteItem(
             entity: 'note',
             id: note.id,
-            title: note.day.isEmpty
-                ? note.title
-                : dailyNoteLabel(note.day),
+            title: note.day.isEmpty ? note.title : dailyNoteLabel(note.day),
             body: note.description,
             meta: note.day.isNotEmpty
                 ? 'Daily note · ${note.day}'
@@ -751,10 +748,12 @@ class _NotesScreenState extends State<NotesScreen> {
   }
 
   Future<void> _delete(_NoteItem item) async {
-    setState(() => _items = [
-      for (final other in _items)
-        if (other.id != item.id) other,
-    ]);
+    setState(
+      () => _items = [
+        for (final other in _items)
+          if (other.id != item.id) other,
+      ],
+    );
     await _repo.deleteNote(item.id);
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -782,7 +781,8 @@ class _NotesScreenState extends State<NotesScreen> {
 
   static const _emptyHints = {
     _NoteFilter.notes: 'Standalone notes live here. Tap + to write one.',
-    _NoteFilter.daily: "Your daily notes appear here. Open today's from the menu.",
+    _NoteFilter.daily:
+        "Your daily notes appear here. Open today's from the menu.",
     _NoteFilter.projects:
         'Project overviews and notes filed under a project. '
         'Open a project to write one.',
@@ -811,9 +811,8 @@ class _NotesScreenState extends State<NotesScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () => unawaited(
-          _create(_filter == _NoteFilter.daily ? 'daily' : 'note'),
-        ),
+        onPressed: () =>
+            unawaited(_create(_filter == _NoteFilter.daily ? 'daily' : 'note')),
         tooltip: 'New note',
         child: const Icon(Icons.add_rounded),
       ),
@@ -998,8 +997,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     if (note == null) return;
     String? name;
     if (note.projectId != null) {
-      name = (await _repo.db.entity('project', note.projectId!))?['name']
-          ?.toString();
+      name = (await _repo.db.entity(
+        'project',
+        note.projectId!,
+      ))?['name']?.toString();
     }
     if (!mounted) return;
     setState(() {
@@ -1146,7 +1147,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
-      ..showSnackBar(const SnackBar(content: Text('That item no longer exists')));
+      ..showSnackBar(
+        const SnackBar(content: Text('That item no longer exists')),
+      );
   }
 
   Future<void> _pickMention() async {
@@ -1303,9 +1306,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             inlineToolbar: false,
             minLines: 12,
             // An empty body opens ready to type, unless the title wants focus.
-            autofocus: !(editableTitle &&
-                widget.title.isEmpty &&
-                widget.body.isEmpty),
+            autofocus:
+                !(editableTitle && widget.title.isEmpty && widget.body.isEmpty),
           ),
         ],
       ),
