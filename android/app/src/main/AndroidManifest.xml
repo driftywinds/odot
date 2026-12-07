@@ -21,6 +21,8 @@
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
+        android:hasFragileUserData="false"
+        android:restoreAnyVersion="false"
         android:usesCleartextTraffic="true"
         android:label="Odot"
         android:name="${applicationName}"

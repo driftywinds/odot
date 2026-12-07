@@ -16,3 +16,20 @@ Two kinds, shown in one screen:
 Admins and owners get a second **Server** tab (`admin_view.dart`) over the admin
 API.
 
+## Local data and backups
+
+Odot's replica, key record, session and device preferences are **device-local**.
+They must not come back through an operating-system backup after a reinstall:
+
+- **Android:** `allowBackup="false"`, `fullBackupContent="false"`,
+  `hasFragileUserData="false"` and `restoreAnyVersion="false"`. The Android 12+
+  `data_extraction_rules.xml` excludes every store domain from both cloud backup
+  and device-to-device transfer, including device-protected storage.
+- **iOS:** the app excludes `Documents`, `Library` and Application Support from
+  iCloud/Finder backups at launch with `NSURLIsExcludedFromBackupKey`.
+
+This is unrelated to **server** backups: tasks already synced to OpenTodo remain
+on the server and come back when you sign in again. **Export** and the explicit
+local backup card are user-initiated files, not automatic OS backup.
+
+

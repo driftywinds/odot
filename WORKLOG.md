@@ -1,5 +1,30 @@
 # Work log
 
+## 2026-12-07 19:45 — Remove every automatic app-data backup path
+
+**Goal:** Make an uninstall/reinstall start with an empty Odot container, with no
+stale server list, theme, session or replica restored by the OS.
+
+**Audit:**
+- Android already had `allowBackup="false"` and
+  `fullBackupContent="false"` from commit `8489ed6`; this task did not enable
+  backup.
+- Android 12+ `data_extraction_rules.xml` excluded only the `root` domain. Add
+  every file/store domain, including device-protected storage, for both cloud
+  backup and device transfer.
+- Add explicit `hasFragileUserData="false"` and `restoreAnyVersion="false"`.
+- iOS had **no** backup exclusion: Documents/Library/Application Support were
+  eligible for iCloud and Finder backups. Exclude those containers at launch.
+- Explicit user actions are unchanged: server data remains on the server, and
+  Export / the local-backup card still write files only when the person asks.
+
+**Validation:** XML parsed; backup-policy test passes; analyzer clean; full suite
+**763 passed, 1 skipped**. iOS native code is not compiled on Windows.
+
+**Release:** v1.8.15 pending.
+
+---
+
 ## 2026-12-07 19:15 — Issue #11: gray welcome card
 
 **Goal:** Explain and fix the blank gray rectangle on the welcome screen below
