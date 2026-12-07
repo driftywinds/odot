@@ -15,7 +15,8 @@ installs.
 **Validation:** analyzer clean; targeted tests pass; full suite **745 passed,
 1 skipped**.
 
-**Release:** v1.8.12 pending.
+**Release:** [Odot v1.8.12](https://github.com/driftywinds/odot/releases/tag/v1.8.12),
+marked **latest** (prerelease off), six assets; release workflow `47778275930`.
 
 ---
 
