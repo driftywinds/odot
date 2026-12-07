@@ -365,7 +365,19 @@ RecurrenceMatch? matchRecurrenceAt(List<Token> tokens, int i, DateContext ctx) {
     k = lead.to + _anyPhraseAt(tokens, lead.to, ctx, 'repeatWords');
   if (k == i) return _ruleAt(tokens, i, ctx);
   final m = _ruleAt(tokens, k, ctx);
-  if (m == null || m.literal) return _ruleAt(tokens, i, ctx);
+  if (m == null) {
+    // "repeat till Friday" / "repeat for 25 days": a bare repeat with an end but
+    // no period means daily, or the period named by the unit of the duration.
+    final bare = _bareRepeatAt(tokens, k, ctx);
+    if (bare == null) return _ruleAt(tokens, i, ctx);
+    return RecurrenceMatch(
+      rule: bare.rule,
+      from: i,
+      to: bare.to,
+      start: lead?.date ?? bare.start,
+    );
+  }
+  if (m.literal) return _ruleAt(tokens, i, ctx);
   return RecurrenceMatch(
     rule: m.rule,
     from: i,
@@ -373,6 +385,85 @@ RecurrenceMatch? matchRecurrenceAt(List<Token> tokens, int i, DateContext ctx) {
     literal: m.literal,
     start: lead != null && m.start == null ? lead.date : m.start,
   );
+}
+
+/// The date after an "until"/"till" word, allowing the English article:
+/// "until 26/11/2027" and "until the 26/11/2027" are the same.
+DateMatch? _untilDateAt(List<Token> tokens, int at, DateContext ctx) {
+  var article = 0;
+  for (final w in ctx.vocabs) {
+    final n = phraseAt(
+      tokens,
+      at,
+      w.ordinalArticles,
+      '${w.code}:until-article',
+    );
+    if (n > article) article = n;
+  }
+  return matchDateAt(tokens, at, ctx) ??
+      (article == 0 ? null : matchDateAt(tokens, at + article, ctx));
+}
+
+/// "for 25 days" after a period word: a count of occurrences of the same
+/// period. Only the simple one-word periods are accepted; "every 2 weeks for
+/// 6 weeks" needs arithmetic the grammar does not guess.
+({int to, int count, String unit})? _forPeriodAt(
+  List<Token> tokens,
+  int k,
+  DateContext ctx,
+) {
+  for (final v in ctx.vocabs) {
+    final pre = phraseAt(tokens, k, v.timesWords.before, '${v.code}:fb4');
+    if (pre == 0) continue;
+    final count = countAt(tokens, k + pre, v);
+    if (count == null) continue;
+    final unit = _recUnitAt(tokens, k + pre + count.n, v);
+    if (unit == null) continue;
+    return (
+      to: k + pre + count.n + unit.n,
+      count: count.count,
+      unit: unit.unit,
+    );
+  }
+  return null;
+}
+
+/// A bare "repeat" with an end but no period: "repeat till 26/11/2027" means
+/// daily until that date; "repeat for 25 days" means daily for 25 occurrences,
+/// "repeat for 3 weeks" weekly for 3. The unit names the period rather than a
+/// second interval, which is the only reading that does not invent an interval.
+RecurrenceMatch? _bareRepeatAt(List<Token> tokens, int k, DateContext ctx) {
+  String? rule;
+  var to = k;
+  final until = _anyPhraseAt(tokens, k, ctx, 'untilWords');
+  if (until != 0) {
+    final dm = _untilDateAt(tokens, k + until, ctx);
+    if (dm != null) {
+      rule = 'every day until ${dm.date}';
+      to = dm.to;
+    }
+  }
+  if (rule == null) {
+    final period = _forPeriodAt(tokens, k, ctx);
+    if (period != null) {
+      rule = 'every ${period.unit} for ${period.count} times';
+      to = period.to;
+    }
+  }
+  if (rule == null) return null;
+  final parsed = parseRule(rule);
+  if (!parsed.ok) return null;
+  return RecurrenceMatch(rule: parsed.canonical!, from: k, to: to);
+}
+
+/// The period a one-word recurrence pattern names, e.g. "day" or "week". A
+/// pattern with a count or weekdays ("2 weeks on monday") returns null because
+/// "for 6 weeks" would need arithmetic.
+String? _simplePeriod(String pattern) {
+  for (final unit in const ['day', 'week', 'month', 'year']) {
+    if (pattern == unit) return unit;
+  }
+  return null;
 }
 
 /// The longest rule at token i across the active vocabularies, with its optional
@@ -407,29 +498,13 @@ RecurrenceMatch? _ruleAt(List<Token> tokens, int i, DateContext ctx) {
     startTail();
     final until = tail(k, 'untilWords');
     if (until != 0) {
-      var dateAt = k + until;
-      // "until the 26th" / "until the 26/11/2027": the article belongs to the
-      // date phrase, not to the task title.
-      var article = 0;
-      for (final w in ctx.vocabs) {
-        final n = phraseAt(
-          tokens,
-          dateAt,
-          w.ordinalArticles,
-          '${w.code}:until-article',
-        );
-        if (n > article) article = n;
-      }
-      var dm = matchDateAt(tokens, dateAt, ctx);
-      if (dm == null && article != 0) {
-        dateAt += article;
-        dm = matchDateAt(tokens, dateAt, ctx);
-      }
+      final dm = _untilDateAt(tokens, k + until, ctx);
       if (dm != null && parseRule('$rule until ${dm.date}').ok) {
         rule += ' until ${dm.date}';
         k = dm.to;
       }
     } else {
+      var timed = false;
       for (final w in ctx.vocabs) {
         final pre = phraseAt(tokens, k, w.timesWords.before, '${w.code}:tb4');
         final count = countAt(tokens, k + pre, w);
@@ -447,7 +522,21 @@ RecurrenceMatch? _ruleAt(List<Token> tokens, int i, DateContext ctx) {
         if (post != 0 && parseRule('$rule for ${count.count} times').ok) {
           rule += ' for ${count.count} times';
           k += pre + count.n + post;
+          timed = true;
           break;
+        }
+      }
+      // "repeat daily for 25 days": the unit names the period, so it is a count
+      // of that period, not an interval. A different unit ("daily for 2 weeks")
+      // stays in the title rather than inventing arithmetic.
+      final period = _simplePeriod(pattern);
+      if (!timed && period != null) {
+        final span = _forPeriodAt(tokens, k, ctx);
+        if (span != null &&
+            span.unit == period &&
+            parseRule('$rule for ${span.count} times').ok) {
+          rule += ' for ${span.count} times';
+          k = span.to;
         }
       }
     }

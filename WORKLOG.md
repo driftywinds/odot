@@ -1,5 +1,52 @@
 # Work log
 
+## 2026-12-07 18:05 — Bare repeat in the shared composer
+
+**Goal:** Make the widget composer stop saying it does not understand
+`Balls Repeat for 25 days` / `Balls Repeat till 26/12/2026`.
+
+**Observed:**
+- The widget composer is **not** a separate parser. `quick_add_app.dart` builds
+  the same `NewTaskSheet` as the app's plus button, and both call
+  `parseLine` → `parseQuickAdd` in `lib/src/quickadd/`. There was no second
+  grammar to synchronize.
+- The screenshots omit the period word (`daily` / `weekly` / …). A bare
+  `Repeat till …` or `Repeat for N days` had no rule for the parser to build, so
+  it correctly left `Repeat …` in the title and only picked up the date.
+
+**Decisions:**
+- A bare repeat with an end now defaults to **daily**: `repeat till <date>` →
+  `every day until <date>`; `repeat for 25 days` → `every day for 25 times`.
+- A bare duration names its own period: `repeat for 3 weeks` → `every week for
+  3 times`; months/years likewise. This avoids guessing an interval and gives
+  the natural duration reading.
+- An explicit period accepts a matching duration: `repeat daily for 25 days`,
+  `weekly for 3 weeks`, `monthly for 6 months`, `yearly for 2 years`.
+  A mismatched duration (`daily for 2 weeks`) deliberately stays in the title
+  rather than inventing arithmetic.
+- Slash-separated `daily/weekly/monthly/yearly` remains shorthand, not a literal
+  phrase; one period is required.
+
+**Workflow:**
+- Added the bare-repeat and unit-duration rules to `recurrence.dart`.
+- Added cases to `test/quickadd/recurrence_until_test.dart`.
+- Updated `docs/quick-add-parser.md`.
+- Ran analyze and the full suite; release v1.8.13 so the widget build carries it.
+
+**Trajectory:**
+- [x] Confirm both composers share `NewTaskSheet` + `parseLine`
+- [x] Implement bare repeat and unit durations
+- [x] Tests and docs
+- [x] Analyze and full suite
+- [ ] Release v1.8.13 and mark latest
+
+**Validation:** analyzer clean; **759 passed, 1 skipped**; all shared vectors
+unchanged.
+
+**Release:** v1.8.13 pending.
+
+---
+
 ## 2026-12-07 17:50 — Recurrence until dates in quick add
 
 **Goal:** Confirm and cover phrases such as

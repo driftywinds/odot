@@ -62,6 +62,44 @@ void main() {
     expect(r.recurrence, 'every day until 2027-11-26');
   });
 
+  group('a bare repeat with an end', () {
+    test('till a date defaults to daily', () {
+      final r = parseLine('Balls Repeat till 26/12/2026');
+      expect(r.title, 'Balls');
+      expect(r.recurrence, 'every day until 2026-12-26');
+    });
+
+    test('for a number of days defaults to daily occurrences', () {
+      final r = parseLine('Balls Repeat for 25 days');
+      expect(r.title, 'Balls');
+      expect(r.recurrence, 'every day for 25 times');
+    });
+
+    test('a duration names its own period', () {
+      final r = parseLine('Balls Repeat for 3 weeks');
+      expect(r.recurrence, 'every week for 3 times');
+    });
+  });
+
+  test('an explicit period also takes a unit duration', () {
+    expect(
+      parseLine('Balls repeat daily for 25 days').recurrence,
+      'every day for 25 times',
+    );
+    expect(
+      parseLine('Balls repeat weekly for 3 weeks').recurrence,
+      'every week for 3 times',
+    );
+    expect(
+      parseLine('Balls repeat monthly for 6 months').recurrence,
+      'every month for 6 times',
+    );
+    expect(
+      parseLine('Balls repeat yearly for 2 years').recurrence,
+      'every year for 2 times',
+    );
+  });
+
   test('a title period is not eaten when the line has no date', () {
     final r = parseLine('Finish the report.');
     expect(r.title, 'Finish the report.');

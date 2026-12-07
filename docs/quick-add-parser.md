@@ -143,6 +143,20 @@ The slash in `daily/weekly/monthly/yearly` is documentation shorthand for four
 separate phrases, not one grammar token: type one period, for example
 `repeat daily till 26/11/2027`.
 
+A bare `repeat` with an end and no period defaults to **daily**:
+
+| You type | Recurrence |
+| --- | --- |
+| `Balls repeat till 26/12/2026` | `every day until 2026-12-26` |
+| `Balls repeat for 25 days` | `every day for 25 times` |
+| `Balls repeat for 3 weeks` | `every week for 3 times` |
+
+A duration after an explicit period is a count of that period:
+`repeat daily for 25 days`, `repeat weekly for 3 weeks`,
+`repeat monthly for 6 months`, `repeat yearly for 2 years`. A mismatched
+duration (`repeat daily for 2 weeks`) stays in the title rather than guessing
+how to convert it.
+
 ### Relative phrases: `in <n><unit>`
 
 "In N units" works spoken (`in 4 minutes`, `in a week`) and compact. The
