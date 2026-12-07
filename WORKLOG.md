@@ -28,12 +28,17 @@ widget occasionally drawing every task twice.
 - [x] Add native watchdog + Dart timeout
 - [x] Stabilise adapter identity
 - [x] De-duplicate snapshot/native rows
-- [ ] Full suite, Android build and v1.8.10 release
+- [x] Full suite, Android build and v1.8.10 release
 
 **Validation:** analyzer clean; full suite **744 passed, 1 skipped**; widget
-snapshot/ops tests pass; Android debug build succeeds. Release build pending.
+snapshot/ops tests pass; Android debug build succeeds. Release workflow
+`47764517262` succeeded and every artifact hash matched `SHA256SUMS`. CI failed
+on the release commit only at the format gate (parallel note/settings edits);
+formatting was fixed in `2f08c16` and CI run `47767055816` is green.
 
-**Release:** not started.
+**Release:** [Odot v1.8.10](https://github.com/driftywinds/odot/releases/tag/v1.8.10)
+(prerelease flag kept). The release artifact predates the formatting-only fix;
+no behavior differs.
 
 ---
 
