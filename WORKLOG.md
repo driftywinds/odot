@@ -1,5 +1,41 @@
 # Work log
 
+## 2026-12-07 19:15 — Issue #11: gray welcome card
+
+**Goal:** Explain and fix the blank gray rectangle on the welcome screen below
+“Your tasks, your server.”
+
+**Diagnosis:**
+- A clean **v1.8.12 release** built in a separate test package on the same
+  CPH2649IN/Android 17 renders the address field and Connect button normally.
+  So the gray is not the layout or theme itself.
+- The gray is Flutter's release `ErrorWidget`: a widget in the form subtree threw
+  while building, and release paints the replacement solid gray. Debug shows the
+  exception instead.
+- The data-dependent throw is in the server-history chips:
+  `Uri.parse(server).host`. A malformed/legacy `servers.recent` value throws
+  during build and takes the whole form card down. A widget test against the
+  v1.8.12 source reproduces that exception; the same test passes with
+  `Uri.tryParse`.
+- Separately, `BrandMark` loads `assets/app-icon.png`, but only
+  `assets/logo.png` was listed in `pubspec.yaml`; the logo/preview asset was
+  absent from every APK. That explains the missing mark at the top.
+
+**Fix:**
+- `_recentLabel` uses `Uri.tryParse`, with the raw server string as the fallback
+  for a malformed value.
+- Bundle `assets/app-icon.png`.
+- Add `test/connect_screen_test.dart`: phone-sized layout plus a malformed
+  recent-server case that must not throw.
+
+**Validation:** analyzer clean; **761 passed, 1 skipped** (one unrelated
+task-sheet case failed once under parallel load and passed both alone and on a
+full rerun); connect-screen tests pass.
+
+**Release:** v1.8.14 pending.
+
+---
+
 ## 2026-12-07 18:05 — Bare repeat in the shared composer
 
 **Goal:** Make the widget composer stop saying it does not understand

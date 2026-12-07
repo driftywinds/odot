@@ -8,6 +8,13 @@ import 'format.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
+/// A stored server is usually a valid URI, but a legacy or hand-edited value
+/// must never take the sign-in card down while the history chips are built.
+String _recentLabel(String server) {
+  final host = Uri.tryParse(server)?.host ?? '';
+  return host.isEmpty ? server : host;
+}
+
 /// Server address, then sign-in: password (primary) or an API token.
 class ConnectScreen extends StatefulWidget {
   const ConnectScreen({super.key, required this.state});
@@ -340,7 +347,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
             ActionChip(
               avatar: const Icon(Icons.history_rounded, size: 14),
               label: Text(
-                Uri.parse(server).host,
+                _recentLabel(server),
                 overflow: TextOverflow.ellipsis,
               ),
               onPressed: _busy
