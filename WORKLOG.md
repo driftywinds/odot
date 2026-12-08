@@ -1,5 +1,49 @@
 # Work log
 
+## 2026-12-08 18:45 — v1.9.2: the sidebar account card
+
+**Goal:** From a screenshot: the account picture and the sign-out icon at the
+bottom of the sidebar were out of line with the name and with each other.
+
+**Root cause:** the sidebar gives every leading a fixed 24 px box (`mark()` in
+`home_screen.dart`) so all titles start at one x. The account row passed a
+30 px avatar straight to `ListTile.leading`, and a leading wider than the tile's
+computed box is *left-shifted* to centre it on that box. The picture therefore
+sat ~3 px left of the name and leaned out of the row; the trailing
+`IconButton` had its own padding again, so the two ends did not match.
+
+**Decisions:**
+- Replaced the `ListTile` with a drawn row: one 40 px box for the avatar
+  (32 px picture), the name and version in an `Expanded` column, and a 40 px
+  `IconButton` box on the end. Equal boxes and the same vertical centre means
+  the three line up at any density.
+- The whole card is now the sign-out target, keeping the existing confirmation
+  dialog; the icon keeps its tooltip.
+- Made `_AppDrawer` a public `AppDrawer` with a `forTest` factory so the layout
+  can be asserted. The alternative — pumping the whole `HomeScreen` — needs a
+  replica and a live cycle; the drawer takes everything it shows as parameters,
+  so it can be pumped on its own.
+
+**Observed:** there was no widget test for the drawer before this, and
+`flutter test` still hangs in this environment, so the new
+`test/sidebar_account_test.dart` is its first run in CI. The picture-alignment
+assertion checks sizes and centre lines, not a rendering, so it holds without a
+reference image.
+
+**Result:** [Odot v1.9.2](https://github.com/driftywinds/odot/releases/tag/v1.9.2),
+six assets, notes describing the fix in one paragraph.
+
+**Universal APK SHA-256:**
+`880d21f236943338b908496c66a4628c034a43c897a345e828a05c4e51d0efee`
+
+**Validation:** analyze clean; format clean; 44 non-widget tests pass; release
+build `success`; body and assets re-read by id. The new widget test waits on CI.
+`prerelease=true`; `latest` remains v1.8.16.
+
+**Commit:** `4179a03`.
+
+---
+
 ## 2026-12-08 18:25 — v1.9.1: the language switch is experimental
 
 **Goal:** Say plainly, in the app, that the language switch is not finished, and
