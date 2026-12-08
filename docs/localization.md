@@ -29,10 +29,13 @@ translated; anything else renders as written.
   Deutsch, Français, Español, Italiano, Português, 简体中文, Nederlands, Türkçe,
   Polski — 7,786 messages each. `ru` is deliberately left out: upstream marks it
   a machine draft, and Allo cannot draw Cyrillic.
-- **Settings → Appearance → Language.** `System (…)` names the language it
-  resolved to; every other entry is listed in its own language, so the list can
-  be read whatever the app currently says. The choice switches the app
-  immediately, without a restart.
+- **Settings → Appearance → Language**, marked **Experimental** in the row: the
+  runtime and the translations are complete, but most screens are still English
+  strings that never reach `t()`, so a translated language shows a mix. The
+  marker comes off when the screens are extracted. `System (…)` names the
+  language it resolved to; every other entry is listed in its own language, so
+  the list can be read whatever the app currently says. The choice switches the
+  app immediately, without a restart.
 - **The choice is a device preference** (`ui.language`), not an account one. It
   is read before the first frame (`lib/src/i18n/boot.dart`), for the app and for
   every Android activity that starts its own engine: quick add, the reminder

@@ -1553,6 +1553,11 @@ class _WidgetCardState extends State<_WidgetCard> {
 /// The interface language: `system` or one of the languages Odot reuses from
 /// OpenTodo. Each is listed in its own language, so the list can be read
 /// whatever the app currently says.
+///
+/// Marked experimental on purpose: the runtime and the translations are
+/// complete, but most screens are still English strings that never reach `t()`,
+/// so a translated language shows a mix until the screens are extracted
+/// (docs/localization.md). The marker comes off when that is done.
 class _LanguageRow extends StatelessWidget {
   const _LanguageRow({required this.state});
 
@@ -1604,11 +1609,27 @@ class _LanguageRow extends StatelessWidget {
             children: [
               Expanded(
                 flex: 5,
-                child: Text(
-                  'Language',
-                  style: style,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Experimental',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.tertiary,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                    Text(
+                      'Language',
+                      style: style,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(width: 12),
