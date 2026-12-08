@@ -36,23 +36,6 @@ void main() {
     expect(avatar, findsOneWidget);
     final avatarBox = tester.getRect(avatar);
 
-    // Measurement while the geometry is settled: report every box that decides
-    // the column, so a mismatch names the culprit instead of a number.
-    final drawerRect = tester.getRect(find.byType(Drawer));
-    final searchTile = tester.getRect(
-      find.ancestor(
-        of: find.byIcon(Icons.search),
-        matching: find.byType(ListTile),
-      ),
-    );
-    final nameRect = tester.getRect(find.text('Signed in'));
-    // ignore: avoid_print
-    print(
-      'GEOMETRY drawer=$drawerRect avatar=$avatarBox '
-      'searchTile=$searchTile signOut=${tester.getRect(find.byTooltip('Sign out'))} '
-      'name=$nameRect',
-    );
-
     // A destination row: 12 px drawer inset + 16 px tile padding + a 24 px icon
     // box, so its icon centres on 40. The 32 px picture is placed to centre on
     // the same 40.
