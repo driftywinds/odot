@@ -1,5 +1,35 @@
 # Work log
 
+## 2026-12-08 18:25 — v1.9.1: the language switch is experimental
+
+**Goal:** Say plainly, in the app, that the language switch is not finished, and
+ship that as 1.9.1.
+
+**Decisions:**
+- The row reads **Experimental** above **Language** (`_LanguageRow` in
+  `lib/src/ui/settings_screen.dart`), not a paren next to the value: the row's
+  value column is narrow and a long marker there would ellipsis away on a small
+  phone. The marker uses the theme's tertiary colour and keeps the existing
+  13 pt value style, so the row still lines up with every other settings row.
+- The marker goes on the switch, not the feature: the runtime and the catalogues
+  are done; what is missing is that 466 screen strings never reach `t()`. The
+  marker comes off when the screens are extracted (`docs/localization.md`).
+
+**Result:** [Odot v1.9.1](https://github.com/driftywinds/odot/releases/tag/v1.9.1),
+six assets; notes replaced the generated commit list with what changed for a
+person and the caveat behind the marker.
+
+**Universal APK SHA-256:**
+`740ab9029d0ebc9d7d00a49c52b90c01ddcb3393e8c73740994bc53abdc81a80`
+
+**Validation:** analyze clean; format clean; the four localization suites
+(29 tests) pass; release build `build: success`; body and assets re-read by id.
+`prerelease=true`; `latest` remains v1.8.16.
+
+**Commit:** `1ed77b3`.
+
+---
+
 ## 2026-12-08 17:35 — v1.9.0 released
 
 **Goal:** Ship the OpenTodo-runtime localization as 1.9.0, after CI.
