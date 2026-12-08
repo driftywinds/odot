@@ -4,8 +4,11 @@
 library;
 
 import 'data/models.dart';
+import 'i18n/catalog.dart' show currentPreference, deviceLanguages;
+import 'i18n/locale.dart' show preferredLanguages;
 import 'quickadd/attributes.dart';
 import 'quickadd/quickadd.dart';
+import 'quickadd/settings.dart' show defaultQuickAddSettings, resolveLanguages;
 
 /// One understood stretch of the typed line, for colouring it while it is typed.
 class ParseHighlight {
@@ -66,6 +69,11 @@ List<ProjectRef> projectRefs(Iterable<Project> projects) => [
 ];
 
 /// Parses one line with the app's own grammar, in the device's today and now.
+///
+/// The languages are the ones OpenTodo's parser would use in the web app: the
+/// interface language first when one is chosen, then the device's, English last
+/// (see `quickadd/settings.dart`). They are only needed for text the parser
+/// understands — the words a chip reads are already the person's own.
 ParsedLine parseLine(
   String line, {
   String? today,
@@ -78,11 +86,16 @@ ParsedLine parseLine(
   // The parser sees the trimmed line; highlights are placed on the line as typed.
   final shift = line.length - line.trimLeft().length;
   final refs = projectRefs(projects);
+  final languages = preferredLanguages(
+    currentPreference == 'system' ? null : currentPreference,
+    deviceLanguages,
+  );
   final result = parseQuickAdd(
     text,
     today: today ?? todayString(),
     now: now ?? nowString(),
     language: language,
+    languages: resolveLanguages(defaultQuickAddSettings, languages),
     projects: refs,
   );
   return ParsedLine(

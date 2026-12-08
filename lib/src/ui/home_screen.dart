@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../l10n/app_localizations.dart';
 import '../api/api_exception.dart';
 import '../app_state.dart';
 import '../data/db.dart' show RejectedChange;
@@ -16,6 +15,7 @@ import '../data/recurrence.dart';
 import '../data/stats.dart';
 import '../data/views.dart';
 import '../e2ee/session.dart';
+import '../i18n/catalog.dart' show t;
 import '../reminders/service.dart';
 import '../util/log.dart';
 import 'activity_screen.dart';
@@ -1985,7 +1985,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 onToggle: () => setState(() => _fabOpen = !_fabOpen),
                 onNewTask: () => unawaited(_fabNewTask()),
                 onNewNote: () => unawaited(_fabNewNote()),
-                taskLabel: AppLocalizations.of(context).newTask,
+                taskLabel: t('New task'),
                 noteLabel: _newNoteMode == 'daily'
                     ? "Today's note"
                     : 'New note',
@@ -2950,17 +2950,16 @@ class _BottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final l10n = AppLocalizations.of(context);
     final items = [
-      (TaskView.inbox, Icons.inbox_outlined, Icons.inbox, l10n.navInbox),
-      (TaskView.today, Icons.wb_sunny_outlined, Icons.wb_sunny, l10n.navToday),
+      (TaskView.inbox, Icons.inbox_outlined, Icons.inbox, t('Inbox')),
+      (TaskView.today, Icons.wb_sunny_outlined, Icons.wb_sunny, t('Today')),
       (
         TaskView.upcoming,
         Icons.date_range_outlined,
         Icons.date_range,
-        l10n.navUpcoming,
+        t('Upcoming'),
       ),
-      (TaskView.search, Icons.search_outlined, Icons.search, 'Search'),
+      (TaskView.search, Icons.search_outlined, Icons.search, t('Search')),
     ];
 
     return DecoratedBox(

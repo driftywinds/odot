@@ -49,6 +49,9 @@ class _PopupShellState extends State<PopupShell> {
 
   @override
   Widget build(BuildContext context) {
+    // The popup's engine boots the same language as the app (`boot.dart`), and
+    // the appearance controller now notifies when the language changes, so its
+    // Material labels and its text agree with the window behind it.
     return AnimatedBuilder(
       animation: _state,
       builder: (context, _) {
@@ -60,6 +63,7 @@ class _PopupShellState extends State<PopupShell> {
           darkTheme: themes.dark,
           localizationsDelegates: odotLocalizationsDelegates,
           supportedLocales: odotSupportedLocales,
+          locale: odotLocale(),
           localeListResolutionCallback: odotResolveLocale,
           builder: (context, child) {
             final system = MediaQuery.textScalerOf(context).scale(1);

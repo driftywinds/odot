@@ -170,6 +170,7 @@ The product overview stays here. The engineering notes live in the docs:
 | [Reminders](docs/reminders.md) | The pure planner, Android alarms and snooze handling. |
 | [The home-screen widget](docs/home-screen-widget.md) | Snapshot building, native rendering, tap actions and widget look settings. |
 | [Settings](docs/settings.md) | Account preferences versus device-only settings, and the server tab. |
+| [Localization](docs/localization.md) | Where translation stands, the routes considered and the plan for interface languages. |
 | [Play Store testing](docs/play-listing.md#closed-testing-access) | Joining the open tester group and installing the Play build. |
 | [Sign-in](docs/sign-in.md) | Sessions, API tokens and the platform keystore. |
 | [Testing](docs/testing.md) | Local commands, test groups and the integration server. |

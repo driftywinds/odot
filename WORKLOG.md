@@ -1,5 +1,58 @@
 # Work log
 
+## 2026-12-08 13:10 — Localization: measured state, routes and plan
+
+**Goal:** Give the localization project a factual starting point and a set of
+routes to choose from, without changing app code.
+
+**Observed:**
+- The pipeline is already scaffolded (`l10n.yaml`, 7 ARBs, generated
+  `AppLocalizations`, `material_ui` delegates from the #11 fix), but only **6 of
+  17 keys** are used; the rest of the UI is 466 literal `Text('…')` calls in 33
+  files, so a German phone currently reads German nav labels inside English
+  screens.
+- The multilingual quick-add parser never runs in the app: `parseLine` is called
+  without `language:` (`new_task_sheet.dart:147`), so the parser always sees
+  `['en']` even though 7 vocabularies are bundled and tested.
+- Dates are locale-blind: `Intl.defaultLocale` is never set, so the `DateFormat`
+  calls in `format.dart` always format `en_US`.
+- The widget and reminder text are produced without a `BuildContext`
+  (`widget/snapshot.dart`, `reminders/planner.dart`), and the Kotlin widget has
+  its own literals, so those surfaces cannot just call `AppLocalizations.of`.
+- `Allo` is Latin-only: 716 mapped codepoints, no Cyrillic, Greek, CJK, Hangul,
+  Hebrew or Arabic.
+- OpenTodo already ships 11 languages with catalogues keyed by the English source
+  string, and the server reads the synced `user_prefs.language` for quick add,
+  reminders, routines, CalDAV and the digest. 203 of our literals (376
+  occurrences) exist verbatim in those catalogues, and its `i18n/errors.ts` is a
+  ready per-code server error table.
+
+**Decisions:**
+- Documented four routes (grow the ARB pipeline; ARB plus a TMS; port OpenTodo's
+  source-string catalogues; formatting-only interim) and recommended the interim
+  formatting fix as Phase 0, then the ARB pipeline seeded by a one-time catalogue
+  harvest. Rejected a hand-rolled per-locale Dart map: no plural handling and no
+  tooling.
+- Kept the first language set at the seven the parser speaks, because they are
+  Latin-script and Allo-safe; `pl`/`tr` need vocabularies, `zh`/`ru` need a font
+  decision.
+- Recorded the open decisions (synced vs device language pref, language set,
+  route) instead of choosing them: they change user-visible behavior and belong
+  to the maintainer.
+
+**Workflow:** inspected the app, the docs and the OpenTodo sources; measured the
+strings, the font coverage and the test assertions; wrote `docs/localization.md`
+and linked it from the README. No code, ARB or test changed.
+
+**Result:** `docs/localization.md` holds the state, the routes and a phased plan
+(Phase 0 plumbing, Phase 1 extraction, Phase 2 context-free surfaces, Phase 3
+translations, Phase 4 quality), with effort estimates and risks.
+**Validation:** facts measured from the working tree; no test or build run
+because nothing executable changed.
+**Release:** none.
+
+---
+
 ## 2026-12-08 12:05 — v1.8.16 welcome localization fix
 
 **Goal:** Ship the real fix for #11 as the stable 1.8.16 build.

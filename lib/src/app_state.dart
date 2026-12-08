@@ -596,6 +596,12 @@ class AppState extends ChangeNotifier {
 
   Future<void> setUseAllo(bool value) => appearance.setUseAllo(value);
 
+  /// system or a shipped language code. The device preference; the catalogs
+  /// and the switch are OpenTodo's runtime (lib/src/i18n).
+  String get languageChoice => appearance.language;
+
+  Future<void> setLanguage(String value) => appearance.setLanguage(value);
+
   StoredAccount _localAccount({
     required String dbName,
     String userName = 'Odot',
