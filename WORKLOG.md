@@ -1,5 +1,28 @@
 # Work log
 
+## 2026-12-08 12:05 — v1.18.0 welcome localization fix
+
+**Goal:** Ship the real fix for #11 as a normal v1.18.0 build.
+
+**Result:** `material_ui` needs its own `MaterialLocalizations` delegates. The
+welcome form used Flutter's delegate, so non-English locales (reported: `ru_RU`)
+had no material localizations and the first `TextField` threw; release showed
+the gray `ErrorWidget`. English was unaffected because `material_ui` installs
+English defaults. Both the main app and popup shell now use
+`material_ui`'s `GlobalMaterialLocalizations.delegates`; unsupported languages
+fall back to English instead of whichever translation is first.
+
+**Credit:** @nemo0823 supplied the diagnostics attachment that identified the
+locale-specific `MaterialLocalizations.of` null.
+
+**Validation:** analyzer clean; **767 passed, 1 skipped**; Russian-locale test
+covers the failure.
+
+**Release:** `v1.18.0` normal build (diagnostics off), GitHub workflow pending;
+then reply on issue #11.
+
+---
+
 ## 2026-12-08 11:55 — Issue #11 root cause: `material_ui` localization delegates
 
 **Goal:** Use the user-supplied diagnostics to find the gray welcome card.
