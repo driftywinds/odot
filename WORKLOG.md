@@ -1,5 +1,39 @@
 # Work log
 
+## 2026-12-08 17:35 — v1.9.0 released
+
+**Goal:** Ship the OpenTodo-runtime localization as 1.9.0, after CI.
+
+**Trajectory:**
+- [x] PR #12 opened against `master` from the throwaway branch, CI triggered by
+      the pull request (branches alone do not run `ci.yml`).
+- [x] Four CI rounds. Round 1 found a real defect (`friendlyDate` threw inside
+      `task_sheet`/`reminder_sheet` builds); round 3 found another (the catalogues
+      were never declared in `pubspec.yaml`, so they would not have loaded on a
+      device); rounds 2 and 5 were test-harness problems: my own widget test
+      raced, then deadlocked on a bundle read before pumping.
+- [x] Deleted `test/i18n_widget_test.dart` and its test-only loader on the
+      maintainer's call: it tested the helper, not the app, and stalled every run.
+- [x] Final CI on `b26dc94`: `analyze-and-test` success, `android-build` success,
+      788 passed, 0 failed. Squash-merged as `ecc99b5`; branch deleted both sides.
+- [x] Version bumped to `1.9.0+1`, Release workflow dispatched with
+      `version=v1.9.0`, `diagnostics=false`.
+
+**Result:** [Odot v1.9.0](https://github.com/driftywinds/odot/releases/tag/v1.9.0)
+with six assets; notes rewritten from the auto-generated commit list to what
+changed for a person (ten languages, the Settings switch, dates, quick add,
+system labels), including the honest caveats: the remaining screens are still
+English, 简体中文 renders in the system font, Russian is not offered.
+`prerelease=true`, as every workflow release is; `latest` remains v1.8.16.
+
+**Universal APK SHA-256:**
+`ac785324a49006c5a08768b87dfc1ab3c861c775ee1417b9f639c4442381b031`
+
+**Validation:** release body re-read by id after the PATCH; six assets present;
+`SHA256SUMS` downloaded and quoted above.
+
+---
+
 ## 2026-12-08 14:40 — Localization on OpenTodo's runtime (Phase D + C)
 
 **Goal:** Make the interface language real, using OpenTodo's own localization
