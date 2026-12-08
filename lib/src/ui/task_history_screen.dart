@@ -5,6 +5,7 @@ import '../data/activity_feed.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
 import '../e2ee/session.dart';
+import 'font_variations.dart';
 
 /// One task's change history, read from the server's op-log route and decrypted
 /// on the device before it is shown.
@@ -186,7 +187,10 @@ class _ChangeSetCard extends StatelessWidget {
                     children: [
                       TextSpan(
                         text: '${_field(change.field)}: ',
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontVariations: alloWeightOrNull(FontWeight.w600),
+                        ),
                       ),
                       TextSpan(
                         text:

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'font_variations.dart';
+
 /// A compact, tappable action inside a settings card: icon, title, optional
 /// explanation and a chevron. Every card uses this instead of mixing filled,
 /// outlined and text buttons at different widths.
@@ -46,6 +48,7 @@ class SettingsAction extends StatelessWidget {
                     title,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w600,
+                      fontVariations: alloWeightOrNull(FontWeight.w600),
                       color: destructive ? scheme.error : null,
                     ),
                   ),
@@ -100,8 +103,11 @@ class SettingsStatusBadge extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: color, fontWeight: FontWeight.w700),
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: color,
+          fontWeight: FontWeight.w700,
+          fontVariations: alloWeightOrNull(FontWeight.w700),
+        ),
       ),
     );
   }
@@ -224,6 +230,7 @@ class SettingsChoiceRow extends StatelessWidget {
                 style: style?.copyWith(
                   color: theme.colorScheme.primary,
                   fontWeight: FontWeight.w600,
+                  fontVariations: alloWeightOrNull(FontWeight.w600),
                 ),
               ),
             ),

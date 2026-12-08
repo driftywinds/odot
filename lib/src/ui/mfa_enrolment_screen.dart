@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/api_exception.dart';
 import '../app_state.dart';
 import '../auth/mfa_service.dart';
+import 'font_variations.dart';
 import 'reauth.dart';
 import 'sign_out_dialog.dart';
 import 'widgets.dart';
@@ -129,6 +130,7 @@ class _MfaEnrolmentScreenState extends State<MfaEnrolmentScreen> {
                     textAlign: TextAlign.center,
                     style: theme.textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w700,
+                      fontVariations: alloWeightOrNull(FontWeight.w700),
                     ),
                   ),
                   const SizedBox(height: 8),

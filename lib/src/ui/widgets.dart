@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
+import 'font_variations.dart';
 import 'theme.dart';
 
 /// `#RRGGBB` (or `RRGGBB`) to a colour; null for anything else, so a project
@@ -331,6 +332,7 @@ class ValueChip extends StatelessWidget {
                     style: theme.textTheme.labelLarge?.copyWith(
                       color: tint,
                       fontWeight: FontWeight.w600,
+                      fontVariations: alloWeightOrNull(FontWeight.w600),
                     ),
                   ),
                 ),
@@ -433,8 +435,11 @@ class DetailChip extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelSmall
-                  ?.copyWith(color: color, fontWeight: FontWeight.w700),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w700,
+                fontVariations: alloWeightOrNull(FontWeight.w700),
+              ),
             ),
           ),
         ],
@@ -473,6 +478,7 @@ class SectionLabel extends StatelessWidget {
             style: theme.textTheme.labelSmall?.copyWith(
               color: tint,
               fontWeight: FontWeight.w800,
+              fontVariations: alloWeightOrNull(FontWeight.w800),
               letterSpacing: 1.1,
             ),
           ),

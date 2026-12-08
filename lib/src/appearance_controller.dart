@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'i18n/boot.dart' show applyInterfaceLocale;
 import 'i18n/catalog.dart';
 import 'prefs.dart';
+import 'ui/font_variations.dart';
 
 /// Device-only appearance choices. Split out of AppState so a sync progress
 /// notification no longer implies a theme rebuild or vice versa.
@@ -18,6 +19,9 @@ class AppearanceController extends ChangeNotifier {
   static const textScalePref = 'ui.text_scale';
   static const weekStatsPref = 'ui.week_stats';
   static const dailyNoteCardPref = 'ui.daily_note_card';
+  static const fontWeightPref = 'ui.font_weight';
+  static const fontRoundnessPref = 'ui.font_roundness';
+  static const fontOpticalPref = 'ui.font_optical';
 
   String _themeChoice = 'dark';
   String _darkStyle = 'amoled';
@@ -28,6 +32,10 @@ class AppearanceController extends ChangeNotifier {
   bool _showDailyNoteCard = true;
   bool _useAllo = true;
   String? _accentHex;
+
+  /// Allo's three axes, as the sliders in Settings set them. Written to
+  /// [alloSettings] so styles built anywhere can read them.
+  AlloFontSettings _font = const AlloFontSettings();
 
   /// `system` or a shipped language code: the interface language. It lives in
   /// this controller because it is a device preference read at start-up; the
@@ -54,6 +62,9 @@ class AppearanceController extends ChangeNotifier {
   String? get accentHex => _accentHex;
   String get language => _language;
 
+  /// The font axes. Only meaningful while [useAllo] is on.
+  AlloFontSettings get font => _font;
+
   Future<void> load(SharedPreferences prefs) async {
     _useAllo = (prefs.getString(fontPref) ?? 'allo') == 'allo';
     _themeChoice = prefs.getString(themePref) ?? 'dark';
@@ -73,6 +84,12 @@ class AppearanceController extends ChangeNotifier {
     final accent = prefs.getString(accentPref) ?? '';
     _accentHex = accent.isEmpty ? null : accent;
     _language = prefs.getString(languagePreferenceKey) ?? 'system';
+    _font = AlloFontSettings(
+      weight: _intIn(prefs.getInt(fontWeightPref) ?? 400, 100, 900),
+      roundness: _intIn(prefs.getInt(fontRoundnessPref) ?? 50, 0, 100),
+      optical: _intIn(prefs.getInt(fontOpticalPref) ?? 14, 9, 32),
+    );
+    alloSettings = _font;
     notifyListeners();
   }
 
@@ -133,6 +150,39 @@ class AppearanceController extends ChangeNotifier {
     await applyInterfaceLocale();
     notifyListeners();
     await const StringPref(languagePreferenceKey).write(value);
+  }
+
+  /// Moves one of Allo's axes. Kept as three setters so a slider can replace
+  /// just its own value, and the theme signature changes only when it moved.
+  Future<void> setFontWeight(int value) => _setFont(
+    _font.copyWith(weight: _intIn(value, 100, 900)),
+    const IntPref(fontWeightPref),
+    _intIn(value, 100, 900),
+  );
+
+  Future<void> setFontRoundness(int value) => _setFont(
+    _font.copyWith(roundness: _intIn(value, 0, 100)),
+    const IntPref(fontRoundnessPref),
+    _intIn(value, 0, 100),
+  );
+
+  Future<void> setFontOptical(int value) => _setFont(
+    _font.copyWith(optical: _intIn(value, 9, 32)),
+    const IntPref(fontOpticalPref),
+    _intIn(value, 9, 32),
+  );
+
+  /// A clamped int: `num.clamp` returns `num`, which does not assign to an int.
+  static int _intIn(int value, int low, int high) =>
+      value < low ? low : (value > high ? high : value);
+
+  Future<void> _setFont(AlloFontSettings next, IntPref pref, int value) async {
+    _font = next;
+    // Styles read the global while they are built, so it has to move before the
+    // rebuild the notification causes.
+    alloSettings = next;
+    notifyListeners();
+    await pref.write(value);
   }
 
   Future<void> setUseAllo(bool value) async {

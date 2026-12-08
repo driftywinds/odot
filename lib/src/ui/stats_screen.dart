@@ -4,6 +4,7 @@ import '../app_state.dart';
 import '../data/models.dart';
 import '../data/recurrence.dart';
 import '../data/stats.dart';
+import 'font_variations.dart';
 
 /// Completion statistics computed from the replica: no network, no server
 /// call, so it works offline and for any period the device holds.
@@ -168,6 +169,7 @@ class _StatsScreenState extends State<StatsScreen> {
                           '${streak.count}',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w800,
+                            fontVariations: alloWeightOrNull(FontWeight.w800),
                           ),
                         ),
                       ),
@@ -249,6 +251,7 @@ class _Hero extends StatelessWidget {
                   '${stats.completed}',
                   style: theme.textTheme.displaySmall?.copyWith(
                     fontWeight: FontWeight.w800,
+                    fontVariations: alloWeightOrNull(FontWeight.w800),
                     height: 1,
                   ),
                 ),
@@ -345,6 +348,7 @@ class _SectionTitle extends StatelessWidget {
         style: theme.textTheme.labelSmall?.copyWith(
           letterSpacing: 1.1,
           fontWeight: FontWeight.w800,
+          fontVariations: alloWeightOrNull(FontWeight.w800),
           color: theme.colorScheme.onSurfaceVariant,
         ),
       ),

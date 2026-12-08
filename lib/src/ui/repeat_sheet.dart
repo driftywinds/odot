@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../quickadd/rule.dart' as rules;
+import 'font_variations.dart';
 import 'format.dart';
 import 'theme.dart';
 
@@ -290,6 +291,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
                     textAlign: TextAlign.center,
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w700,
+                      fontVariations: alloWeightOrNull(FontWeight.w700),
                     ),
                   ),
                 ),
@@ -388,7 +390,10 @@ class _SheetRow extends StatelessWidget {
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w500),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w500,
+                      fontVariations: alloWeightOrNull(FontWeight.w500),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -595,6 +600,7 @@ class _CustomRepeatSheetState extends State<_CustomRepeatSheet> {
                     textAlign: TextAlign.center,
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w700,
+                      fontVariations: alloWeightOrNull(FontWeight.w700),
                     ),
                   ),
                 ),
@@ -701,6 +707,7 @@ class _CustomRepeatSheetState extends State<_CustomRepeatSheet> {
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: scheme.primary,
                 fontWeight: FontWeight.w600,
+                fontVariations: alloWeightOrNull(FontWeight.w600),
               ),
             ),
           ],

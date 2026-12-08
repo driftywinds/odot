@@ -6,6 +6,7 @@ import '../auth/auth_service.dart';
 import '../data/admin_api.dart';
 import '../util/log.dart';
 import '../util/numbers.dart';
+import 'font_variations.dart';
 import 'theme.dart';
 
 /// The Server tab: everyone on this instance, invitations, the audit log and
@@ -245,6 +246,7 @@ class _AdminViewState extends State<AdminView> {
                 style: theme.textTheme.labelSmall?.copyWith(
                   letterSpacing: 1.2,
                   fontWeight: FontWeight.w800,
+                  fontVariations: alloWeightOrNull(FontWeight.w800),
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),

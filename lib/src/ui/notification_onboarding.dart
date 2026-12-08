@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../reminders/service.dart';
 import '../system_bridge.dart';
+import 'font_variations.dart';
 import 'theme.dart';
 
 /// The one-time explanation Android needs before reminders are trustworthy:
@@ -98,6 +99,7 @@ class _NotificationOnboardingState extends State<_NotificationOnboarding>
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w700,
+                  fontVariations: alloWeightOrNull(FontWeight.w700),
                 ),
               ),
               const SizedBox(height: 8),
@@ -204,7 +206,10 @@ class _StatusRow extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontVariations: alloWeightOrNull(FontWeight.w600),
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(

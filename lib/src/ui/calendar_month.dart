@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
+import 'font_variations.dart';
 import 'theme.dart';
 
 const _monthNames = [
@@ -157,6 +158,7 @@ class _MonthCalendarState extends State<MonthCalendar>
                     '${_monthNames[_month.month - 1]} ${_month.year}',
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
+                      fontVariations: alloWeightOrNull(FontWeight.w800),
                     ),
                   ),
                 ),
@@ -184,6 +186,7 @@ class _MonthCalendarState extends State<MonthCalendar>
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: scheme.onSurfaceVariant,
                               fontWeight: FontWeight.w700,
+                              fontVariations: alloWeightOrNull(FontWeight.w700),
                               letterSpacing: 0.6,
                             ),
                           ),
@@ -292,6 +295,11 @@ class _MonthCalendarState extends State<MonthCalendar>
                   fontWeight: (pending > 0 || selected || isToday)
                       ? FontWeight.w700
                       : FontWeight.w400,
+                  fontVariations: alloWeightOrNull(
+                    (pending > 0 || selected || isToday)
+                        ? FontWeight.w700
+                        : FontWeight.w400,
+                  ),
                 ),
               ),
             ),
@@ -329,6 +337,9 @@ class _MonthCalendarState extends State<MonthCalendar>
           height: 1,
           color: color,
           fontWeight: pending > 0 ? FontWeight.w700 : FontWeight.w600,
+          fontVariations: alloWeightOrNull(
+            pending > 0 ? FontWeight.w700 : FontWeight.w600,
+          ),
         ),
       ),
     );

@@ -6,6 +6,7 @@ import '../app_state.dart';
 import '../auth/auth_service.dart';
 import '../diagnostics.dart';
 import '../i18n/catalog.dart' show t;
+import 'font_variations.dart';
 import 'format.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -312,6 +313,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
                       style: connected
                           ? theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w600,
+                              fontVariations: alloWeightOrNull(FontWeight.w600),
                               color: theme.colorScheme.onSurfaceVariant,
                             )
                           : theme.textTheme.headlineMedium?.copyWith(

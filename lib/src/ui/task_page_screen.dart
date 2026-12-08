@@ -6,6 +6,7 @@ import '../api/api_exception.dart';
 import '../data/models.dart';
 import '../data/public_links_service.dart';
 import '../data/repo.dart';
+import 'font_variations.dart';
 
 /// A task published at `/t/<secret>`: view, reply or tick rights, an optional
 /// label and expiry. The link is shown once, when the page is published.
@@ -136,7 +137,10 @@ class _TaskPageScreenState extends State<TaskPageScreen> {
           const SizedBox(height: 10),
           SelectableText(
             link,
-            style: const TextStyle(fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              fontVariations: alloWeightOrNull(FontWeight.w600),
+            ),
           ),
           const SizedBox(height: 8),
           Text(

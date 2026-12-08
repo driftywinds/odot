@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../security/app_lock.dart';
+import 'font_variations.dart';
 import 'sign_out_dialog.dart';
 
 /// Replaces the signed-in shell with a lock screen while [AppLock] is enabled and
@@ -126,6 +127,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                     textAlign: TextAlign.center,
                     style: theme.textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w700,
+                      fontVariations: alloWeightOrNull(FontWeight.w700),
                     ),
                   ),
                   const SizedBox(height: 8),

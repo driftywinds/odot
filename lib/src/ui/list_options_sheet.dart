@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/list_options.dart';
+import 'font_variations.dart';
 
 /// The compact view-options surface shared by Inbox, Today, Upcoming and the
 /// project/Anytime/Someday lists: grouping, duration quick filters and the
@@ -91,6 +92,7 @@ class _ListOptionsSheetState extends State<ListOptionsSheet> {
               'View options',
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w800,
+                fontVariations: alloWeightOrNull(FontWeight.w800),
               ),
             ),
             if (widget.canGroupByDeadline) ...[

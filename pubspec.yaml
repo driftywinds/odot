@@ -93,27 +93,19 @@ flutter:
     - lib/src/i18n/locales/
 
   # Allo 1.2.4 (https://github.com/joshpuckett/allo/releases/tag/v1.2.4),
-  # SIL Open Font License 1.1. Static weights rather than the 2.4 MB variable
-  # file so every weight renders on every engine; the licence travels with the
-  # files. 1.2.4 adds the whole Cyrillic block (U+0400–U+0491, so Russian
-  # renders) and a real ExtraBold, which the UI asks for with `w800` in a dozen
-  # places and previously got by thickening Bold.
+  # SIL Open Font License 1.1. The variable file, so the three sliders in
+  # Settings -> Appearance -> Font settings can move its axes: wght 100-900,
+  # ROND 0-100 (sharp to round) and opsz 9-32. Because there is one face for
+  # every weight, the fontWeight argument no longer picks an instance on its own:
+  # styles also carry fontVariations (see lib/src/ui/font_variations.dart). The
+  # Oblique stays a static face, since the variable font has no italic.
   fonts:
     - family: Allo
       fonts:
-        - asset: assets/fonts/Allo-Regular.otf
-          weight: 400
+        - asset: assets/fonts/AlloVariable.ttf
         - asset: assets/fonts/Allo-Oblique.otf
           weight: 400
           style: italic
-        - asset: assets/fonts/Allo-Medium.otf
-          weight: 500
-        - asset: assets/fonts/Allo-SemiBold.otf
-          weight: 600
-        - asset: assets/fonts/Allo-Bold.otf
-          weight: 700
-        - asset: assets/fonts/Allo-ExtraBold.otf
-          weight: 800
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -4,6 +4,7 @@ import '../api/api_exception.dart';
 import '../app_state.dart';
 import '../data/activity_feed.dart';
 import '../e2ee/session.dart';
+import 'font_variations.dart';
 
 /// The account's activity across shared projects, newest first.
 ///
@@ -216,7 +217,10 @@ class _EventRow extends StatelessWidget {
                 title.isEmpty ? label : '$label · $title',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontVariations: alloWeightOrNull(FontWeight.w600),
+                ),
               ),
             ),
           ],

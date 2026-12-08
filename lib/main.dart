@@ -153,6 +153,8 @@ class _OdotAppState extends State<OdotApp> with WidgetsBindingObserver {
           _state.useAllo,
           _state.density,
           _state.textScale,
+          // The three font axes rebuild the themes when a slider moves.
+          _state.font.signature,
           _state.instanceLightSeeds,
           _state.instanceDarkSeeds,
         ].join('|');

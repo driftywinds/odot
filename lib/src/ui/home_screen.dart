@@ -21,6 +21,7 @@ import '../util/log.dart';
 import 'activity_screen.dart';
 import 'calendar_month.dart';
 import 'e2ee_unlock_sheet.dart';
+import 'font_variations.dart';
 import 'format.dart';
 import 'home/speed_dial.dart';
 import 'home/sync_chip.dart';
@@ -715,7 +716,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           const SizedBox(width: 8),
           Text(
             label,
-            style: TextStyle(color: color, fontWeight: FontWeight.w700),
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.w700,
+              fontVariations: alloWeightOrNull(FontWeight.w700),
+            ),
           ),
         ],
       ),
@@ -1679,6 +1684,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             _title,
                             style: theme.textTheme.headlineSmall?.copyWith(
                               fontWeight: FontWeight.w800,
+                              fontVariations: alloWeightOrNull(FontWeight.w800),
                               letterSpacing: -0.6,
                             ),
                           ),
@@ -2032,6 +2038,7 @@ class _WeekCard extends StatelessWidget {
                             : '${stats.completed} tasks done this week',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w600,
+                          fontVariations: alloWeightOrNull(FontWeight.w600),
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -2102,6 +2109,7 @@ class _Header extends StatelessWidget {
     final muted = theme.textTheme.bodyMedium?.copyWith(
       color: scheme.onSurfaceVariant,
       fontWeight: FontWeight.w500,
+      fontVariations: alloWeightOrNull(FontWeight.w500),
     );
     final last = state.lastSync;
     final error = state.syncError;
@@ -2362,6 +2370,7 @@ class _TaskRow extends StatelessWidget {
     final small = theme.textTheme.labelSmall?.copyWith(
       color: muted,
       fontWeight: FontWeight.w600,
+      fontVariations: alloWeightOrNull(FontWeight.w600),
     );
     final facts = <Widget>[
       if (hasNotes && details != 'minimal')
@@ -2463,6 +2472,9 @@ class _TaskRow extends StatelessWidget {
                                   style: theme.textTheme.bodyLarge?.copyWith(
                                     fontSize: depth > 0 ? 15 : null,
                                     fontWeight: FontWeight.w500,
+                                    fontVariations: alloWeightOrNull(
+                                      FontWeight.w500,
+                                    ),
                                     decoration: done
                                         ? TextDecoration.lineThrough
                                         : null,
@@ -2533,6 +2545,9 @@ class _TaskRow extends StatelessWidget {
                                         ?.copyWith(
                                           color: dateColor,
                                           fontWeight: FontWeight.w600,
+                                          fontVariations: alloWeightOrNull(
+                                            FontWeight.w600,
+                                          ),
                                         ),
                                   ),
                                 if (facts.isNotEmpty)
@@ -2691,6 +2706,9 @@ class AppDrawer extends StatelessWidget {
             label,
             style: TextStyle(
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              fontVariations: alloWeightOrNull(
+                selected ? FontWeight.w700 : FontWeight.w500,
+              ),
             ),
           ),
           selected: selected,
@@ -2740,6 +2758,7 @@ class AppDrawer extends StatelessWidget {
                         workspaceName,
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w800,
+                          fontVariations: alloWeightOrNull(FontWeight.w800),
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -2820,9 +2839,12 @@ class AppDrawer extends StatelessWidget {
                 contentPadding: _sidebarRowPadding,
                 minVerticalPadding: rowMinPadding,
                 leading: mark(const Icon(Icons.timeline_rounded, size: 20)),
-                title: const Text(
+                title: Text(
                   'Activity',
-                  style: TextStyle(fontWeight: FontWeight.w500),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontVariations: alloWeightOrNull(FontWeight.w500),
+                  ),
                 ),
                 onTap: () {
                   final navigator = Navigator.of(context);
@@ -2844,9 +2866,12 @@ class AppDrawer extends StatelessWidget {
                 leading: mark(
                   const Icon(Icons.sticky_note_2_outlined, size: 20),
                 ),
-                title: const Text(
+                title: Text(
                   'Notes',
-                  style: TextStyle(fontWeight: FontWeight.w500),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontVariations: alloWeightOrNull(FontWeight.w500),
+                  ),
                 ),
                 onTap: () {
                   final navigator = Navigator.of(context);
@@ -2866,9 +2891,12 @@ class AppDrawer extends StatelessWidget {
                 contentPadding: _sidebarRowPadding,
                 minVerticalPadding: rowMinPadding,
                 leading: mark(const Icon(Icons.mail_outline_rounded, size: 20)),
-                title: const Text(
+                title: Text(
                   'Invitations',
-                  style: TextStyle(fontWeight: FontWeight.w500),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontVariations: alloWeightOrNull(FontWeight.w500),
+                  ),
                 ),
                 onTap: () {
                   final navigator = Navigator.of(context);
@@ -2889,9 +2917,12 @@ class AppDrawer extends StatelessWidget {
                   contentPadding: _sidebarRowPadding,
                   minVerticalPadding: rowMinPadding,
                   leading: mark(const Icon(Icons.insights_rounded, size: 20)),
-                  title: const Text(
+                  title: Text(
                     'Statistics',
-                    style: TextStyle(fontWeight: FontWeight.w500),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w500,
+                      fontVariations: alloWeightOrNull(FontWeight.w500),
+                    ),
                   ),
                   onTap: () {
                     final navigator = Navigator.of(context);
@@ -2913,9 +2944,12 @@ class AppDrawer extends StatelessWidget {
                 leading: mark(
                   const Icon(Icons.delete_outline_rounded, size: 20),
                 ),
-                title: const Text(
+                title: Text(
                   'Trash',
-                  style: TextStyle(fontWeight: FontWeight.w500),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontVariations: alloWeightOrNull(FontWeight.w500),
+                  ),
                 ),
                 onTap: () {
                   final navigator = Navigator.of(context);
@@ -2978,6 +3012,9 @@ class AppDrawer extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 fontWeight: FontWeight.w600,
+                                fontVariations: alloWeightOrNull(
+                                  FontWeight.w600,
+                                ),
                               ),
                             ),
                             Text(
@@ -3097,6 +3134,11 @@ class _BottomBar extends StatelessWidget {
                               fontWeight: view == item.$1
                                   ? FontWeight.w700
                                   : FontWeight.w500,
+                              fontVariations: alloWeightOrNull(
+                                view == item.$1
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
                               color: view == item.$1
                                   ? scheme.primary
                                   : scheme.onSurfaceVariant,
@@ -3216,7 +3258,10 @@ class _ProjectSectionState extends State<_ProjectSection> {
             ListTile(
               title: Text(
                 widget.projects[id] ?? 'Project',
-                style: const TextStyle(fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontVariations: alloWeightOrNull(FontWeight.w700),
+                ),
               ),
               subtitle: const Text('Hold to edit, share or delete'),
               dense: true,
@@ -3332,6 +3377,7 @@ class _ProjectSectionState extends State<_ProjectSection> {
                   style: theme.textTheme.labelSmall?.copyWith(
                     letterSpacing: 1.2,
                     fontWeight: FontWeight.w800,
+                    fontVariations: alloWeightOrNull(FontWeight.w800),
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
@@ -3419,6 +3465,11 @@ class _ProjectSectionState extends State<_ProjectSection> {
                   fontWeight: widget.currentId == entry.key
                       ? FontWeight.w700
                       : FontWeight.w500,
+                  fontVariations: alloWeightOrNull(
+                    widget.currentId == entry.key
+                        ? FontWeight.w700
+                        : FontWeight.w500,
+                  ),
                 ),
               ),
               trailing:
@@ -3547,6 +3598,7 @@ class _ProjectEditorState extends State<_ProjectEditor> {
               widget.editing ? 'Edit project' : 'New project',
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w700,
+                fontVariations: alloWeightOrNull(FontWeight.w700),
               ),
             ),
             const SizedBox(height: 14),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../quickadd_bridge.dart';
+import 'font_variations.dart';
 
 /// The colour each kind of understood phrase is drawn in while it is typed.
 ///
@@ -110,6 +111,7 @@ class HighlightingController extends TextEditingController {
           color: color,
           backgroundColor: color.withValues(alpha: 0.16),
           fontWeight: FontWeight.w700,
+          fontVariations: alloWeightOrNull(FontWeight.w700),
         );
       }
       if (composing != null && a >= composing.start && b <= composing.end) {

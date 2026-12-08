@@ -13,6 +13,7 @@ import '../e2ee/attachments.dart';
 import '../e2ee/session.dart';
 import '../quickadd/rule.dart' as rules;
 import '../reminders/service.dart';
+import 'font_variations.dart';
 import 'format.dart';
 import 'new_task_sheet.dart';
 import 'notes_field.dart';
@@ -1238,6 +1239,7 @@ class _TaskSheetState extends State<TaskSheet> {
             style: theme.textTheme.labelSmall?.copyWith(
               letterSpacing: 1.1,
               fontWeight: FontWeight.w700,
+              fontVariations: alloWeightOrNull(FontWeight.w700),
               color: scheme.onSurfaceVariant,
             ),
           ),
@@ -1305,6 +1307,7 @@ class _TaskSheetState extends State<TaskSheet> {
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyLarge?.copyWith(
                       fontWeight: FontWeight.w500,
+                      fontVariations: alloWeightOrNull(FontWeight.w500),
                       decoration: child.isCompleted
                           ? TextDecoration.lineThrough
                           : null,
@@ -1526,6 +1529,7 @@ class _TaskSheetState extends State<TaskSheet> {
                         style: theme.textTheme.labelSmall?.copyWith(
                           letterSpacing: 1.1,
                           fontWeight: FontWeight.w700,
+                          fontVariations: alloWeightOrNull(FontWeight.w700),
                           color: scheme.onSurfaceVariant,
                         ),
                       ),

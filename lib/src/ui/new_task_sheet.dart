@@ -8,6 +8,7 @@ import '../data/recurrence.dart';
 import '../data/repo.dart';
 import '../quickadd_bridge.dart';
 import 'composer_state.dart';
+import 'font_variations.dart';
 import 'format.dart';
 import 'highlight_controller.dart';
 import 'repeat_sheet.dart';
@@ -429,6 +430,7 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
                       ),
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w600,
+                        fontVariations: alloWeightOrNull(FontWeight.w600),
                       ),
                       onSubmitted: (_) => _save(),
                     ),

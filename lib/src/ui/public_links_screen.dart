@@ -5,6 +5,7 @@ import '../api/api_exception.dart';
 import '../app_state.dart';
 import '../data/models.dart';
 import '../data/public_links_service.dart';
+import 'font_variations.dart';
 
 /// A project's public links: create one, copy the URL while it is shown, and
 /// revoke it later. The list never repeats the secret, so an existing link
@@ -234,7 +235,10 @@ Future<void> _showLink(
           const SizedBox(height: 10),
           SelectableText(
             link,
-            style: const TextStyle(fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              fontVariations: alloWeightOrNull(FontWeight.w600),
+            ),
           ),
           const SizedBox(height: 8),
           Text(

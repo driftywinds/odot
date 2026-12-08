@@ -29,6 +29,7 @@ import 'reminders/service.dart';
 import 'security/app_lock.dart';
 import 'sync_controller.dart';
 import 'system_bridge.dart';
+import 'ui/font_variations.dart';
 import 'util/log.dart';
 
 /// What the first copy of the account is doing. The home screen is only shown
@@ -595,6 +596,16 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> setUseAllo(bool value) => appearance.setUseAllo(value);
+
+  /// Allo's three axes: weight, roundness and optical size.
+  AlloFontSettings get font => appearance.font;
+
+  Future<void> setFontWeight(int value) => appearance.setFontWeight(value);
+
+  Future<void> setFontRoundness(int value) =>
+      appearance.setFontRoundness(value);
+
+  Future<void> setFontOptical(int value) => appearance.setFontOptical(value);
 
   /// system or a shipped language code. The device preference; the catalogs
   /// and the switch are OpenTodo's runtime (lib/src/i18n).

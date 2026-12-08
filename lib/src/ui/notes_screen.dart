@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
+import 'font_variations.dart';
 import 'notes_field.dart';
 import 'task_sheet.dart';
 import 'widgets.dart';
@@ -268,6 +269,7 @@ class NoteCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w700,
+                        fontVariations: alloWeightOrNull(FontWeight.w700),
                       ),
                     ),
                     if (!empty || placeholder != null) ...[
@@ -291,6 +293,7 @@ class NoteCard extends StatelessWidget {
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                           fontWeight: FontWeight.w600,
+                          fontVariations: alloWeightOrNull(FontWeight.w600),
                         ),
                       ),
                     ],

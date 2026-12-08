@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/models.dart';
 import 'data/repo.dart';
+import 'font_variations.dart';
 import 'quick_add_app.dart' show PopupShell;
 import 'reminders/debug_log.dart';
 import 'reminders/planner.dart' show defaultReminderTime;
@@ -326,6 +327,7 @@ class _ReminderSheetState extends State<ReminderSheet> {
                             style: text.labelLarge?.copyWith(
                               color: dateColor,
                               fontWeight: FontWeight.w600,
+                              fontVariations: alloWeightOrNull(FontWeight.w600),
                             ),
                           ),
                           if (repeats) ...[
@@ -396,6 +398,7 @@ class _ReminderSheetState extends State<ReminderSheet> {
                       title,
                       style: text.headlineSmall?.copyWith(
                         fontWeight: FontWeight.w600,
+                        fontVariations: alloWeightOrNull(FontWeight.w600),
                         height: 1.2,
                       ),
                     ),
@@ -498,8 +501,11 @@ class _ActionButton extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               label,
-              style: Theme.of(context).textTheme.titleSmall
-                  ?.copyWith(color: foreground, fontWeight: FontWeight.w600),
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                color: foreground,
+                fontWeight: FontWeight.w600,
+                fontVariations: alloWeightOrNull(FontWeight.w600),
+              ),
             ),
           ],
         ),
@@ -594,6 +600,7 @@ class _SnoozePane extends StatelessWidget {
                   'Snooze until',
                   style: text.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
+                    fontVariations: alloWeightOrNull(FontWeight.w600),
                   ),
                 ),
               ),

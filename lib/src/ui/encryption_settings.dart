@@ -8,6 +8,7 @@ import '../e2ee/crypto.dart';
 import '../e2ee/keys.dart';
 import '../e2ee/lifecycle.dart';
 import '../e2ee/session.dart';
+import 'font_variations.dart';
 import 'reauth.dart';
 import 'settings_rows.dart';
 import 'theme.dart';
@@ -306,6 +307,7 @@ class _EncryptionSettingsCardState extends State<EncryptionSettingsCard> {
                         : 'Encryption is off',
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w600,
+                      fontVariations: alloWeightOrNull(FontWeight.w600),
                     ),
                   ),
                 ),
@@ -586,9 +588,10 @@ class _RecoveryKeyDialogState extends State<_RecoveryKeyDialog> {
             ),
             child: SelectableText(
               widget.recoveryKey,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'monospace',
                 fontWeight: FontWeight.w600,
+                fontVariations: alloWeightOrNull(FontWeight.w600),
               ),
             ),
           ),

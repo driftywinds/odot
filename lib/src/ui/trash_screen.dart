@@ -5,6 +5,7 @@ import '../api/api_exception.dart';
 import '../app_state.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
+import 'font_variations.dart';
 
 /// The Trash: deleted tasks and projects, newest first, with a way back.
 ///
@@ -301,6 +302,7 @@ class _Header extends StatelessWidget {
         style: theme.textTheme.labelSmall?.copyWith(
           letterSpacing: 1.1,
           fontWeight: FontWeight.w800,
+          fontVariations: alloWeightOrNull(FontWeight.w800),
           color: theme.colorScheme.onSurfaceVariant,
         ),
       ),

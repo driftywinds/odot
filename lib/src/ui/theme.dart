@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'font_variations.dart';
+
 /// Odot's look: a calm indigo on soft neutral surfaces, cards outlined by a
 /// hairline and lifted by a barely-there shadow, generous radii, tight type.
 /// Material 3, light and dark.
@@ -191,26 +193,112 @@ ThemeData buildTheme(
     useMaterial3: true,
     fontFamily: fontFamily,
   ).textTheme;
-  final textTheme = text.copyWith(
+  // The variable font needs a `wght` variation per style: with one face,
+  // `fontWeight` alone only synthesises bold. ROND and opsz come from the
+  // sliders, and a style's own weight is offset by the weight slider, so the
+  // hierarchy survives whatever the base is set to.
+  TextTheme variationsOf(TextTheme theme) => TextTheme(
+    displayLarge: theme.displayLarge?.copyWith(
+      fontVariations: alloVariations(
+        theme.displayLarge?.fontWeight?.value ?? 400,
+      ),
+    ),
+    displayMedium: theme.displayMedium?.copyWith(
+      fontVariations: alloVariations(
+        theme.displayMedium?.fontWeight?.value ?? 400,
+      ),
+    ),
+    displaySmall: theme.displaySmall?.copyWith(
+      fontVariations: alloVariations(
+        theme.displaySmall?.fontWeight?.value ?? 400,
+      ),
+    ),
+    headlineLarge: theme.headlineLarge?.copyWith(
+      fontVariations: alloVariations(
+        theme.headlineLarge?.fontWeight?.value ?? 400,
+      ),
+    ),
+    headlineMedium: theme.headlineMedium?.copyWith(
+      fontVariations: alloVariations(
+        theme.headlineMedium?.fontWeight?.value ?? 400,
+      ),
+    ),
+    headlineSmall: theme.headlineSmall?.copyWith(
+      fontVariations: alloVariations(
+        theme.headlineSmall?.fontWeight?.value ?? 400,
+      ),
+    ),
+    titleLarge: theme.titleLarge?.copyWith(
+      fontVariations: alloVariations(
+        theme.titleLarge?.fontWeight?.value ?? 400,
+      ),
+    ),
+    titleMedium: theme.titleMedium?.copyWith(
+      fontVariations: alloVariations(
+        theme.titleMedium?.fontWeight?.value ?? 400,
+      ),
+    ),
+    titleSmall: theme.titleSmall?.copyWith(
+      fontVariations: alloVariations(
+        theme.titleSmall?.fontWeight?.value ?? 400,
+      ),
+    ),
+    bodyLarge: theme.bodyLarge?.copyWith(
+      fontVariations: alloVariations(theme.bodyLarge?.fontWeight?.value ?? 400),
+    ),
+    bodyMedium: theme.bodyMedium?.copyWith(
+      fontVariations: alloVariations(
+        theme.bodyMedium?.fontWeight?.value ?? 400,
+      ),
+    ),
+    bodySmall: theme.bodySmall?.copyWith(
+      fontVariations: alloVariations(theme.bodySmall?.fontWeight?.value ?? 400),
+    ),
+    labelLarge: theme.labelLarge?.copyWith(
+      fontVariations: alloVariations(
+        theme.labelLarge?.fontWeight?.value ?? 400,
+      ),
+    ),
+    labelMedium: theme.labelMedium?.copyWith(
+      fontVariations: alloVariations(
+        theme.labelMedium?.fontWeight?.value ?? 400,
+      ),
+    ),
+    labelSmall: theme.labelSmall?.copyWith(
+      fontVariations: alloVariations(
+        theme.labelSmall?.fontWeight?.value ?? 400,
+      ),
+    ),
+  );
+
+  final tuned = text.copyWith(
     headlineMedium: text.headlineMedium?.copyWith(
       fontWeight: FontWeight.w700,
+      fontVariations: alloWeightOrNull(FontWeight.w700),
       letterSpacing: -0.8,
     ),
     titleLarge: text.titleLarge?.copyWith(
       fontWeight: FontWeight.w700,
+      fontVariations: alloWeightOrNull(FontWeight.w700),
       letterSpacing: -0.4,
     ),
     titleMedium: text.titleMedium?.copyWith(
       fontWeight: FontWeight.w600,
+      fontVariations: alloWeightOrNull(FontWeight.w600),
       letterSpacing: -0.2,
     ),
     bodyLarge: text.bodyLarge?.copyWith(letterSpacing: -0.1),
     labelLarge: text.labelLarge?.copyWith(
       fontWeight: FontWeight.w600,
+      fontVariations: alloWeightOrNull(FontWeight.w600),
       letterSpacing: 0,
     ),
-    labelMedium: text.labelMedium?.copyWith(fontWeight: FontWeight.w600),
+    labelMedium: text.labelMedium?.copyWith(
+      fontWeight: FontWeight.w600,
+      fontVariations: alloWeightOrNull(FontWeight.w600),
+    ),
   );
+  final textTheme = fontFamily == null ? tuned : variationsOf(tuned);
 
   return ThemeData(
     colorScheme: scheme,
@@ -257,6 +345,7 @@ ThemeData buildTheme(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       titleTextStyle: textTheme.bodyLarge?.copyWith(
         fontWeight: FontWeight.w500,
+        fontVariations: alloWeightOrNull(FontWeight.w500),
         color: scheme.onSurface,
       ),
     ),

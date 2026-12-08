@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
 
+import 'font_variations.dart';
+
 /// Markdown notes with tappable checklists.
 ///
 /// OpenTodo's rich editor stores notes twice: `description` is the Markdown
@@ -221,6 +223,7 @@ class _NotesFieldState extends State<NotesField> {
                   'Notes',
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
+                    fontVariations: alloWeightOrNull(FontWeight.w700),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -769,7 +772,10 @@ class _Renderer {
           padding: const EdgeInsets.only(top: 4, bottom: 6),
           child: Text.rich(
             TextSpan(children: inline(node.children ?? const [])),
-            style: size?.copyWith(fontWeight: FontWeight.w800),
+            style: size?.copyWith(
+              fontWeight: FontWeight.w800,
+              fontVariations: alloWeightOrNull(FontWeight.w800),
+            ),
           ),
         );
       case 'ul':
@@ -927,6 +933,9 @@ class _Renderer {
                 TextSpan(children: inline(cell.children ?? const [])),
                 style: theme.textTheme.bodySmall?.copyWith(
                   fontWeight: cell.tag == 'th' ? FontWeight.w700 : null,
+                  fontVariations: alloWeightOrNull(
+                    cell.tag == 'th' ? FontWeight.w700 : null,
+                  ),
                 ),
               ),
             ),
@@ -958,7 +967,10 @@ class _Renderer {
               inline(
                 node.children ?? const [],
                 style: (style ?? const TextStyle()).merge(
-                  const TextStyle(fontWeight: FontWeight.w700),
+                  TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontVariations: alloWeightOrNull(FontWeight.w700),
+                  ),
                 ),
               ),
             );

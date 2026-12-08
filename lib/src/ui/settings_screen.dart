@@ -20,6 +20,7 @@ import 'admin_view.dart';
 import 'connect_screen.dart';
 import 'encryption_settings.dart';
 import 'export_screen.dart';
+import 'font_variations.dart';
 import 'format.dart';
 import 'notes_screen.dart' show loadNewNoteMode, newNoteModeKey, newNoteModes;
 import 'reauth.dart';
@@ -105,8 +106,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           // Bigger than the tab labels below it, which it read as smaller than.
           title: Text(
             t('Settings'),
-            style: Theme.of(context).textTheme.headlineSmall
-                ?.copyWith(fontWeight: FontWeight.w700),
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              fontVariations: alloWeightOrNull(FontWeight.w700),
+            ),
           ),
           bottom: isAdmin
               ? const TabBar(
@@ -517,6 +520,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               onChanged: widget.state.setShowDailyNoteCard,
                             ),
                           ),
+                        ],
+                      ),
+                      _Section(
+                        title: 'Font settings',
+                        children: [
                           SettingsChoiceRow(
                             label: 'Font',
                             value: widget.state.useAllo ? 'allo' : 'system',
@@ -524,6 +532,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             onChanged: (value) =>
                                 widget.state.setUseAllo(value == 'allo'),
                           ),
+                          // The three sliders only mean something for Allo: its
+                          // variable font is the only bundled face with axes.
+                          if (widget.state.useAllo) ...[
+                            const _FontPreview(),
+                            _FontSlider(
+                              state: widget.state,
+                              label: 'Weight',
+                              value: widget.state.font.weight.toDouble(),
+                              min: 100,
+                              max: 900,
+                              divisions: 16,
+                              low: 'Thin',
+                              high: 'Black',
+                              onChanged: (v) =>
+                                  widget.state.setFontWeight(v.round()),
+                            ),
+                            _FontSlider(
+                              state: widget.state,
+                              label: 'Roundness',
+                              value: widget.state.font.roundness.toDouble(),
+                              min: 0,
+                              max: 100,
+                              divisions: 10,
+                              low: 'Sharp',
+                              high: 'Round',
+                              onChanged: (v) =>
+                                  widget.state.setFontRoundness(v.round()),
+                            ),
+                            _FontSlider(
+                              state: widget.state,
+                              label: 'Optical size',
+                              value: widget.state.font.optical.toDouble(),
+                              min: 9,
+                              max: 32,
+                              divisions: 23,
+                              low: 'Small',
+                              high: 'Display',
+                              onChanged: (v) =>
+                                  widget.state.setFontOptical(v.round()),
+                            ),
+                          ],
                         ],
                       ),
                       const SizedBox(height: 8),
@@ -629,6 +678,7 @@ class _AppTextScaleRow extends StatelessWidget {
                   style: style?.copyWith(
                     color: theme.colorScheme.primary,
                     fontWeight: FontWeight.w600,
+                    fontVariations: alloWeightOrNull(FontWeight.w600),
                   ),
                 ),
               ],
@@ -669,6 +719,7 @@ class _Section extends StatelessWidget {
               style: theme.textTheme.labelSmall?.copyWith(
                 letterSpacing: 1.2,
                 fontWeight: FontWeight.w800,
+                fontVariations: alloWeightOrNull(FontWeight.w800),
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
@@ -758,6 +809,7 @@ class _AboutCard extends StatelessWidget {
                           'Odot',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w700,
+                            fontVariations: alloWeightOrNull(FontWeight.w700),
                           ),
                         ),
                         Text(
@@ -1072,6 +1124,7 @@ class _NotificationsCardState extends State<_NotificationsCard>
               style: theme.textTheme.labelSmall?.copyWith(
                 letterSpacing: 1.1,
                 fontWeight: FontWeight.w700,
+                fontVariations: alloWeightOrNull(FontWeight.w700),
                 color: scheme.onSurfaceVariant,
               ),
             ),
@@ -1179,6 +1232,7 @@ class _NotificationsCardState extends State<_NotificationsCard>
                 style: theme.textTheme.labelSmall?.copyWith(
                   letterSpacing: 1.1,
                   fontWeight: FontWeight.w700,
+                  fontVariations: alloWeightOrNull(FontWeight.w700),
                   color: scheme.onSurfaceVariant,
                 ),
               ),
@@ -1203,7 +1257,10 @@ class _NotificationsCardState extends State<_NotificationsCard>
                           reminder.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: style?.copyWith(fontWeight: FontWeight.w500),
+                          style: style?.copyWith(
+                            fontWeight: FontWeight.w500,
+                            fontVariations: alloWeightOrNull(FontWeight.w500),
+                          ),
                         ),
                         const SizedBox(height: 1),
                         Text(
@@ -1382,6 +1439,7 @@ class _WidgetCardState extends State<_WidgetCard> {
                 style: style?.copyWith(
                   color: scheme.primary,
                   fontWeight: FontWeight.w600,
+                  fontVariations: alloWeightOrNull(FontWeight.w600),
                 ),
               ),
             ],
@@ -1439,6 +1497,7 @@ class _WidgetCardState extends State<_WidgetCard> {
                     style: TextStyle(
                       fontSize: 16 * s.textScalePct / 100,
                       fontWeight: FontWeight.w500,
+                      fontVariations: alloWeightOrNull(FontWeight.w500),
                     ),
                   ),
                 ),
@@ -1620,6 +1679,7 @@ class _LanguageRow extends StatelessWidget {
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: theme.colorScheme.tertiary,
                         fontWeight: FontWeight.w700,
+                        fontVariations: alloWeightOrNull(FontWeight.w700),
                         letterSpacing: 0.6,
                       ),
                     ),
@@ -1643,6 +1703,7 @@ class _LanguageRow extends StatelessWidget {
                   style: style?.copyWith(
                     color: theme.colorScheme.primary,
                     fontWeight: FontWeight.w600,
+                    fontVariations: alloWeightOrNull(FontWeight.w600),
                   ),
                 ),
               ),
@@ -1655,6 +1716,220 @@ class _LanguageRow extends StatelessWidget {
               const SizedBox(width: 18),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One of Allo's axes: a label, the current value, the slider, and what the two
+/// ends mean in words, so "ROND 78" is not the only thing a person has to go on.
+class _FontSlider extends StatelessWidget {
+  const _FontSlider({
+    required this.state,
+    required this.label,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.divisions,
+    required this.low,
+    required this.high,
+    required this.onChanged,
+  });
+
+  final AppState state;
+  final String label;
+  final double value;
+  final double min;
+  final double max;
+  final int divisions;
+  final String low;
+  final String high;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final caption = theme.textTheme.labelSmall?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
+    return AnimatedBuilder(
+      animation: state,
+      builder: (context, _) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: theme.textTheme.bodyMedium?.copyWith(fontSize: 13),
+                  ),
+                ),
+                Text(
+                  '${value.round()}',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontSize: 13,
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w600,
+                    fontVariations: alloWeightOrNull(FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+            SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                trackHeight: 3,
+                overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+              ),
+              child: Slider(
+                value: value < min ? min : (value > max ? max : value),
+                min: min,
+                max: max,
+                divisions: divisions,
+                onChanged: onChanged,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(low, style: caption),
+                  Text(high, style: caption),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// What the three sliders do, shown with the app's own type: a heading, a task
+/// row and a line of figures, all built from the live settings so moving a
+/// slider redraws this card while the rest of the screen waits for the theme.
+class _FontPreview extends StatelessWidget {
+  const _FontPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    TextStyle sample(
+      double size,
+      FontWeight weight, {
+      Color? color,
+      double spacing = 0,
+      bool italic = false,
+    }) => TextStyle(
+      fontFamily: alloFont,
+      fontSize: size,
+      height: 1.25,
+      letterSpacing: spacing,
+      color: color ?? scheme.onSurface,
+      fontStyle: italic ? FontStyle.italic : null,
+      fontWeight: weight,
+      fontVariations: alloVariations(weight.value),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+        decoration: BoxDecoration(
+          color: scheme.card,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: scheme.cardBorder),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text('Aa', style: sample(30, FontWeight.w700, spacing: -0.8)),
+                const SizedBox(width: 10),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    'Allo 1.2.4',
+                    style: sample(
+                      11,
+                      FontWeight.w500,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text('Today', style: sample(17, FontWeight.w600, spacing: -0.2)),
+            const SizedBox(height: 2),
+            Row(
+              children: [
+                Icon(
+                  Icons.radio_button_unchecked,
+                  size: 15,
+                  color: scheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    'Send the launch note',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: sample(14, FontWeight.w400),
+                  ),
+                ),
+                Text(
+                  '09:00',
+                  style: sample(
+                    11,
+                    FontWeight.w500,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 3),
+            Text(
+              'Main · 24 tasks · P1 · 1h 30m',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: sample(
+                11,
+                FontWeight.w400,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '0123456789 — Ég elska þig, ça va? 日本語',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: sample(
+                11,
+                FontWeight.w400,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            Text(
+              'Italic sample',
+              style: sample(
+                11,
+                FontWeight.w400,
+                color: scheme.onSurfaceVariant,
+                italic: true,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -1824,6 +2099,7 @@ class _AppLockCardState extends State<_AppLockCard> {
                 'App lock',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   fontWeight: FontWeight.w600,
+                  fontVariations: alloWeightOrNull(FontWeight.w600),
                 ),
               ),
               subtitle: Text(
@@ -2303,7 +2579,10 @@ class _TwoFactorCardState extends State<_TwoFactorCard> {
               Expanded(
                 child: Text(
                   'Two-factor authentication',
-                  style: style?.copyWith(fontWeight: FontWeight.w600),
+                  style: style?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    fontVariations: alloWeightOrNull(FontWeight.w600),
+                  ),
                 ),
               ),
               SettingsStatusBadge(text: on ? 'On' : 'Off', good: on),
