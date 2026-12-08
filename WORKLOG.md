@@ -54,7 +54,8 @@ was removed.
 **Validation:** analyzer clean; **767 passed, 1 skipped**; Russian-locale test
 passes.
 
-**Release:** `v1.8.16-dev.2` diagnostics prerelease pending.
+**Release:** `v1.8.16-dev.2` diagnostics prerelease
+([release](https://github.com/driftywinds/odot/releases/tag/v1.8.16-dev.2)).
 
 ---
 
