@@ -2961,21 +2961,29 @@ class AppDrawer extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      // Measured against the rows: the drawer's icons are drawn
-                      // at 30..50, so their centre is 40. The card starts at 12
-                      // (inset) + 16 (its own margin), leaving 12 px of space so
-                      // a 32 px picture spans 28..60 and centres on the same 40.
-                      // It ends 4 px before the name's 64, which is the gap the
-                      // card had before.
-                      const SizedBox(width: 12),
-                      SizedBox(
-                        width: 32,
-                        height: 40,
-                        child: Center(
-                          child: AccountAvatar(state: state, size: 32),
+                      // Measured in the drawer rather than derived: the
+                      // destination icons are drawn at x 30..50, so their centre
+                      // is 40, and this row's content starts at 40 — the picture
+                      // was drawn at 40..72 (centre 56). Nothing in the padding
+                      // chain can pull it left, so it is nudged with a transform:
+                      // 14 px puts a 32 px picture at 26..58, centred on 42.
+                      //
+                      // A 32 px picture cannot centre exactly on 40 while it also
+                      // starts at the same place as its name; 2 px off is the
+                      // closest the sizes allow. `test/sidebar_account_test.dart`
+                      // measures the result, so this stays honest if the row is
+                      // changed again.
+                      Transform.translate(
+                        offset: const Offset(-14, 0),
+                        child: SizedBox(
+                          width: 32,
+                          height: 40,
+                          child: Center(
+                            child: AccountAvatar(state: state, size: 32),
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: 2),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
