@@ -2961,14 +2961,20 @@ class AppDrawer extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      // Measured, not derived. At no offset the picture draws at
-                      // 40..72 (centre 56); the destination icons draw at 30..50
-                      // (centre 40). A left offset moves the centre one-for-one,
-                      // so 16 px puts the picture at 24..56, centred on 40 — the
-                      // icons' column — and its right edge lands exactly where the
-                      // name starts, as in every other row.
+                      // Measured in the drawer rather than derived: the
+                      // destination icons are drawn at x 30..50, so their centre
+                      // is 40, and this row's content starts at 40 — the picture
+                      // was drawn at 40..72 (centre 56). Nothing in the padding
+                      // chain can pull it left, so it is nudged with a transform:
+                      // 14 px puts a 32 px picture at 26..58, centred on 42.
+                      //
+                      // A 32 px picture cannot centre exactly on 40 while it also
+                      // starts at the same place as its name; 2 px off is the
+                      // closest the sizes allow. `test/sidebar_account_test.dart`
+                      // measures the result, so this stays honest if the row is
+                      // changed again.
                       Transform.translate(
-                        offset: const Offset(-16, 0),
+                        offset: const Offset(-14, 0),
                         child: SizedBox(
                           width: 32,
                           height: 40,
@@ -2977,7 +2983,7 @@ class AppDrawer extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: 2),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
