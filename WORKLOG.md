@@ -1,8 +1,8 @@
 # Work log
 
-## 2026-12-08 12:05 — v1.18.0 welcome localization fix
+## 2026-12-08 12:05 — v1.8.16 welcome localization fix
 
-**Goal:** Ship the real fix for #11 as a normal v1.18.0 build.
+**Goal:** Ship the real fix for #11 as the stable 1.8.16 build.
 
 **Result:** `material_ui` needs its own `MaterialLocalizations` delegates. The
 welcome form used Flutter's delegate, so non-English locales (reported: `ru_RU`)
@@ -18,9 +18,10 @@ locale-specific `MaterialLocalizations.of` null.
 **Validation:** analyzer clean; **767 passed, 1 skipped**; Russian-locale test
 covers the failure.
 
-**Release:** [Odot v1.18.0](https://github.com/driftywinds/odot/releases/tag/v1.18.0)
+**Release:** [Odot v1.8.16](https://github.com/driftywinds/odot/releases/tag/v1.8.16)
 as a prerelease (diagnostics off); six assets. Issue #11 replied with the direct
-APK link and @nemo0823 credited in the notes.
+APK link and @nemo0823 credited in the notes. The accidental 1.18.0 tag/release
+was removed.
 
 ---
 
