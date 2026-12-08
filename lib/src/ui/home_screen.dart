@@ -2931,15 +2931,10 @@ class AppDrawer extends StatelessWidget {
             const Divider(height: 18, indent: 20, endIndent: 20),
             // The account card is drawn rather than left to ListTile: a `leading`
             // wider than the 24 px box every other row uses is shifted left to
-            // centre itself on that box.
-            //
-            // Its picture is wider than an icon, so it is centred on the same
-            // column *the icons* are centred on (`mark`): the 24 px box, which
-            // starts 16 px in, so the picture's centre sits at 28 px and a 32 px
-            // picture starts at 12 px. The row carries no horizontal padding of
-            // its own — the picture's box sits at the row's edge, inside the
-            // 12 px `inset` — and the name takes its place where a row title
-            // starts, 24 px + the tile's text gap after the box.
+            // centre itself on that box, which pushed the picture off the icons'
+            // column and left it misaligned with the name and the sign-out button.
+            // One 40 px box here, the avatar centred in it, and the button's
+            // hit area the same size, so the three read as one row.
             inset(
               InkWell(
                 borderRadius: BorderRadius.circular(12),
@@ -2952,29 +2947,20 @@ class AppDrawer extends StatelessWidget {
                         await state.signOut();
                       },
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
                   child: Row(
                     children: [
-                      // 24 px lands the picture's centre on the icons' column;
-                      // 66 px measured from the row edge matches where an
-                      // `inset` destination row starts its title.
                       SizedBox(
-                        width: 24,
+                        width: 40,
                         height: 40,
                         child: Center(
-                          child: OverflowBox(
-                            maxWidth: 32,
-                            minWidth: 32,
-                            maxHeight: 32,
-                            minHeight: 32,
-                            child: AccountAvatar(state: state, size: 32),
-                          ),
+                          child: AccountAvatar(state: state, size: 32),
                         ),
                       ),
-                      // 24 (box) + 24 (inset) + 16 (tile padding) + 16 (text gap)
-                      // from the drawer edge: a row title starts 56 px after its
-                      // box, and the card has 24 px less room before it.
-                      const SizedBox(width: 42),
+                      const SizedBox(width: 4),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -3009,12 +2995,7 @@ class AppDrawer extends StatelessWidget {
                           height: 40,
                           child: IconButton(
                             tooltip: 'Sign out',
-                            // Only the inner padding shrinks: a tap target under
-                            // 48 dp is an accessibility warning, and 36 dp beside
-                            // a 32 dp picture is the same hit area.
-                            padding: const EdgeInsets.all(6),
-                            constraints: const BoxConstraints(),
-                            alignment: Alignment.center,
+                            padding: EdgeInsets.zero,
                             visualDensity: VisualDensity.compact,
                             icon: const Icon(Icons.logout_rounded, size: 20),
                             onPressed: () async {

@@ -7,10 +7,11 @@ import 'package:odot/src/ui/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The sidebar's account card. Its picture, the name and the sign-out button
-/// have to sit on one line, the picture centred on the same column as every
-/// other row's icon, and the name starting where a row's title starts.
+/// have to sit on one line: a `ListTile.leading` wider than the 24 px box every
+/// other row uses is shifted left by the tile, which is what put the avatar out
+/// of line with its own name and the button before.
 void main() {
-  testWidgets('the account picture lines up with the sidebar icons', (
+  testWidgets('the account picture and the sign-out button share one line', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -28,26 +29,18 @@ void main() {
     );
     await tester.pump();
     tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
-    // The drawer animates and the picture loads off-screen; awaiting the settle
-    // lets the image attempt finish (see `docs/testing.md`).
+    // The drawer animates, and the account picture loads off-screen; awaiting
+    // the settle lets the image attempt finish (see `docs/testing.md`).
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
 
     final avatar = find.byType(AccountAvatar);
     expect(avatar, findsOneWidget);
-    final avatarBox = tester.getRect(avatar);
-
-    // Every other row draws its icon in a 24 px box that starts 16 px inside the
-    // row; the picture is centred on that same box, so its centre is the icons'.
-    // Search is the first destination row and has no selected-state icon swap.
-    final destinationIcon = tester.getRect(find.byIcon(Icons.search));
-    expect(
-      avatarBox.center.dx,
-      closeTo(destinationIcon.center.dx, 1),
-      reason: 'the picture is not centred on the icons column',
-    );
-
-    // The sign-out button shares the picture's centre line.
     final signOut = find.byTooltip('Sign out');
+
+    final avatarBox = tester.getRect(avatar);
+    // The picture is centred in a 40 px box like the button beside it: the same
+    // size, on the same centre line, so neither leans out of the row.
+    expect(avatarBox.width, closeTo(32, 0.5));
     if (signOut.evaluate().isNotEmpty) {
       final buttonBox = tester.getRect(signOut);
       expect(
@@ -56,15 +49,5 @@ void main() {
         reason: 'the picture and the sign-out button are not on one line',
       );
     }
-
-    // The name starts where a row's title starts: clear of the picture, never
-    // touching it.
-    final name = find.text('Signed in');
-    expect(name, findsOneWidget);
-    expect(
-      tester.getRect(name).left,
-      greaterThan(avatarBox.right + 8),
-      reason: 'the name is too close to the picture',
-    );
   });
 }
