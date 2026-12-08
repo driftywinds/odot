@@ -1618,7 +1618,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       },
       child: Scaffold(
         key: _scaffoldKey,
-        drawer: _AppDrawer(
+        drawer: AppDrawer(
           appVersion: _appVersion,
           state: widget.state,
           view: _view,
@@ -2570,8 +2570,38 @@ const _sidebarRowPadding = EdgeInsets.symmetric(horizontal: 16);
 
 /// The sidebar: the workspace at the top (tap to switch), then the destinations
 /// the bottom bar has no room for, then this workspace's projects.
-class _AppDrawer extends StatelessWidget {
-  const _AppDrawer({
+/// The sidebar. It takes what it shows rather than reading the app state, so
+/// `test/sidebar_account_test.dart` can pump it on its own: the account card's
+/// alignment is a layout fact that only a built drawer shows.
+class AppDrawer extends StatelessWidget {
+  /// The drawer with an empty account, for that test.
+  @visibleForTesting
+  static Widget forTest({required AppState state}) => AppDrawer(
+    state: state,
+    appVersion: '',
+    view: TaskView.today,
+    workspaces: const [],
+    workspaceId: '',
+    projects: const {},
+    projectColors: const {},
+    projectIcons: const {},
+    projectCounts: const {},
+    projectId: null,
+    onOpen: (_) {},
+    onProject: (_) {},
+    onCreateProject: (_) {},
+    onUpdateProject: (_, _) {},
+    onShareProject: (_) {},
+    onPublicLinks: (_) {},
+    sharedProjects: const {},
+    onDeleteProjects: (_) {},
+    onWorkspace: () {},
+    showCalendar: true,
+    showReviews: false,
+  );
+
+  const AppDrawer({
+    super.key,
     required this.state,
     required this.appVersion,
     required this.view,
@@ -2899,35 +2929,86 @@ class _AppDrawer extends StatelessWidget {
               ),
             ),
             const Divider(height: 18, indent: 20, endIndent: 20),
+            // The account card is drawn rather than left to ListTile: a `leading`
+            // wider than the 24 px box every other row uses is shifted left to
+            // centre itself on that box, which pushed the picture off the icons'
+            // column and left it misaligned with the name and the sign-out button.
+            // One 40 px box here, the avatar centred in it, and the button's
+            // hit area the same size, so the three read as one row.
             inset(
-              ListTile(
-                dense: true,
-                visualDensity: rowDensity,
-                contentPadding: _sidebarRowPadding,
-                minVerticalPadding: rowMinPadding,
-                leading: AccountAvatar(state: state, size: 30),
-                title: Text(
-                  state.account?.displayName ?? 'Signed in',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Text(
-                  state.isLocalOnly
-                      ? (appVersion.isEmpty ? 'Odot' : 'Odot $appVersion')
-                      : 'OpenTodo ${_versionLabel(state.server?.version)}',
-                ),
-                trailing: state.isLocalOnly
+              InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: state.isLocalOnly
                     ? null
-                    : IconButton(
-                        tooltip: 'Sign out',
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.logout_rounded, size: 20),
-                        onPressed: () async {
-                          if (!await confirmSignOut(context, state)) return;
-                          if (!context.mounted) return;
-                          Navigator.of(context).pop();
-                          await state.signOut();
-                        },
+                    : () async {
+                        if (!await confirmSignOut(context, state)) return;
+                        if (!context.mounted) return;
+                        Navigator.of(context).pop();
+                        await state.signOut();
+                      },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: Center(
+                          child: AccountAvatar(state: state, size: 32),
+                        ),
                       ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              state.account?.displayName ?? 'Signed in',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              state.isLocalOnly
+                                  ? (appVersion.isEmpty
+                                        ? 'Odot'
+                                        : 'Odot $appVersion')
+                                  : 'OpenTodo ${_versionLabel(state.server?.version)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (!state.isLocalOnly)
+                        SizedBox(
+                          width: 40,
+                          height: 40,
+                          child: IconButton(
+                            tooltip: 'Sign out',
+                            padding: EdgeInsets.zero,
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(Icons.logout_rounded, size: 20),
+                            onPressed: () async {
+                              if (!await confirmSignOut(context, state)) return;
+                              if (!context.mounted) return;
+                              Navigator.of(context).pop();
+                              await state.signOut();
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 12),
