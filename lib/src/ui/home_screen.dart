@@ -1985,7 +1985,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 onToggle: () => setState(() => _fabOpen = !_fabOpen),
                 onNewTask: () => unawaited(_fabNewTask()),
                 onNewNote: () => unawaited(_fabNewNote()),
-                taskLabel: t('New task'),
+                taskLabel: t('Add task'),
                 noteLabel: _newNoteMode == 'daily'
                     ? "Today's note"
                     : 'New note',
