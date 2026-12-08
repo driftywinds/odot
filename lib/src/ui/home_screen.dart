@@ -2961,12 +2961,13 @@ class AppDrawer extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      // A destination row centres its 24 px icon on x = 40 from
-                      // the drawer edge (12 inset + 16 tile padding + 12). A
-                      // 32 px picture therefore starts at 24 and ends at 56,
-                      // which is where a row title starts too: it is centred on
-                      // the icons' column and still clear of the name.
-                      const SizedBox(width: 8),
+                      // Measured against the rows: the drawer's icons are drawn
+                      // at 30..50, so their centre is 40. The card starts at 12
+                      // (inset) + 16 (its own margin), leaving 12 px of space so
+                      // a 32 px picture spans 28..60 and centres on the same 40.
+                      // It ends 4 px before the name's 64, which is the gap the
+                      // card had before.
+                      const SizedBox(width: 12),
                       SizedBox(
                         width: 32,
                         height: 40,
