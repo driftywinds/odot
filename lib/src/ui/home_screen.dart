@@ -2952,13 +2952,7 @@ class AppDrawer extends StatelessWidget {
                         await state.signOut();
                       },
                 child: Padding(
-                  // The 16 px that a destination row spends on tile padding is
-                  // here as real margin, so the picture's column matches the
-                  // icons' whatever wraps the card.
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 6,
-                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Row(
                     children: [
                       // A destination row centres its 24 px icon on x = 40 from
@@ -2966,7 +2960,7 @@ class AppDrawer extends StatelessWidget {
                       // 32 px picture therefore starts at 24 and ends at 56,
                       // which is where a row title starts too: it is centred on
                       // the icons' column and still clear of the name.
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 24),
                       SizedBox(
                         width: 32,
                         height: 40,
@@ -2974,7 +2968,7 @@ class AppDrawer extends StatelessWidget {
                           child: AccountAvatar(state: state, size: 32),
                         ),
                       ),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,

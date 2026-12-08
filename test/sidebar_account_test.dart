@@ -36,9 +36,8 @@ void main() {
     expect(avatar, findsOneWidget);
     final avatarBox = tester.getRect(avatar);
 
-    // A destination row: 12 px drawer inset + 16 px tile padding + a 24 px icon
-    // box, so its icon centres on 40. The 32 px picture is placed to centre on
-    // the same 40.
+    // Every other row draws its icon in a 24 px box that starts 16 px inside the
+    // row; the picture is centred on that same box, so its centre is the icons'.
     // Search is the first destination row and has no selected-state icon swap.
     final destinationIcon = tester.getRect(find.byIcon(Icons.search));
     expect(
