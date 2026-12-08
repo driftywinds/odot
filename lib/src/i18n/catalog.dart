@@ -54,6 +54,11 @@ List<String> deviceLanguages = const <String>['en'];
 /// first frame so the booting language is the one that was chosen.
 String? mirroredLanguagePreference;
 
+/// Loads the catalog for [code] and checks its parse, then discards it: for a
+/// test that needs the load to finish (and fail loudly) before it asserts.
+@visibleForTesting
+Future<Catalog> loadCatalogForTest(String code) => fetchCatalog(code);
+
 /// Fetches a catalog without applying it. English resolves to the empty map.
 Future<Catalog> fetchCatalog(String code) async {
   if (code == 'en') return const <String, String>{};
