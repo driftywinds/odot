@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/app_localizations.dart';
 import 'src/app_state.dart';
+import 'src/diagnostics.dart';
 import 'src/headless_action_app.dart';
 import 'src/quick_add_app.dart';
 import 'src/reminder_sheet_app.dart';
@@ -19,16 +21,23 @@ import 'src/ui/sync_gate_screen.dart';
 import 'src/util/log.dart';
 
 void main() {
-  odotLog('--- app start ---');
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const OdotApp());
+  Diagnostics.install();
+  Diagnostics.record(
+    'startup',
+    'main release=$kReleaseMode profile=$kProfileMode',
+  );
+  odotLog('--- app start ---');
+  Diagnostics.runGuarded(() => runApp(const OdotApp()));
 }
 
 /// Entry point of CompleteActivity: the widget's check mark, run invisibly.
 @pragma('vm:entry-point')
 void completeMain() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const HeadlessActionApp());
+  Diagnostics.install();
+  Diagnostics.record('startup', 'completeMain');
+  Diagnostics.runGuarded(() => runApp(const HeadlessActionApp()));
 }
 
 /// Entry point of QuickAddActivity, the widget's "+" popup. It must live in this
@@ -36,21 +45,27 @@ void completeMain() {
 @pragma('vm:entry-point')
 void quickAddMain() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const QuickAddApp());
+  Diagnostics.install();
+  Diagnostics.record('startup', 'quickAddMain');
+  Diagnostics.runGuarded(() => runApp(const QuickAddApp()));
 }
 
 /// Entry point of ReminderSheetActivity: the bottom drawer a tap on a reminder opens.
 @pragma('vm:entry-point')
 void reminderSheetMain() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const ReminderSheetApp());
+  Diagnostics.install();
+  Diagnostics.record('startup', 'reminderSheetMain');
+  Diagnostics.runGuarded(() => runApp(const ReminderSheetApp()));
 }
 
 /// Entry point of TaskSheetActivity: the task's own sheet, opened by a tap on a widget row.
 @pragma('vm:entry-point')
 void taskSheetMain() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const TaskSheetApp());
+  Diagnostics.install();
+  Diagnostics.record('startup', 'taskSheetMain');
+  Diagnostics.runGuarded(() => runApp(const TaskSheetApp()));
 }
 
 class OdotApp extends StatefulWidget {

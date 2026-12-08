@@ -8,7 +8,7 @@ class DebugLog {
   DebugLog._();
 
   static const _key = 'debug.log';
-  static const _max = 300;
+  static const _max = 2000;
 
   /// Verbose scheduling lines are useful while diagnosing but otherwise turn one
   /// re-arm into dozens of disk writes.
@@ -20,7 +20,9 @@ class DebugLog {
   static String _stamp() {
     final t = DateTime.now();
     String two(int n) => n.toString().padLeft(2, '0');
-    return '${two(t.month)}-${two(t.day)} ${two(t.hour)}:${two(t.minute)}:${two(t.second)}';
+    return '${two(t.month)}-${two(t.day)} '
+        '${two(t.hour)}:${two(t.minute)}:${two(t.second)}.'
+        '${t.millisecond.toString().padLeft(3, '0')}';
   }
 
   static Future<void> add(String line, {String source = 'app'}) {

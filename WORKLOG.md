@@ -1,5 +1,31 @@
 # Work log
 
+## 2026-12-08 11:35 — Welcome-screen diagnostics behind a dev flag
+
+**Goal:** Give issue #11 a build that explains the gray welcome card from the
+user's own device without ADB.
+
+**Implementation:**
+- `ODOT_DIAGNOSTICS` compile-time flag, default **off** for ordinary releases.
+  `-dev` tags enable it automatically; the manual Release workflow has a
+  `diagnostics` checkbox.
+- `Diagnostics` captures `FlutterError`, `ErrorWidget.builder`,
+  `PlatformDispatcher`, guarded-zone errors and `debugPrint`, then persists to
+  `debug.log` (2000 lines) and keeps a live buffer.
+- Connect screen logs init, recent-server host/validity, build state, card layout
+  and copy failures.
+- **Copy debug logs** sits below the heading and outside the failing form card.
+- Report includes build tag, OS/Dart/view/locale, redacted server hosts and
+  preference keys — never values, passwords, tokens or full server paths.
+- Docs: `docs/diagnostics.md`; README links it.
+
+**Validation:** analyzer clean; **766 passed, 1 skipped**; button/report/flag
+tests pass. No local build/ADB used for this dev build.
+
+**Release:** `v1.8.16-dev.1` prerelease build pending from the GitHub workflow.
+
+---
+
 ## 2026-12-07 19:45 — Remove every automatic app-data backup path
 
 **Goal:** Make an uninstall/reinstall start with an empty Odot container, with no

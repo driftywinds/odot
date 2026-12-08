@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/api_exception.dart';
 import '../app_state.dart';
 import '../auth/auth_service.dart';
+import '../diagnostics.dart';
 import 'format.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -42,15 +43,29 @@ class _ConnectScreenState extends State<ConnectScreen> {
 
   /// Servers this device has signed in to before, newest first.
   List<String> _recent = const [];
+  String _lastDiagnostic = '';
+  final _formCard = GlobalKey();
+  bool _loggedLayout = false;
 
   @override
   void initState() {
     super.initState();
+    Diagnostics.record('connect.init', 'opened');
     _loadRecentServers();
   }
 
   Future<void> _loadRecentServers() async {
     final recent = await widget.state.recentServers();
+    Diagnostics.record(
+      'connect.recent',
+      'loaded=${recent.length} '
+          '${recent.map((s) {
+            final uri = Uri.tryParse(s);
+            return 'host=${uri?.host ?? '<unparsable>'} '
+                'scheme=${uri?.scheme ?? '<none>'} '
+                'valid=${uri != null && uri.host.isNotEmpty}';
+          }).join(' | ')}',
+    );
     if (!mounted) return;
     setState(() {
       _recent = recent;
@@ -210,10 +225,66 @@ class _ConnectScreenState extends State<ConnectScreen> {
     await widget.state.useOffline();
   });
 
+  Future<void> _copyDiagnostics() async {
+    Diagnostics.record('connect.copy', 'button pressed');
+    final report = await Diagnostics.report();
+    try {
+      await Clipboard.setData(ClipboardData(text: report));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Debug logs copied (${report.length} characters). Paste them into the issue.',
+          ),
+        ),
+      );
+    } on Object catch (e) {
+      Diagnostics.record('connect.copy', 'clipboard failed: $e');
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Debug logs'),
+          content: SingleChildScrollView(child: SelectableText(report)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Close'),
+            ),
+          ],
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final media = MediaQuery.maybeOf(context);
     final connected = _info != null;
+    final diagnostic =
+        'connected=$connected localOnly=${widget.state.isLocalOnly} '
+        'recent=${_recent.length} busy=$_busy error=${_error != null} '
+        'origin=${_origin?.host ?? 'none'} '
+        'card=${theme.colorScheme.card} page=${theme.colorScheme.surface} '
+        'brightness=${theme.brightness} '
+        'textScaler=${media?.textScaler} size=${media?.size}';
+    if (diagnostic != _lastDiagnostic) {
+      _lastDiagnostic = diagnostic;
+      Diagnostics.record('connect.build', diagnostic);
+    }
+    if (!_loggedLayout) {
+      _loggedLayout = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final card = _formCard.currentContext?.findRenderObject() as RenderBox?;
+        Diagnostics.record(
+          'connect.layout',
+          'formCard=${card == null ? 'missing' : card.size.toString()} '
+              'screen=${MediaQuery.maybeOf(context)?.size} '
+              'recent=${_recent.length}',
+        );
+      });
+    }
 
     return Scaffold(
       body: SafeArea(
@@ -246,8 +317,20 @@ class _ConnectScreenState extends State<ConnectScreen> {
                               color: theme.colorScheme.onSurface,
                             ),
                     ),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 8),
+                    if (Diagnostics.enabled)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          key: const ValueKey('copy-diagnostics'),
+                          onPressed: _copyDiagnostics,
+                          icon: const Icon(Icons.copy_all_rounded, size: 18),
+                          label: const Text('Copy debug logs'),
+                        ),
+                      ),
+                    const SizedBox(height: 16),
                     Container(
+                      key: _formCard,
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
                         color: theme.colorScheme.card,

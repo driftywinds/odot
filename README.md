@@ -173,6 +173,7 @@ The product overview stays here. The engineering notes live in the docs:
 | [Play Store testing](docs/play-listing.md#closed-testing-access) | Joining the open tester group and installing the Play build. |
 | [Sign-in](docs/sign-in.md) | Sessions, API tokens and the platform keystore. |
 | [Testing](docs/testing.md) | Local commands, test groups and the integration server. |
+| [Diagnostics](docs/diagnostics.md) | Welcome-screen logs, the `ODOT_DIAGNOSTICS` flag and dev-tag reports. |
 | [Releasing](docs/releasing.md) | CI, the release workflow and the signing secrets. |
 | [API spec](docs/api-spec.md) | Regenerating the API notes; the generated `spec/` materials live on the `docs` branch. |
 | [OpenTodo impact history](docs/IMPACT.md) | Every upstream release, compatibility status and remaining gaps. |

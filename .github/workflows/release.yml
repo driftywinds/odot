@@ -7,6 +7,11 @@ on:
         description: "Version tag to build (e.g. v1.0.0). Defaults to the selected ref."
         required: false
         type: string
+      diagnostics:
+        description: "Enable welcome-screen diagnostics and the Copy debug logs button"
+        required: false
+        type: boolean
+        default: false
   push:
     tags:
       - "v*"
@@ -55,7 +60,13 @@ jobs:
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "Building Odot $version"
+          if [[ "$version" == *-dev* || "${{ inputs.diagnostics }}" == "true" ]]; then
+            diagnostics=true
+          else
+            diagnostics=false
+          fi
+          echo "diagnostics=$diagnostics" >> "$GITHUB_OUTPUT"
+          echo "Building Odot $version (diagnostics=$diagnostics)"
 
       - name: Install dependencies
         run: flutter pub get
@@ -130,13 +141,17 @@ jobs:
 
           retry flutter build apk --release \
             --build-name "${{ steps.version.outputs.version }}" \
-            --build-number "${{ github.run_number }}"
+            --build-number "${{ github.run_number }}" \
+            --dart-define=ODOT_BUILD="${{ steps.version.outputs.version }}" \
+            --dart-define=ODOT_DIAGNOSTICS=${{ steps.version.outputs.diagnostics }}
           cp build/app/outputs/flutter-apk/app-release.apk \
              "odot-${{ steps.version.outputs.version }}-universal.apk"
 
           retry flutter build apk --release --split-per-abi \
             --build-name "${{ steps.version.outputs.version }}" \
-            --build-number "${{ github.run_number }}"
+            --build-number "${{ github.run_number }}" \
+            --dart-define=ODOT_BUILD="${{ steps.version.outputs.version }}" \
+            --dart-define=ODOT_DIAGNOSTICS=${{ steps.version.outputs.diagnostics }}
           for abi in armeabi-v7a arm64-v8a x86_64; do
             cp "build/app/outputs/flutter-apk/app-${abi}-release.apk" \
                "odot-${{ steps.version.outputs.version }}-${abi}.apk"
@@ -179,7 +194,9 @@ jobs:
           for attempt in 1 2 3; do
             if flutter build appbundle --release \
                  --build-name "${{ steps.version.outputs.version }}" \
-                 --build-number "${{ github.run_number }}"; then
+                 --build-number "${{ github.run_number }}" \
+                 --dart-define=ODOT_BUILD="${{ steps.version.outputs.version }}" \
+                 --dart-define=ODOT_DIAGNOSTICS=${{ steps.version.outputs.diagnostics }}; then
               break
             fi
             if [ "$attempt" -eq 3 ]; then
