@@ -2955,20 +2955,26 @@ class AppDrawer extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Row(
                     children: [
-                      // A destination row centres its 24 px icon on x = 40 from
-                      // the drawer edge (12 inset + 16 tile padding + 12). A
-                      // 32 px picture therefore starts at 24 and ends at 56,
-                      // which is where a row title starts too: it is centred on
-                      // the icons' column and still clear of the name.
-                      const SizedBox(width: 24),
+                      // 24 px lands the picture's centre on the icons' column;
+                      // 66 px measured from the row edge matches where an
+                      // `inset` destination row starts its title.
                       SizedBox(
-                        width: 32,
+                        width: 24,
                         height: 40,
                         child: Center(
-                          child: AccountAvatar(state: state, size: 32),
+                          child: OverflowBox(
+                            maxWidth: 32,
+                            minWidth: 32,
+                            maxHeight: 32,
+                            minHeight: 32,
+                            child: AccountAvatar(state: state, size: 32),
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      // 24 (box) + 24 (inset) + 16 (tile padding) + 16 (text gap)
+                      // from the drawer edge: a row title starts 56 px after its
+                      // box, and the card has 24 px less room before it.
+                      const SizedBox(width: 42),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
