@@ -1,3 +1,5 @@
+import 'dart:ui' show FontVariation;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show FontWeight;
 import 'package:odot/src/ui/font_variations.dart';
@@ -44,11 +46,10 @@ void main() {
         optical: 24,
       );
       final variations = alloVariations(600);
-      expect(variations.map((v) => v.axis).toList(), <String>[
-        'wght',
-        'ROND',
-        'opsz',
-      ]);
+      expect(
+        <String>[for (final FontVariation v in variations) v.axis],
+        <String>['wght', 'ROND', 'opsz'],
+      );
       expect(variations[0].value, 700); // 500 base + (600 - 400)
       expect(variations[1].value, 80);
       expect(variations[2].value, 24);
