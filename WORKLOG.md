@@ -1,5 +1,38 @@
 # Work log
 
+## 2026-12-08 11:55 — Issue #11 root cause: `material_ui` localization delegates
+
+**Goal:** Use the user-supplied diagnostics to find the gray welcome card.
+
+**Result from the report:**
+- App `1.8.16-dev.1`, Android 17, locale **`ru_RU`**, recent servers **0**.
+- The card threw while building the first `TextField`:
+  `Null check operator used on a null value` at
+  `MaterialLocalizations.of` (`material_ui/src/material_localizations.dart:718`).
+- The app passed Flutter's `GlobalMaterialLocalizations` delegate, which
+  implements Flutter's `MaterialLocalizations`, not `material_ui`'s distinct
+  type. English worked only because `material_ui.MaterialApp` adds its English
+  default. Russian resolved no material localizations, so every `TextField`
+  threw and release replaced the form with the gray `ErrorWidget`.
+- This also explains why clean installs did not reproduce it for us: the phone
+  was in English. It was not server history or backup.
+
+**Fix:**
+- `lib/src/localizations.dart`: use `material_ui`'s
+  `GlobalMaterialLocalizations.delegates` plus `AppLocalizations.delegate`, and
+  fall back unsupported system languages to English.
+- Use those delegates in both `main.dart` and the popup `MaterialApp`
+  (`quick_add_app.dart`), since both use `material_ui`.
+- Regression test: ConnectScreen in `ru_RU` must render the address field and
+  not throw.
+
+**Validation:** analyzer clean; **767 passed, 1 skipped**; Russian-locale test
+passes.
+
+**Release:** `v1.8.16-dev.2` diagnostics prerelease pending.
+
+---
+
 ## 2026-12-08 11:35 — Welcome-screen diagnostics behind a dev flag
 
 **Goal:** Give issue #11 a build that explains the gray welcome card from the

@@ -2,10 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'l10n/app_localizations.dart';
 import 'src/app_state.dart';
 import 'src/diagnostics.dart';
 import 'src/headless_action_app.dart';
+import 'src/localizations.dart';
 import 'src/quick_add_app.dart';
 import 'src/reminder_sheet_app.dart';
 import 'src/reminders/service.dart';
@@ -166,8 +166,9 @@ class _OdotAppState extends State<OdotApp> with WidgetsBindingObserver {
             themeMode: themes.mode,
             theme: themes.light,
             darkTheme: themes.dark,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: odotLocalizationsDelegates,
+            supportedLocales: odotSupportedLocales,
+            localeListResolutionCallback: odotResolveLocale,
             // Compose the appearance slider with the platform's scaler instead of
             // flattening Android 14's non-linear curve to one number.
             builder: (context, child) {

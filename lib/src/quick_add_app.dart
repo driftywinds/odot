@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_state.dart';
+import 'localizations.dart';
 import 'reminders/debug_log.dart';
 import 'reminders/service.dart';
 import 'system_bridge.dart';
@@ -57,6 +58,9 @@ class _PopupShellState extends State<PopupShell> {
           themeMode: themes.mode,
           theme: themes.light,
           darkTheme: themes.dark,
+          localizationsDelegates: odotLocalizationsDelegates,
+          supportedLocales: odotSupportedLocales,
+          localeListResolutionCallback: odotResolveLocale,
           builder: (context, child) {
             final system = MediaQuery.textScalerOf(context).scale(1);
             return MediaQuery(

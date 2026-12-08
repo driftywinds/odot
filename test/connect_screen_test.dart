@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:odot/src/app_state.dart';
 import 'package:odot/src/diagnostics.dart';
+import 'package:odot/src/localizations.dart';
 import 'package:odot/src/ui/connect_screen.dart';
 import 'package:odot/src/ui/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -75,6 +76,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('copy-diagnostics')), findsNothing);
     expect(find.text('Server address'), findsOneWidget);
+    state.dispose();
+  });
+
+  testWidgets('Russian locale still provides MaterialLocalizations', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final state = AppState();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        locale: const Locale('ru', 'RU'),
+        localizationsDelegates: odotLocalizationsDelegates,
+        supportedLocales: odotSupportedLocales,
+        localeListResolutionCallback: odotResolveLocale,
+        home: ConnectScreen(state: state),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Your tasks, your server.'), findsOneWidget);
+    expect(find.text('Server address'), findsOneWidget);
+    expect(tester.takeException(), isNull);
     state.dispose();
   });
 
