@@ -18,8 +18,9 @@ locale-specific `MaterialLocalizations.of` null.
 **Validation:** analyzer clean; **767 passed, 1 skipped**; Russian-locale test
 covers the failure.
 
-**Release:** `v1.18.0` normal build (diagnostics off), GitHub workflow pending;
-then reply on issue #11.
+**Release:** [Odot v1.18.0](https://github.com/driftywinds/odot/releases/tag/v1.18.0)
+as a prerelease (diagnostics off); six assets. Issue #11 replied with the direct
+APK link and @nemo0823 credited in the notes.
 
 ---
 
