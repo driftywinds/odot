@@ -27,8 +27,10 @@ translated; anything else renders as written.
 
 - **Ten languages.** English plus the nine catalogues copied from upstream:
   Deutsch, Français, Español, Italiano, Português, 简体中文, Nederlands, Türkçe,
-  Polski — 7,786 messages each. `ru` is deliberately left out: upstream marks it
-  a machine draft, and Allo cannot draw Cyrillic.
+  Polski — 7,786 messages each. `ru` is left out for one reason only: upstream
+  marks it a machine draft no native speaker has reviewed. Allo 1.2.4 supplies
+  the whole basic Cyrillic block (U+0410–U+044F plus Ё/ё), so the typeface no
+  longer blocks it — a reviewer does.
 - **Settings → Appearance → Language**, marked **Experimental** in the row: the
   runtime and the translations are complete, but most screens are still English
   strings that never reach `t()`, so a translated language shows a mix. The
@@ -72,9 +74,10 @@ translates any source string that exists in the catalogues.
    rebuilt and the Android widget refreshed when the language changes.
    Kotlin literals (`All projects`, `Refreshing…`, `Odot widget`) need
    `values-<code>/` resources.
-3. **The non-Latin font decision.** `Allo` maps 716 codepoints: Latin-1 complete,
-   127 of 128 in Latin Extended-A, and no Cyrillic, Greek, CJK, Hangul, Hebrew or
-   Arabic. 简体中文 therefore renders in the system font. Decide before offering
+3. **The non-Latin font decision.** `Allo` 1.2.4 maps 831 codepoints: Latin-1
+   complete, 127 of 128 in Latin Extended-A, the basic Cyrillic block, arrows,
+   currency and shapes. It still has no CJK, Hangul, Hebrew, Arabic, Devanagari
+   or Thai. 简体中文 therefore renders in the system font. Decide before offering
    a language that Allo cannot draw: fall back per language, or restrict the
    font.
 4. **A CI check for untranslated literals**, so the English creep stops going

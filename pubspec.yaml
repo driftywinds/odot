@@ -92,9 +92,12 @@ flutter:
     # from the bundle rather than the file system.
     - lib/src/i18n/locales/
 
-  # Allo v1.1.0 (https://github.com/joshpuckett/allo/releases/tag/v1.1.0),
-  # SIL Open Font License 1.1. Static weights rather than the variable file so
-  # every weight renders on every engine; the licence travels with the files.
+  # Allo 1.2.4 (https://github.com/joshpuckett/allo/releases/tag/v1.2.4),
+  # SIL Open Font License 1.1. Static weights rather than the 2.4 MB variable
+  # file so every weight renders on every engine; the licence travels with the
+  # files. 1.2.4 adds the whole Cyrillic block (U+0400–U+0491, so Russian
+  # renders) and a real ExtraBold, which the UI asks for with `w800` in a dozen
+  # places and previously got by thickening Bold.
   fonts:
     - family: Allo
       fonts:
@@ -109,6 +112,8 @@ flutter:
           weight: 600
         - asset: assets/fonts/Allo-Bold.otf
           weight: 700
+        - asset: assets/fonts/Allo-ExtraBold.otf
+          weight: 800
 
   # To add assets to your application, add an assets section, like this:
   # assets:
