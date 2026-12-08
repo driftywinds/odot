@@ -57,7 +57,10 @@ analyze, format and the non-widget tests; push a branch for CI.
 - [x] Settings → Appearance → Language
 - [x] dates, Intl default locale, quick-add languages
 - [x] tests (`i18n_test`: 16 passing; `i18n_widget_test` for CI)
-- [ ] CI green on `feature/otd-i18n`
+- [ ] CI green on `feature/otd-i18n` (branches do not run CI without a PR, and
+      there is no token here to open one; `gh` is not installed either)
+- [x] catalogue check (`i18n_catalog_check_test.dart`: parse, placeholders,
+      plural branches, the messages the app uses)
 - [ ] translate the remaining screens (466 literals) against upstream text
 
 **Result:** the interface language works end to end for every string that exists
@@ -65,9 +68,15 @@ in the OpenTodo catalogues: navigation, Settings, the welcome heading, quick add
 dates and Material's own labels switch in Settings without a restart. Coverage
 is the remaining work, tracked in `docs/localization.md`.
 **Validation:** `flutter analyze` clean; `dart format --set-exit-if-changed`
-clean; `test/i18n_test.dart` 16 passed. Widget and database suites deferred to
-CI.
-**Release:** branch `feature/otd-i18n`, commit `4f53407` (no tag yet).
+clean; the 71 non-widget test files: **700 passed**, and the only 18 failures are
+the `*_flow`/`sync_exchange`/`live_update`/`first_sync_measure` files that dial a
+real OpenTodo server ("The remote computer refused the network connection"), which
+fail the same way without these changes. `flutter test` cannot run widget files in
+this environment (it hangs after the first one), so `i18n_widget_test.dart`
+exists for CI.
+**Release:** branch `feature/otd-i18n`, commits `4f53407`, `b7d4a50`, `531afa3`
+(no tag yet). The generated ARB pipeline is retired from the app's delegates;
+`lib/l10n/` and `l10n.yaml` stay untouched.
 
 ---
 

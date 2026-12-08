@@ -106,6 +106,11 @@ every source message and the file that uses it.
   region, Chinese by script), catalogue shape across all nine files, and the
   formatter (placeholders, `{n, number}`, plurals, selects, apostrophes, tags,
   malformed messages).
+- `test/i18n_catalog_check_test.dart` — upstream's i18n-check against the copies:
+  every message parses, keeps its placeholders, tags and plural branches, and
+  the messages the app already calls `t()` with exist in all nine catalogues.
 - `test/i18n_widget_test.dart` — the bundled catalogues through the real asset
   bundle: German and French translate, a missing entry falls back to the source,
-  English comes back, and `material_ui` resolves the same locale.
+  English comes back, `material_ui` resolves the same locale, a `TextField` in a
+  German app finds its `MaterialLocalizations` (the #11 failure), and a language
+  change repaints what reads `t()`.
