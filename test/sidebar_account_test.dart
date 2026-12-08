@@ -42,7 +42,14 @@ void main() {
 
     // Horizontally the card must follow the rows above it: the picture centred
     // on the icons' column, and the name starting where every row title starts.
-    final iconBox = tester.getRect(find.byIcon(Icons.delete_outline_rounded));
+    // The same glyph is also the Projects header's button, so look inside the
+    // Trash row only.
+    final iconBox = tester.getRect(
+      find.descendant(
+        of: find.widgetWithText(ListTile, 'Trash'),
+        matching: find.byType(Icon),
+      ),
+    );
     expect(
       avatarBox.center.dx,
       closeTo(iconBox.center.dx, 0.5),
