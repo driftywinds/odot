@@ -20,9 +20,11 @@ user's own device without ADB.
 - Docs: `docs/diagnostics.md`; README links it.
 
 **Validation:** analyzer clean; **766 passed, 1 skipped**; button/report/flag
-tests pass. No local build/ADB used for this dev build.
+tests pass. The GitHub dev build ran the same suite and built with
+`ODOT_DIAGNOSTICS=true` confirmed in the workflow log.
 
-**Release:** `v1.8.16-dev.1` prerelease build pending from the GitHub workflow.
+**Release:** [Odot v1.8.16-dev.1](https://github.com/driftywinds/odot/releases/tag/v1.8.16-dev.1),
+kept as a **prerelease** (not latest); six assets.
 
 ---
 
