@@ -4,12 +4,13 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
-import '../../l10n/app_localizations.dart';
 import '../api/api_client.dart';
 import '../api/api_exception.dart';
 import '../app_state.dart';
 import '../auth/mfa_service.dart';
 import '../data/repo.dart';
+import '../i18n/catalog.dart' show currentLanguage, t;
+import '../i18n/locales.dart' show nativeName, shipped;
 import '../reminders/debug_log.dart';
 import '../reminders/service.dart';
 import '../security/app_lock.dart';
@@ -103,7 +104,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         appBar: AppBar(
           // Bigger than the tab labels below it, which it read as smaller than.
           title: Text(
-            AppLocalizations.of(context).settings,
+            t('Settings'),
             style: Theme.of(context).textTheme.headlineSmall
                 ?.copyWith(fontWeight: FontWeight.w700),
           ),
@@ -446,6 +447,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       _Section(
                         title: 'Appearance',
                         children: [
+                          _LanguageRow(state: widget.state),
                           SettingsChoiceRow(
                             label: 'Theme',
                             value: widget.state.themeChoice,
@@ -1548,6 +1550,96 @@ class _WidgetCardState extends State<_WidgetCard> {
 /// field and the safe place for that is the web sign-in with a fresh confirmation.
 /// The accent swatches: the instance default (no choice) plus a short palette.
 /// The choice is device-local, so it applies without a sync.
+/// The interface language: `system` or one of the languages Odot reuses from
+/// OpenTodo. Each is listed in its own language, so the list can be read
+/// whatever the app currently says.
+class _LanguageRow extends StatelessWidget {
+  const _LanguageRow({required this.state});
+
+  final AppState state;
+
+  static Map<String, String> get _options => <String, String>{
+    'system': 'System (${nativeName(currentLanguage)})',
+    for (final language in shipped)
+      if (language.code != 'en') language.code: language.name,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final style = theme.textTheme.bodyMedium?.copyWith(fontSize: 13);
+    final value = state.languageChoice;
+    return AnimatedBuilder(
+      animation: state,
+      builder: (context, _) => InkWell(
+        onTap: () async {
+          final chosen = await showModalBottomSheet<String>(
+            context: context,
+            showDragHandle: true,
+            builder: (context) => SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final entry in _options.entries)
+                    ListTile(
+                      title: Text(entry.value),
+                      trailing: entry.key == value
+                          ? Icon(
+                              Icons.check_rounded,
+                              color: theme.colorScheme.primary,
+                            )
+                          : null,
+                      onTap: () => Navigator.of(context).pop(entry.key),
+                    ),
+                  const SizedBox(height: 8),
+                ],
+              ),
+            ),
+          );
+          if (chosen != null) await state.setLanguage(chosen);
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              Expanded(
+                flex: 5,
+                child: Text(
+                  'Language',
+                  style: style,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 6,
+                child: Text(
+                  _options[value] ?? value,
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: style?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 18),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _AccentRow extends StatelessWidget {
   const _AccentRow({required this.state});
 

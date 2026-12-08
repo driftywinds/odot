@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'i18n/boot.dart' show applyInterfaceLocale;
+import 'i18n/catalog.dart';
 import 'prefs.dart';
 
 /// Device-only appearance choices. Split out of AppState so a sync progress
@@ -27,6 +29,11 @@ class AppearanceController extends ChangeNotifier {
   bool _useAllo = true;
   String? _accentHex;
 
+  /// `system` or a shipped language code: the interface language. It lives in
+  /// this controller because it is a device preference read at start-up; the
+  /// catalogs and the switch itself are OpenTodo's (`lib/src/i18n`).
+  String _language = 'system';
+
   String get themeChoice => _themeChoice;
   ThemeMode get themeMode => switch (_themeChoice) {
     'light' => ThemeMode.light,
@@ -45,6 +52,7 @@ class AppearanceController extends ChangeNotifier {
   bool get showDailyNoteCard => _showDailyNoteCard;
   bool get useAllo => _useAllo;
   String? get accentHex => _accentHex;
+  String get language => _language;
 
   Future<void> load(SharedPreferences prefs) async {
     _useAllo = (prefs.getString(fontPref) ?? 'allo') == 'allo';
@@ -64,6 +72,7 @@ class AppearanceController extends ChangeNotifier {
     _showDailyNoteCard = prefs.getBool(dailyNoteCardPref) ?? true;
     final accent = prefs.getString(accentPref) ?? '';
     _accentHex = accent.isEmpty ? null : accent;
+    _language = prefs.getString(languagePreferenceKey) ?? 'system';
     notifyListeners();
   }
 
@@ -113,6 +122,17 @@ class AppearanceController extends ChangeNotifier {
     _showDailyNoteCard = value;
     notifyListeners();
     await const BoolPref(dailyNoteCardPref).write(value);
+  }
+
+  /// Switches the interface language: OpenTodo's runtime loads the catalog and
+  /// notifies every screen, Intl follows, and the choice is kept for the next
+  /// start-up.
+  Future<void> setLanguage(String value) async {
+    _language = value;
+    await applyLanguagePreference(value);
+    await applyInterfaceLocale();
+    notifyListeners();
+    await const StringPref(languagePreferenceKey).write(value);
   }
 
   Future<void> setUseAllo(bool value) async {

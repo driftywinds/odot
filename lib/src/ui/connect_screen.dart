@@ -5,6 +5,7 @@ import '../api/api_exception.dart';
 import '../app_state.dart';
 import '../auth/auth_service.dart';
 import '../diagnostics.dart';
+import '../i18n/catalog.dart' show t;
 import 'format.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -307,7 +308,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
                     Text(
                       connected
                           ? 'Connected to ${_origin!.host} · ${serverVersionLabel(_info!.version)}'
-                          : 'Your tasks, your server.',
+                          : t('Your tasks, your server.'),
                       style: connected
                           ? theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w600,

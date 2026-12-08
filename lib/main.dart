@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'src/app_state.dart';
 import 'src/diagnostics.dart';
 import 'src/headless_action_app.dart';
+import 'src/i18n/i18n.dart';
 import 'src/localizations.dart';
 import 'src/quick_add_app.dart';
 import 'src/reminder_sheet_app.dart';
@@ -20,7 +21,7 @@ import 'src/ui/mfa_enrolment_screen.dart';
 import 'src/ui/sync_gate_screen.dart';
 import 'src/util/log.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   Diagnostics.install();
   Diagnostics.record(
@@ -28,43 +29,50 @@ void main() {
     'main release=$kReleaseMode profile=$kProfileMode',
   );
   odotLog('--- app start ---');
+  // The interface language is the one this device chose last time, so the first
+  // frame is already in it.
+  await bootInterfaceLanguage();
   Diagnostics.runGuarded(() => runApp(const OdotApp()));
 }
 
 /// Entry point of CompleteActivity: the widget's check mark, run invisibly.
 @pragma('vm:entry-point')
-void completeMain() {
+Future<void> completeMain() async {
   WidgetsFlutterBinding.ensureInitialized();
   Diagnostics.install();
   Diagnostics.record('startup', 'completeMain');
+  await bootInterfaceLanguage();
   Diagnostics.runGuarded(() => runApp(const HeadlessActionApp()));
 }
 
 /// Entry point of QuickAddActivity, the widget's "+" popup. It must live in this
 /// library: the Android side looks the function up by name in main.dart.
 @pragma('vm:entry-point')
-void quickAddMain() {
+Future<void> quickAddMain() async {
   WidgetsFlutterBinding.ensureInitialized();
   Diagnostics.install();
   Diagnostics.record('startup', 'quickAddMain');
+  await bootInterfaceLanguage();
   Diagnostics.runGuarded(() => runApp(const QuickAddApp()));
 }
 
 /// Entry point of ReminderSheetActivity: the bottom drawer a tap on a reminder opens.
 @pragma('vm:entry-point')
-void reminderSheetMain() {
+Future<void> reminderSheetMain() async {
   WidgetsFlutterBinding.ensureInitialized();
   Diagnostics.install();
   Diagnostics.record('startup', 'reminderSheetMain');
+  await bootInterfaceLanguage();
   Diagnostics.runGuarded(() => runApp(const ReminderSheetApp()));
 }
 
 /// Entry point of TaskSheetActivity: the task's own sheet, opened by a tap on a widget row.
 @pragma('vm:entry-point')
-void taskSheetMain() {
+Future<void> taskSheetMain() async {
   WidgetsFlutterBinding.ensureInitialized();
   Diagnostics.install();
   Diagnostics.record('startup', 'taskSheetMain');
+  await bootInterfaceLanguage();
   Diagnostics.runGuarded(() => runApp(const TaskSheetApp()));
 }
 
@@ -159,15 +167,21 @@ class _OdotAppState extends State<OdotApp> with WidgetsBindingObserver {
             ? HomeScreen(state: _state)
             : SyncGateScreen(state: _state);
         return AnimatedBuilder(
-          animation: AppLock.instance,
+          animation: Listenable.merge(<Listenable>[
+            AppLock.instance,
+            languageVersion,
+          ]),
           builder: (context, _) => MaterialApp(
             title: 'Odot',
             debugShowCheckedModeBanner: false,
             themeMode: themes.mode,
             theme: themes.light,
             darkTheme: themes.dark,
+            // A language change rebuilds this app: `t()` changes language and the
+            // Material labels follow it, so the screen never mixes two.
             localizationsDelegates: odotLocalizationsDelegates,
             supportedLocales: odotSupportedLocales,
+            locale: odotLocale(),
             localeListResolutionCallback: odotResolveLocale,
             // Compose the appearance slider with the platform's scaler instead of
             // flattening Android 14's non-linear curve to one number.

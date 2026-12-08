@@ -87,6 +87,10 @@ flutter:
     - assets/yjs/yjs.bundle.js
     - assets/yjs/odot_notes.js
     - assets/yjs/NOTICE.md
+    # OpenTodo's own language catalogues, copied from its `web/src/locales`; see
+    # lib/src/i18n/catalog.dart. Declared here so the app and the tests load them
+    # from the bundle rather than the file system.
+    - lib/src/i18n/locales/
 
   # Allo v1.1.0 (https://github.com/joshpuckett/allo/releases/tag/v1.1.0),
   # SIL Open Font License 1.1. Static weights rather than the variable file so
