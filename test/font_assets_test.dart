@@ -6,61 +6,63 @@ import 'package:flutter_test/flutter_test.dart';
 /// The bundled typeface, checked as files: a missing or truncated font makes
 /// Flutter fall back to the platform font without any error, which is invisible
 /// until someone notices the app looks wrong.
+///
+/// The app ships Allo's variable font so the three sliders in Settings can move
+/// its axes; there are no static weights beside it except the Oblique, which the
+/// variable font cannot provide.
 void main() {
   final pubspec = File('pubspec.yaml').readAsStringSync();
 
-  /// The `asset:` lines under the Allo family, in declaration order.
-  final declared = RegExp(r'- asset: (assets/fonts/[\w.\-]+\.otf)')
-      .allMatches(pubspec)
-      .map((m) => m.group(1)!)
-      .toList();
+  test('the variable font is declared and exists', () {
+    expect(pubspec, contains('family: Allo'));
+    expect(pubspec, contains('assets/fonts/AlloVariable.ttf'));
+    final file = File('assets/fonts/AlloVariable.ttf');
+    expect(file.existsSync(), isTrue, reason: 'the variable font is missing');
+    final head = file.readAsBytesSync().sublist(0, 4);
+    final isTrueType =
+        head[0] == 0 && head[1] == 1 && head[2] == 0 && head[3] == 0;
+    final isOtto = String.fromCharCodes(head) == 'OTTO';
+    expect(isTrueType || isOtto, isTrue, reason: 'not an OpenType file');
+    expect(file.lengthSync(), greaterThan(1024 * 1024));
+  });
 
-  test('every declared font asset exists and is a real OpenType file', () {
+  test('the italic face stays a static file', () {
+    expect(pubspec, contains('assets/fonts/Allo-Oblique.otf'));
+    expect(pubspec, contains('style: italic'));
+    expect(File('assets/fonts/Allo-Oblique.otf').existsSync(), isTrue);
+  });
+
+  test('every declared font asset exists', () {
+    final declared = RegExp(r'- asset: (assets/fonts/[\w.\-]+\.(?:otf|ttf))')
+        .allMatches(pubspec)
+        .map((m) => m.group(1)!)
+        .toList();
     expect(declared, isNotEmpty);
     for (final path in declared) {
-      final file = File(path);
       expect(
-        file.existsSync(),
+        File(path).existsSync(),
         isTrue,
         reason: '$path is declared but missing',
       );
-      final head = file.readAsBytesSync().sublist(0, 4);
-      // 'OTTO' for CFF-flavoured OpenType, 0x00010000 for TrueType outlines.
-      final isOtto = String.fromCharCodes(head) == 'OTTO';
-      final isTrueType =
-          head[0] == 0 && head[1] == 1 && head[2] == 0 && head[3] == 0;
-      expect(
-        isOtto || isTrueType,
-        isTrue,
-        reason: '$path is not an OpenType file (head $head)',
-      );
-      expect(
-        file.lengthSync(),
-        greaterThan(50 * 1024),
-        reason: '$path is tiny',
-      );
+      expect(File(path).lengthSync(), greaterThan(50 * 1024));
     }
   });
 
-  test('the weights the UI asks for are all declared', () {
-    // FontWeight.w400 … w800 appear in the widgets; a weight without a face is
-    // rendered by thickening the nearest one.
-    final weights = RegExp(r'weight: (\d+)')
-        .allMatches(pubspec)
-        .map((m) => int.parse(m.group(1)!))
-        .toSet();
-    for (final weight in <int>[400, 500, 600, 700, 800]) {
-      expect(
-        weights,
-        contains(weight),
-        reason: 'weight $weight is not bundled',
-      );
-    }
-    expect(pubspec, contains('style: italic'));
+  test('the variable font carries the three axes the sliders move', () {
+    final axes = _axes('assets/fonts/AlloVariable.ttf');
+    expect(axes.keys, containsAll(<String>['wght', 'ROND', 'opsz']));
+    final wght = axes['wght']!;
+    final rond = axes['ROND']!;
+    final opsz = axes['opsz']!;
+    expect(wght.$1, 100);
+    expect(wght.$2, 900);
+    expect(wght.$3, 400);
+    expect(rond.$3, 50, reason: 'the default must be the old friendly drawing');
+    expect(opsz.$3, 14);
   });
 
   test('Allo 1.2.4 covers Cyrillic, so Russian can be offered later', () {
-    final codes = _codepoints('assets/fonts/Allo-Regular.otf');
+    final codes = _codepoints('assets/fonts/AlloVariable.ttf');
     for (var c = 0x410; c <= 0x44F; c++) {
       expect(
         codes,
@@ -80,10 +82,28 @@ void main() {
   });
 }
 
-/// Mapped codepoints of a TrueType/OpenType font, read from its `cmap`.
-Set<int> _codepoints(String path) {
+/// `fvar` axes: tag → (min, max, default).
+Map<String, (int, int, int)> _axes(String path) {
   final bytes = File(path).readAsBytesSync();
   final data = ByteData.sublistView(bytes);
+  final fvar = _tables(path, data, bytes)['fvar'];
+  expect(fvar, isNotNull, reason: '$path is not a variable font');
+  final offset = data.getUint16(fvar! + 4);
+  final axisCount = data.getUint16(fvar + 8);
+  final axisSize = data.getUint16(fvar + 10);
+  final out = <String, (int, int, int)>{};
+  for (var i = 0; i < axisCount; i++) {
+    final at = fvar + offset + i * axisSize;
+    final tag = String.fromCharCodes(bytes.sublist(at, at + 4));
+    final min = data.getInt32(at + 4) >> 16;
+    final def = data.getInt32(at + 8) >> 16;
+    final max = data.getInt32(at + 12) >> 16;
+    out[tag] = (min, max, def);
+  }
+  return out;
+}
+
+Map<String, int> _tables(String path, ByteData data, Uint8List bytes) {
   final tables = <String, int>{};
   final tableCount = data.getUint16(4);
   for (var i = 0; i < tableCount; i++) {
@@ -91,7 +111,14 @@ Set<int> _codepoints(String path) {
     final tag = String.fromCharCodes(bytes.sublist(at, at + 4));
     tables[tag] = data.getUint32(at + 8);
   }
-  final cmap = tables['cmap'];
+  return tables;
+}
+
+/// Mapped codepoints of a TrueType/OpenType font, read from its `cmap`.
+Set<int> _codepoints(String path) {
+  final bytes = File(path).readAsBytesSync();
+  final data = ByteData.sublistView(bytes);
+  final cmap = _tables(path, data, bytes)['cmap'];
   expect(cmap, isNotNull, reason: '$path has no cmap');
   final subtables = data.getUint16(cmap! + 2);
   var best = -1;

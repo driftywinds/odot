@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/models.dart';
 import 'data/repo.dart';
-import 'font_variations.dart';
+import 'ui/font_variations.dart';
 import 'quick_add_app.dart' show PopupShell;
 import 'reminders/debug_log.dart';
 import 'reminders/planner.dart' show defaultReminderTime;
