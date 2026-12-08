@@ -49,7 +49,9 @@ void main() {
     // ignore: avoid_print
     print(
       'GEOMETRY drawer=$drawerRect avatar=$avatarBox '
-      'searchTile=$searchTile signOut=${tester.getRect(find.byTooltip('Sign out'))} '
+      'searchTile=$searchTile '
+      'searchIcon=${tester.getRect(find.byIcon(Icons.search))} '
+      'signOut=${tester.getRect(find.byTooltip('Sign out'))} '
       'name=$nameRect',
     );
 
