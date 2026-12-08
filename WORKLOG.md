@@ -1,5 +1,29 @@
 # Work log
 
+## 2026-12-08 19:50 — sidebar account card, second pass
+
+**Goal:** The v1.9.2 card was still off: the picture sat to the right of the
+icon column and the name/version started 4 px right of every row title.
+
+**Root cause:** v1.9.2 centred the avatar in a 40 px box, but the icon column is
+the 24 px `mark()` box (title x = 12 inset + 16 padding + 24 + 16 gap = 68;
+icon centre x = 40). The avatar centre was at 48 and the text at 72.
+
+**Fix:** the card now uses `_sidebarRowPadding`, a 24 px leading box (the 32 px
+avatar overflows it equally on both sides via `OverflowBox`) and a 16 px gap.
+Avatar centre = 40, name x = 68, same as the rows above.
+
+**Also:** project rows no longer print `null` when a project has no entry in
+`counts`; the bulk "Delete N" button and its action ignore selected projects
+that have since disappeared (e.g. removed by a sync).
+
+**Test:** `sidebar_account_test.dart` now asserts the avatar is centred on the
+icon column and the name starts at the same x as the `Trash` title.
+
+**Validation:** not run — no Flutter SDK in this environment.
+
+---
+
 ## 2026-12-08 18:45 — v1.9.2: the sidebar account card
 
 **Goal:** From a screenshot: the account picture and the sign-out icon at the

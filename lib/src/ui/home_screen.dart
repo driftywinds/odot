@@ -2929,12 +2929,12 @@ class AppDrawer extends StatelessWidget {
               ),
             ),
             const Divider(height: 18, indent: 20, endIndent: 20),
-            // The account card is drawn rather than left to ListTile: a `leading`
-            // wider than the 24 px box every other row uses is shifted left to
-            // centre itself on that box, which pushed the picture off the icons'
-            // column and left it misaligned with the name and the sign-out button.
-            // One 40 px box here, the avatar centred in it, and the button's
-            // hit area the same size, so the three read as one row.
+            // The account card is drawn rather than left to ListTile, but it uses
+            // the exact geometry of the rows above: the same 16 px side padding,
+            // the same 24 px leading box and the same 16 px gap to the text. The
+            // avatar is larger than the box, so it overflows it equally on both
+            // sides and stays centred on the icons' column, and the name starts at
+            // the same x as every row title.
             inset(
               InkWell(
                 borderRadius: BorderRadius.circular(12),
@@ -2947,20 +2947,21 @@ class AppDrawer extends StatelessWidget {
                         await state.signOut();
                       },
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 6,
+                  padding: _sidebarRowPadding.add(
+                    const EdgeInsets.symmetric(vertical: 6),
                   ),
                   child: Row(
                     children: [
                       SizedBox(
-                        width: 40,
+                        width: 24,
                         height: 40,
-                        child: Center(
+                        child: OverflowBox(
+                          minWidth: 32,
+                          maxWidth: 32,
                           child: AccountAvatar(state: state, size: 32),
                         ),
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: 16),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -3257,7 +3258,7 @@ class _ProjectSectionState extends State<_ProjectSection> {
   }
 
   Future<void> _confirmDelete([List<String>? only]) async {
-    final ids = only ?? _selected.toList();
+    final ids = only ?? _selected.where(widget.projects.containsKey).toList();
     final names = [
       for (final id in ids)
         if (widget.projects[id] != null) widget.projects[id]!,
@@ -3355,7 +3356,7 @@ class _ProjectSectionState extends State<_ProjectSection> {
             ],
           ),
         ),
-        if (_selecting && _selected.isNotEmpty)
+        if (_selecting && _selected.any(widget.projects.containsKey))
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 2, 20, 6),
             child: FilledButton.tonalIcon(
@@ -3366,7 +3367,9 @@ class _ProjectSectionState extends State<_ProjectSection> {
               ),
               onPressed: _confirmDelete,
               icon: const Icon(Icons.delete_rounded, size: 16),
-              label: Text('Delete ${_selected.length}'),
+              label: Text(
+                'Delete ${_selected.where(widget.projects.containsKey).length}',
+              ),
             ),
           ),
         for (final entry in widget.projects.entries)
@@ -3414,7 +3417,7 @@ class _ProjectSectionState extends State<_ProjectSection> {
                 ),
               ),
               trailing:
-                  widget.counts[entry.key] == 0 &&
+                  (widget.counts[entry.key] ?? 0) == 0 &&
                       !widget.sharedProjects.contains(entry.key)
                   ? null
                   : Row(
@@ -3429,7 +3432,7 @@ class _ProjectSectionState extends State<_ProjectSection> {
                               color: scheme.onSurfaceVariant,
                             ),
                           ),
-                        if (widget.counts[entry.key] != 0)
+                        if ((widget.counts[entry.key] ?? 0) != 0)
                           Text(
                             '${widget.counts[entry.key]}',
                             style: theme.textTheme.labelMedium?.copyWith(

@@ -38,9 +38,22 @@ void main() {
     final signOut = find.byTooltip('Sign out');
 
     final avatarBox = tester.getRect(avatar);
-    // The picture is centred in a 40 px box like the button beside it: the same
-    // size, on the same centre line, so neither leans out of the row.
     expect(avatarBox.width, closeTo(32, 0.5));
+
+    // Horizontally the card must follow the rows above it: the picture centred
+    // on the icons' column, and the name starting where every row title starts.
+    final iconBox = tester.getRect(find.byIcon(Icons.delete_outline_rounded));
+    expect(
+      avatarBox.center.dx,
+      closeTo(iconBox.center.dx, 0.5),
+      reason: 'the picture is not centred on the icons above it',
+    );
+    expect(
+      tester.getTopLeft(find.text('Signed in')).dx,
+      closeTo(tester.getTopLeft(find.text('Trash')).dx, 0.5),
+      reason: 'the name does not start where the row titles start',
+    );
+
     if (signOut.evaluate().isNotEmpty) {
       final buttonBox = tester.getRect(signOut);
       expect(
