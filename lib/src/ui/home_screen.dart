@@ -2955,10 +2955,15 @@ class AppDrawer extends StatelessWidget {
                       SizedBox(
                         width: 24,
                         height: 40,
+                        // Tight on both axes: with only the width pinned the
+                        // row's 40 px height was passed down and stretched the
+                        // picture into an ellipse.
                         child: OverflowBox(
-                          minWidth: 32,
-                          maxWidth: 32,
-                          child: AccountAvatar(state: state, size: 32),
+                          minWidth: 28,
+                          maxWidth: 28,
+                          minHeight: 28,
+                          maxHeight: 28,
+                          child: AccountAvatar(state: state, size: 28),
                         ),
                       ),
                       const SizedBox(width: 16),

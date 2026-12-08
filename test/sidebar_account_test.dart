@@ -38,7 +38,9 @@ void main() {
     final signOut = find.byTooltip('Sign out');
 
     final avatarBox = tester.getRect(avatar);
-    expect(avatarBox.width, closeTo(32, 0.5));
+    // A circle, not an ellipse: equal width and height.
+    expect(avatarBox.width, closeTo(28, 0.5));
+    expect(avatarBox.height, closeTo(avatarBox.width, 0.5));
 
     // Horizontally the card must follow the rows above it: the picture centred
     // on the icons' column, and the name starting where every row title starts.
