@@ -130,7 +130,7 @@ class AppearanceController extends ChangeNotifier {
   Future<void> setLanguage(String value) async {
     _language = value;
     await applyLanguagePreference(value);
-    applyInterfaceLocale();
+    await applyInterfaceLocale();
     notifyListeners();
     await const StringPref(languagePreferenceKey).write(value);
   }

@@ -1,8 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart' show initializeDateFormatting;
+import 'package:intl/intl.dart' show Intl;
 import 'package:odot/src/ui/format.dart';
 
 void main() {
   const today = '2026-11-18'; // a Wednesday
+
+  // `DateFormat` reads Intl's default locale, which a running app sets from the
+  // interface language (`boot.dart`); this test pins the English one and loads
+  // its symbols the same way.
+  setUpAll(() => initializeDateFormatting('en'));
+  setUp(() => Intl.defaultLocale = 'en');
 
   test('friendlyDate says today, tomorrow and yesterday', () {
     expect(friendlyDate('2026-11-18', today), 'Today');

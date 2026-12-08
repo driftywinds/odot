@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart' show initializeDateFormatting;
 import 'package:odot/src/data/models.dart';
 import 'package:odot/src/reminders/planner.dart';
 import 'package:odot/src/ui/repeat_sheet.dart';
@@ -6,7 +7,12 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 void main() {
-  setUpAll(tzdata.initializeTimeZones);
+  // The end label is a date: it formats in the interface language's locale,
+  // whose symbols the app loads at start-up (`lib/src/i18n/boot.dart`).
+  setUpAll(() async {
+    tzdata.initializeTimeZones();
+    await initializeDateFormatting('en');
+  });
 
   group('custom repeat rules', () {
     test('daily and interval rules use the grammar the server stores', () {

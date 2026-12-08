@@ -1,5 +1,76 @@
 # Work log
 
+## 2026-12-08 14:40 — Localization on OpenTodo's runtime (Phase D + C)
+
+**Goal:** Make the interface language real, using OpenTodo's own localization
+runtime and catalogues rather than building a suite of our own, and let people
+switch languages in Settings.
+
+**Decisions:**
+- **Port, do not invent.** `lib/src/i18n/` is a direct port of
+  `web/src/lib/i18n/{catalog,format,locale,react,errors}.ts` and
+  `web/src/locales/index.ts` at OpenTodo v1.17.2, and
+  `lib/src/i18n/locales/<code>.json` is copied from `web/src/locales`. The
+  English source text is the message id, as upstream. No new dependency, no new
+  format, no extraction tooling. Rejected: growing the generated ARB pipeline
+  (Route A) — that would have meant a second translation system.
+- **Nine catalogues, `zh` and `tr` and `pl` included, `ru` left out.** Upstream
+  marks Russian a machine draft; Allo has no Cyrillic at all. Chinese ships and
+  renders in the system font until a font decision is made.
+- **The language is a device preference** (`ui.language`, in
+  `AppearanceController`), not the synced `user_prefs.language`. It is read
+  before the first frame for every entry point, including the four Android
+  activities that start their own engine.
+- **`material_ui` gets the same locale.** `lib/src/localizations.dart` now
+  supplies `shipped` as `supportedLocales` and passes `Locale(currentLanguage)`
+  to `MaterialApp`; the generated `AppLocalizations` delegate is gone from the
+  app's delegates. The #11 caveat (material_ui has its own
+  `MaterialLocalizations` type) still governs which delegates are used.
+- **Dates follow the language.** `Intl.defaultLocale` is set from the resolved
+  locale; `friendlyDate` says `t('Today')` and formats in the locale;
+  `longToday` uses `MMMMEEEEd`. English output is unchanged (`Fri`,
+  `Dec 5`, `Jan 2, 2027`), so existing tests still pin it.
+- **Quick add uses the interface language first** (`preferredLanguages` →
+  `resolveLanguages`), which is what `quickadd/settings.dart` was written for
+  but nothing passed.
+
+**Observed:**
+- Upstream keyed catalogues share 203 of our literals verbatim; everything else
+  a screen says still needs an upstream source string before it can translate.
+- `intl` 0.20.3 has no public `PluralRules`; categories come from
+  `Intl.pluralLogic`, which is what its own messages use.
+- The local Flutter SDK is at `W:\repos\WBD\.tmp\flutter-sdk\flutter` (3.50.0),
+  and the tool needs `HOME`/`APPDATA`/`LOCALAPPDATA`/`TEMP` pointed inside the
+  repo: the real profile directories are not writable for it.
+- `flutter test` hangs in this environment after the first widget test, and
+  `dart run test/…` cannot compile Flutter's own code, so the widget suites are
+  left to CI. `flutter analyze` and the non-widget tests run locally.
+
+**Workflow:** port the runtime and catalogues; boot the language in every
+`main`; wire Settings, `MaterialApp` and the popups; make the dates and quick
+add follow it; add `test/i18n_test.dart` and `test/i18n_widget_test.dart`; run
+analyze, format and the non-widget tests; push a branch for CI.
+
+**Trajectory:**
+- [x] runtime + catalogues under `lib/src/i18n`
+- [x] boot, entry points, `MaterialApp` locale, popups
+- [x] Settings → Appearance → Language
+- [x] dates, Intl default locale, quick-add languages
+- [x] tests (`i18n_test`: 16 passing; `i18n_widget_test` for CI)
+- [ ] CI green on `feature/otd-i18n`
+- [ ] translate the remaining screens (466 literals) against upstream text
+
+**Result:** the interface language works end to end for every string that exists
+in the OpenTodo catalogues: navigation, Settings, the welcome heading, quick add,
+dates and Material's own labels switch in Settings without a restart. Coverage
+is the remaining work, tracked in `docs/localization.md`.
+**Validation:** `flutter analyze` clean; `dart format --set-exit-if-changed`
+clean; `test/i18n_test.dart` 16 passed. Widget and database suites deferred to
+CI.
+**Release:** branch `feature/otd-i18n`, commit `4f53407` (no tag yet).
+
+---
+
 ## 2026-12-08 13:10 — Localization: measured state, routes and plan
 
 **Goal:** Give the localization project a factual starting point and a set of
