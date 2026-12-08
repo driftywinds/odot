@@ -29,13 +29,29 @@ String friendlyDate(String date, String today) {
   if (days == 1) return i18n.t('Tomorrow');
   if (days == -1) return i18n.t('Yesterday');
   if (days > 1 && days < 7) {
-    return DateFormat.E(i18n.currentLocale).format(parsed);
+    return _format(parsed, (locale) => DateFormat.E(locale));
   }
   final sameYear = parsed.year == DateTime.parse(today).year;
-  final pattern = sameYear
-      ? DateFormat.MMMd(i18n.currentLocale)
-      : DateFormat.yMMMd(i18n.currentLocale);
-  return pattern.format(parsed);
+  return _format(
+    parsed,
+    (locale) => sameYear ? DateFormat.MMMd(locale) : DateFormat.yMMMd(locale),
+  );
+}
+
+/// Formats in the interface language's locale, falling back to Intl's default
+/// (English in a plain test) when the symbols for that locale are not loaded.
+///
+/// The app loads them at start-up (`lib/src/i18n/boot.dart`), but a widget can
+/// be built before that has finished — a cold popup, or a test that pumps one —
+/// and a missing month name must not throw inside a build.
+String _format(DateTime date, DateFormat Function(String? locale) pattern) {
+  final locale = i18n.currentLocale;
+  try {
+    return pattern(locale).format(date);
+  } on Object catch (error) {
+    if (error.runtimeType.toString() != 'LocaleDataException') rethrow;
+    return pattern(Intl.defaultLocale).format(date);
+  }
 }
 
 /// A server version with exactly one leading `v`: `1.7.0` and `v1.7.0` both
@@ -56,6 +72,7 @@ String durationLabel(int minutes) {
 }
 
 /// "Wednesday, 18 November" for the header under a view's title, in the
-/// interface language, numbered day and the locale's month name.
+/// interface language: weekday and month names from the locale, the day as a
+/// number.
 String longToday(DateTime now) =>
-    DateFormat.MMMMEEEEd(i18n.currentLocale).format(now);
+    _format(now, (locale) => DateFormat.MMMMEEEEd(locale));

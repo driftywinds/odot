@@ -98,7 +98,9 @@ Future<void> applyLanguagePreference(
   try {
     await loadLanguage(code, locale);
   } on Object {
-    // No catalog: stay in the current language, as the web app does.
+    // No catalog (or no asset bundle yet, as in a widget test): stay in the
+    // current language, as the web app does.
+    _preference = pref;
   }
 }
 

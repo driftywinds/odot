@@ -19,6 +19,8 @@ void main() {
   testWidgets('a catalogue from the app bundle translates the text', (
     tester,
   ) async {
+    // Loading a catalogue reads the asset bundle, which a test only has after
+    // the first frame.
     await tester.pumpWidget(const SizedBox.shrink());
     await applyLanguagePreference('de', ['de-DE']);
     await settleLanguage();

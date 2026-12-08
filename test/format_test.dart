@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart' show initializeDateFormatting;
 import 'package:intl/intl.dart' show Intl;
+import 'package:material_ui/material_ui.dart';
 import 'package:odot/src/ui/format.dart';
 
 void main() {
@@ -45,5 +46,20 @@ void main() {
     expect(durationLabel(45), '45m');
     expect(durationLabel(120), '2h');
     expect(durationLabel(90), '1h 30m');
+  });
+
+  testWidgets('a sheet built before the language booted still formats dates', (
+    tester,
+  ) async {
+    // CI caught this: `friendlyDate` asks for the interface language's locale,
+    // but only a started app has loaded its symbols. A sheet pumped on its own
+    // — a test, or a cold popup — must fall back instead of throwing inside a
+    // build.
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: Text('placeholder'))),
+    );
+    expect(friendlyDate('2026-12-05', today), isNotEmpty);
+    expect(longToday(DateTime(2026, 11, 18)), isNotEmpty);
+    expect(tester.takeException(), isNull);
   });
 }
