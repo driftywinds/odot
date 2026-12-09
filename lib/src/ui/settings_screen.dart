@@ -1739,6 +1739,7 @@ class _FontSlider extends StatelessWidget {
     required this.low,
     required this.high,
     required this.onChanged,
+    this.hint,
   });
 
   final AppState state;
@@ -1750,6 +1751,9 @@ class _FontSlider extends StatelessWidget {
   final String low;
   final String high;
   final ValueChanged<double> onChanged;
+
+  /// One line under the slider, for an axis whose effect is easy to miss.
+  final String? hint;
 
   @override
   Widget build(BuildContext context) {
@@ -1808,6 +1812,17 @@ class _FontSlider extends StatelessWidget {
                 ],
               ),
             ),
+            if (hint != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  hint!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
           ],
         ),
       ),

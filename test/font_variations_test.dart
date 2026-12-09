@@ -1,7 +1,7 @@
 import 'dart:ui' show FontVariation;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show Brightness;
+import 'package:material_ui/material_ui.dart' show Brightness, TextStyle;
 import 'package:odot/src/ui/theme.dart';
 import 'package:material_ui/material_ui.dart' show FontWeight;
 import 'package:odot/src/ui/font_variations.dart';
