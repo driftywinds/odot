@@ -25,6 +25,16 @@ Weight is a *base*, not an override: a style that asks for `w700` renders at the
 base plus 300, so the hierarchy survives any setting. The defaults are the
 values the static fonts used, so an untouched install looks exactly as before.
 
+**What roundness changes.** `ROND` moves outline points by at most 0.08 em across
+its whole range — about 1 px at 14 px and 2.3 px at 30 px — and it is spent on
+sharp corners: capitals (`A`, `S`, `T`, `E`, `1`, `4`, `7`), `a`-shaped bowls and
+the terminals of most letters. Measured on Allo 1.2.4 at weight 400: at 14 px the
+`A` changes in 57 % of its pixels, `1` in 18 %, `S` in 9 %, `a` in 6 %, and
+`e`/`0`/`O`/`o` do not change at all (those three have no `ROND` deltas). That is
+why a sample headline moves visibly while a row of lowercase body text looks
+untouched — the axis is a detail of how the typeface draws corners, not a
+whole-app restyle.
+
 Two consequences worth knowing:
 
 - The variable font is one face for every weight, so `fontWeight` alone no longer

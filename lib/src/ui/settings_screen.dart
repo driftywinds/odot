@@ -557,6 +557,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               divisions: 10,
                               low: 'Sharp',
                               high: 'Round',
+                              hint:
+                                  'Rounds the corners of capitals, a and digits. '
+                                  'At body sizes that is about a pixel, so watch '
+                                  'the sample above rather than the screen.',
                               onChanged: (v) =>
                                   widget.state.setFontRoundness(v.round()),
                             ),
@@ -1854,7 +1858,10 @@ class _FontPreview extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text('Aa', style: sample(30, FontWeight.w700, spacing: -0.8)),
+                Text(
+                  'Aa S1',
+                  style: sample(30, FontWeight.w700, spacing: -0.8),
+                ),
                 const SizedBox(width: 10),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
@@ -1870,7 +1877,10 @@ class _FontPreview extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            Text('Today', style: sample(17, FontWeight.w600, spacing: -0.2)),
+            Text(
+              'TODAY Sale 24',
+              style: sample(17, FontWeight.w600, spacing: -0.2),
+            ),
             const SizedBox(height: 2),
             Row(
               children: [

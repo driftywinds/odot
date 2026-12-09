@@ -1,6 +1,8 @@
 import 'dart:ui' show FontVariation;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Brightness;
+import 'package:odot/src/ui/theme.dart';
 import 'package:material_ui/material_ui.dart' show FontWeight;
 import 'package:odot/src/ui/font_variations.dart';
 
@@ -62,5 +64,53 @@ void main() {
   test('a null weight yields no variations, so the style keeps inheriting', () {
     expect(alloWeightOrNull(null), isNull);
     expect(alloWeightOrNull(FontWeight.w600), isNotNull);
+  });
+
+  test('the theme carries all three axes on its text styles', () {
+    // The plumbing that was easy to get wrong: a style from the text theme has
+    // to move with the sliders, not just the styles a widget builds itself.
+    alloSettings = const AlloFontSettings(
+      weight: 450,
+      roundness: 12,
+      optical: 30,
+    );
+    final theme = buildTheme(Brightness.dark, fontFamily: alloFont);
+    for (final style in <TextStyle?>[
+      theme.textTheme.bodyMedium,
+      theme.textTheme.bodySmall,
+      theme.textTheme.titleLarge,
+      theme.textTheme.labelSmall,
+    ]) {
+      final axes = <String, double>{
+        for (final FontVariation v in style!.fontVariations!) v.axis: v.value,
+      };
+      expect(
+        axes['ROND'],
+        12,
+        reason: 'roundness missing from ${style.fontSize}',
+      );
+      expect(axes['opsz'], 30);
+      expect(axes['wght'], isNotNull);
+    }
+  });
+
+  test('a title still outweighs body text at any base weight', () {
+    for (final base in <int>[100, 400, 700]) {
+      alloSettings = AlloFontSettings(weight: base);
+      final theme = buildTheme(Brightness.dark, fontFamily: alloFont);
+      double axis(TextStyle? style, String name) =>
+          style!.fontVariations!.firstWhere((v) => v.axis == name).value;
+      expect(
+        axis(theme.textTheme.titleLarge, 'wght'),
+        greaterThan(axis(theme.textTheme.bodyMedium, 'wght')),
+        reason: 'base $base flattened the hierarchy',
+      );
+    }
+  });
+
+  test('the system font gets no variations at all', () {
+    alloSettings = const AlloFontSettings(roundness: 90);
+    final theme = buildTheme(Brightness.dark);
+    expect(theme.textTheme.bodyMedium?.fontVariations, isNull);
   });
 }
