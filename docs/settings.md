@@ -7,7 +7,32 @@ Two kinds, shown in one screen:
   every device** on the next sync. `system` means "follow this phone".
 - **This device** (theme mode, independent dark/AMOLED style, accent, density, row
   detail, font, notification options, widget look) is stored locally and never
-  synced. An instance theme read after sign-in supplies the default palette until
+  synced.
+
+### Font settings
+
+Appearance → **Font settings** chooses the face — **System** or **Allo** — and,
+while Allo is chosen, three sliders over its variable font, with a live preview
+above them:
+
+| Slider | Axis | Range | Default |
+| --- | --- | --- | --- |
+| Weight | `wght` | 100–900 | 400 |
+| Roundness | `ROND` | 0 sharp – 100 round | 50 (Allo's "friendly" drawing) |
+| Optical size | `opsz` | 9 small – 32 display | 14 |
+
+Weight is a *base*, not an override: a style that asks for `w700` renders at the
+base plus 300, so the hierarchy survives any setting. The defaults are the
+values the static fonts used, so an untouched install looks exactly as before.
+
+Two consequences worth knowing:
+
+- The variable font is one face for every weight, so `fontWeight` alone no longer
+  picks a drawn instance; styles also carry `fontVariations`
+  (`lib/src/ui/font_variations.dart`). A new style that sets a weight without
+  them renders at the base weight instead of its own.
+- The Oblique is still a static file: the variable font has no italic axis, so
+  italic text keeps the 1.2.4 oblique and ignores the sliders. An instance theme read after sign-in supplies the default palette until
   an accent is chosen.
 - **Security** is account state, not a preference: Settings → Two-factor
   authentication enrols TOTP, shows recovery codes once, lists remembered browsers
