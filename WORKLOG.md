@@ -1,5 +1,43 @@
 # Work log
 
+## 2026-12-09 08:05 — v1.9.7: why roundness looked broken
+
+**Goal:** From a screen recording: the roundness slider moved the 30 px sample
+and nothing else, in the preview and in the app.
+
+**Investigation (not a wiring bug).** Measured the font rather than guessing:
+`fontTools` to pin the axes and rasterise (Pillow/FreeType), then compared pixels.
+
+- `ROND` has deltas on **487 of 1023 glyphs**; only `0`, `O` and `o` have none.
+- Across the whole 0–100 range outlines move at most **0.08 em**: about 1 px at
+  14 px, 2.3 px at 30 px. The axis is roughly linear (0.17–0.38 px per 25 steps).
+- Per glyph at 14 px, share of inked pixels that change: `A` 57 %, `1` 18 %,
+  `S` 9 %, `a` 6 %, `e`/`O`/`o` 0 %. At 30 px bold the `A` apex changes 42 %.
+- So the sample's capital A at 30 px is where the axis lives; the app's body text
+  is lowercase at 12–14 px, where it is sub-pixel. The plumbing was right all
+  along (`variationsOf` sets all three axes; the theme signature includes them).
+
+**Decision:** do not fake a bigger effect. Make the control honest and legible:
+the roundness slider names what it rounds and where to look, the specimen leads
+with a capital and a digit (`Aa S1`, `TODAY Sale 24`), and `docs/settings.md`
+records the measurements so this is not re-investigated. Tests now pin the
+plumbing that would have been the invisible failure: every text style from the
+theme carries all three axes, a title outweighs body text at any base weight, and
+the system font gets no variations.
+
+**Result:** [Odot v1.9.7](https://github.com/driftywinds/odot/releases/tag/v1.9.7),
+six assets. Universal APK SHA-256
+`d49db2201ca0dd984d96113bd4bda0af9a5b8796607033feea4e0b709b53bbf4`.
+
+**Validation:** branch CI green (`v1.9.7-dev.2`: format, analyze, tests, Android
+build), then the release build on `master`. Two CI rounds were spent on my own
+mistakes: a patch script that aborted before writing the `hint` field, and a test
+import of `TextStyle` missing from a `show` list.
+
+**Release:** v1.9.6 (font sliders) and v1.9.7 (this) both shipped today.
+
+---
+
 ## 2026-12-08 19:50 — sidebar account card, second pass
 
 **Goal:** The v1.9.2 card was still off: the picture sat to the right of the
