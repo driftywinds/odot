@@ -3,16 +3,16 @@
 One running compatibility record, kept up to date after each OpenTodo release.
 **Do not create a new `opentodo-x.y-impact.md`; add a new entry here.**
 
-Last checked: **7 December 2026** against OpenTodo **v1.17.2**.
+Last checked: **10 December 2026** against OpenTodo **v1.18.0**.
 
 ## Current status
 
-- **Odot target:** OpenTodo **v1.17.2** (`/api/v1`).
-- **Supported servers:** OpenTodo **v1.5.0 through v1.17.x**.
+- **Odot target:** OpenTodo **v1.18.0** (`/api/v1`).
+- **Supported servers:** OpenTodo **v1.5.0 through v1.18.x**.
 - **Odot build:** current release works without a compatibility change.
-- **Server migrations:** OpenTodo `0079` and `0080` add tables for synced
-  calendar colours and form links. They are additive and run on the server;
-  Odot has no migration to run.
+- **Server migrations:** OpenTodo `0081`–`0083` add tables for request forms
+  awaiting an email confirmation, agent accounts and A2A delegations. They only
+  add, and run on the server; Odot has no migration to run.
 
 The OpenTodo 1.x promise still holds: routes, task fields and error codes are
 added, not removed or changed. Odot keeps its field-level local replica and
@@ -48,6 +48,70 @@ guide. Odot is a **Path 3 (full offline)** client.
 No guide change is required for OpenTodo 1.16 compatibility.
 
 ## Version history
+
+### 1.18.0 — 10 December 2026
+
+Goals as their own space, agent accounts for AI assistants (and A2A delegation to
+a remote agent), calmer settings, request forms with files and email
+confirmation, and the app in Czech.
+
+Checked against the tag rather than the notes: `docs/openapi.json`,
+`docs/sync.md`, `docs/recurrence.md` and `docs/stability.md` were diffed between
+`v1.17.2` and `v1.18.0`, and every operation Odot calls was compared field by
+field.
+
+- **API surface: 17 paths added, 0 removed; 0 operations removed.** The additions
+  are `/agents` (with tokens, projects, disable/reactivate, `a2a`), `/goals`,
+  `/goal_links`, `/goal_metric_entries`, `/forms/confirm`,
+  `/projects/{id}/forms` and `/settings/a2a`.
+- **The operations Odot uses changed additively only**, no removed field and no
+  type change in any of them (`POST /api/v1/sync`, `GET /api/v1/me`, workspaces,
+  members, grants, transfer, leave, comments):
+  - `POST /api/v1/sync`: `members[].kind` on workspaces and memberships —
+    `agent` for an agent account, omitted for a person (`Kind` is
+    `json:"kind,omitempty"` in `internal/sync/members.go`, fed by
+    `auth.AccountKindAgent`).
+  - `GET /api/v1/me`: `time_format` (`"12h"`, `"24h"`, `"system"`).
+  - `POST /api/v1/tasks/{id}/comments`: optional `visibility` (`""` or `public`,
+    the desk's public replies).
+- **The sync wire protocol is unchanged.** `docs/sync.md` is byte-identical
+  between the two tags, so no entity or field was added to the op log: goals,
+  agent accounts, forms and A2A are server tables behind REST, and Odot's
+  field-level replica is unaffected.
+- **`MinClientVersion` is still 1**, so no client is turned away by the new
+  server.
+- **Server: migrations `0081`, `0082`, `0083`**, additive. No new mandatory
+  variable; A2A is off until the owner turns it on.
+
+**Effect on Odot: none required.** Current builds work against 1.18.0 and the
+supported range extends to v1.18.x. Two things now reach an Odot screen that did
+not before, both harmless: an agent account can be a project or workspace member
+and can be assigned a task, so it appears in member and assignee lists as a
+person. `members[].kind` is there to label it.
+
+**Deliberate gaps (optional work, in order of value):**
+
+1. **Czech.** `cs` is a community catalogue reviewed by a native speaker, and
+   Odot's runtime and catalogues are upstream's, so shipping it is a copy of
+   `web/src/locales/cs.json` plus one line in `lib/src/i18n/locales.dart` (marked
+   community, as upstream lists it).
+2. **Latvian and Russian quick add.** Upstream now bundles `lv` and `ru`
+   vocabularies; Odot ports seven. The ROND-safe font question is settled for
+   Russian since Allo 1.2.4 covers Cyrillic.
+3. **Quick-add parity:** `in 20 minutes`, `remind me at due time` (a reminder that
+   fires at the due time and moves with the task) and the monthly day-of-month
+   fix (#2698) are in upstream's grammar and not yet in Odot's port.
+4. **`members[].kind`** in the sharing and workspace member lists, to show an
+   agent account as an agent.
+5. **`/me.time_format`** is a fallback for a device that has not pulled
+   `user_prefs.time_format` yet; Odot already syncs that preference, so this is
+   only useful before the first pull.
+6. **Arabic and Japanese** catalogues now exist upstream, but Allo has neither
+   script; they would render in the system font. Not offered until there is a
+   font decision.
+
+**Not applicable to a companion client:** the Goals space, A2A delegation, agent
+tokens, request-form pages, native screens and the Android widget additions.
 
 ### 1.17.2 — 7 December 2026
 
