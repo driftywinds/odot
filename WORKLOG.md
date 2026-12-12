@@ -1,5 +1,43 @@
 # Work log
 
+## 2026-12-12 08:52 — v1.9.8: dependabot, and a gap in my own checks
+
+**Goal:** Clear the open dependabot pull requests and cut a release with the
+dependency updates.
+
+**Found:** exactly one open dependabot PR (#13, `material_ui` 1.12.0 → 1.13.0);
+the other ten (actions/checkout 7, upload-artifact 7, cache 6, setup-java 6,
+action-gh-release 3, flutter-action, cupertino_icons 2.0.0, file_picker,
+flutter_local_notifications, and the 1.12.0 material_ui bump) were merged earlier.
+
+**Why #13 was red, and a correction to my own record.** Its `ci.yml` run failed on
+`flutter analyze`, with three issues that were **ours**, not the bump's: two
+directive-ordering problems from my import insertions in
+`reminder_sheet_app.dart` and `test/font_variations_test.dart`, plus a `dart:ui`
+import that 1.13.0 makes redundant. That means the "CI green" I claimed for
+v1.9.6 and v1.9.7 was `release.yml` green — format, tests, Android build — and
+**not** `analyze`, because `ci.yml` runs only on pull requests and on `main`,
+never on `master` pushes or on a release dispatch. The lint debt had been
+invisible for two releases.
+
+**Fix:**
+- Master: import ordering and the duplicate `material_ui` import.
+- The PR branch: merged master into it and dropped the `dart:ui` import that
+  1.13.0 makes unnecessary (the test keeps its own, since its `material_ui`
+  import is a `show` list). CI on the branch then passed, and #13 merged as
+  `4c82d85`; branch deleted.
+
+**Result:** [Odot v1.9.8](https://github.com/driftywinds/odot/releases/tag/v1.9.8),
+six assets, notes stating plainly that this is a rebuild on a new widget layer.
+Universal APK SHA-256
+`44bdefeb2b38501227e9d9abc6f9f03a5263ab0c42adcbd2e0eb901dc5101288`.
+
+**Follow-up worth doing:** make `ci.yml` run on `master` pushes too (it says
+`main`, which does not exist here), so analyze runs for direct pushes and release
+commits instead of only for pull requests.
+
+---
+
 ## 2026-12-09 08:05 — v1.9.7: why roundness looked broken
 
 **Goal:** From a screen recording: the roundness slider moved the 30 px sample
