@@ -1,5 +1,3 @@
-import 'dart:ui' show FontVariation;
-
 import 'package:material_ui/material_ui.dart';
 
 /// Allo's three axes, as the person sets them in
