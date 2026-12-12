@@ -1,10 +1,10 @@
 import 'dart:ui' show FontVariation;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show Brightness, TextStyle;
-import 'package:odot/src/ui/theme.dart';
-import 'package:material_ui/material_ui.dart' show FontWeight;
+import 'package:material_ui/material_ui.dart'
+    show Brightness, FontWeight, TextStyle;
 import 'package:odot/src/ui/font_variations.dart';
+import 'package:odot/src/ui/theme.dart';
 
 /// The three sliders, as arithmetic. The rules that matter: defaults render the
 /// old look, the hierarchy survives any base weight, and each axis lands on its

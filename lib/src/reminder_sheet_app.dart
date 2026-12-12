@@ -4,12 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/models.dart';
 import 'data/repo.dart';
-import 'ui/font_variations.dart';
 import 'quick_add_app.dart' show PopupShell;
 import 'reminders/debug_log.dart';
 import 'reminders/planner.dart' show defaultReminderTime;
 import 'reminders/service.dart';
 import 'system_bridge.dart';
+import 'ui/font_variations.dart';
 import 'ui/format.dart';
 
 /// The drawer a tap on a reminder notification opens, like TickTick's: a see-through window over
