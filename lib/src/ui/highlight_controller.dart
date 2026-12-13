@@ -2,31 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../quickadd_bridge.dart';
 import 'font_variations.dart';
-
-/// The colour each kind of understood phrase is drawn in while it is typed.
-///
-/// Mid-tone hues that hold up on both the light and the dark surface; the text takes
-/// the colour itself and the background a faint wash of it.
-const Map<String, Color> highlightColors = {
-  'date': Color(0xFF3B82F6),
-  'time': Color(0xFFF59E0B),
-  'recurrence': Color(0xFF8B5CF6),
-  'reminder': Color(0xFFEC4899),
-  'deadline': Color(0xFFEF4444),
-  'evening': Color(0xFF6366F1),
-  'daypart': Color(0xFF6366F1),
-  'someday': Color(0xFF14B8A6),
-  'sector': Color(0xFF14B8A6),
-  'project': Color(0xFF22C55E),
-  'label': Color(0xFF06B6D4),
-  'priority': Color(0xFFF97316),
-  'energy': Color(0xFF84CC16),
-  'estimate': Color(0xFFD4A017),
-  'spent': Color(0xFFD4A017),
-};
-
-Color highlightColor(String kind) =>
-    highlightColors[kind] ?? const Color(0xFF64748B);
+import 'parse_style.dart';
 
 /// A text controller that paints the phrases the quick-add parser understood, the way
 /// TickTick does: each kind in its own colour, live as the line is typed.
@@ -106,10 +82,15 @@ class HighlightingController extends TextEditingController {
       }
       var segment = const TextStyle();
       if (hit != null) {
-        final color = highlightColor(hit.kind);
+        // The same colour and wash the card under the line uses, adapted to the
+        // surface the sheet paints, so the word and its card read as one.
+        final color = parseKindColor(
+          hit.kind,
+          Theme.of(context).colorScheme.surfaceContainerLow,
+        );
         segment = segment.copyWith(
           color: color,
-          backgroundColor: color.withValues(alpha: 0.16),
+          backgroundColor: color.withValues(alpha: parseKindWash),
           fontWeight: FontWeight.w700,
           fontVariations: alloWeightOrNull(FontWeight.w700),
         );

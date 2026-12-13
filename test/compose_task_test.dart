@@ -17,7 +17,7 @@ void main() {
       'recurrence': 'every week',
       'labels': ['l1'],
     },
-    chips: ['2026-11-19 15:00', 'p1'],
+    chips: [ParsedChip('date', '2026-11-19'), ParsedChip('time', '15:00')],
   );
 
   test('the parsed line is used when no control was touched', () {
