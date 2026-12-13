@@ -228,6 +228,10 @@ Three rules make the cards readable at a glance:
   hue and moves only its value, in 2 % steps, until the label clears WCAG AA
   (4.5:1) against its own wash on the sheet's surface. The dark sheet barely
   moves; the light one darkens the yellows and greens so they stay readable.
+- **A card reads the same however it was set.** A date is always the resolved ISO
+  date (`2026-12-03`), whether it was typed or picked from the calendar button.
+- **A cross un-reads a card.** Each parsed card carries the standard close cross;
+  it dismisses that phrase (see *Dismissals*) and leaves the words where they are.
 
 ### Live highlighting
 
@@ -264,8 +268,12 @@ How it stays smooth:
 The port includes the web app's "Backspace un-parses the last chip" bookkeeping:
 `chipAtCaret`, `dismissChip`, `liveDismissals` and `rebaseDismissed`. A dismissed
 span is skipped while the line still has exactly that text there, and is shifted
-or dropped as the line is edited. (The composer does not wire a Backspace
-gesture to these yet.)
+or dropped as the line is edited.
+
+The composer wires the cross on each card to `dismissChip`: tapping it keeps the
+words but drops their meaning — the phrase turns plain in the line, the card goes
+and the words fall back into the title. Typing the phrase again reads it again.
+(Backspace itself is still not wired.)
 
 ## Composer: who owns each value
 

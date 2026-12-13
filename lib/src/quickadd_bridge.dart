@@ -10,6 +10,7 @@ import 'quickadd/attributes.dart';
 import 'quickadd/parse.dart';
 import 'quickadd/quickadd.dart';
 import 'quickadd/settings.dart' show defaultQuickAddSettings, resolveLanguages;
+import 'quickadd/tokenize.dart' show Span;
 import 'quickadd/types.dart';
 
 /// One understood stretch of the typed line, for colouring it while it is typed.
@@ -62,7 +63,7 @@ class ParsedLine {
 
 /// One recognised attribute, as the composer's preview card shows it.
 class ParsedChip {
-  const ParsedChip(this.kind, this.label);
+  const ParsedChip(this.kind, this.label, {this.spans = const []});
 
   /// The parser's kind — `date`, `time`, `project`, `priority`, … — which picks
   /// the card's icon and colour (see `ui/parse_style.dart`).
@@ -71,6 +72,11 @@ class ParsedChip {
   /// How the attribute reads: the resolved value, not the typed words, e.g.
   /// `2026-12-03`, `15:00`, `#work`, `p1`, `45m`.
   final String label;
+
+  /// The characters in the line this card was read from: what the card's cross
+  /// dismisses. Two cards are the same card when kind and label match; the spans
+  /// are where the words are, not what the card says.
+  final List<Span> spans;
 
   @override
   bool operator ==(Object other) =>
@@ -106,6 +112,7 @@ ParsedLine parseLine(
   String? now,
   String language = 'en',
   Iterable<Project> projects = const [],
+  List<Span> dismissed = const [],
 }) {
   final text = line.trim();
   if (text.isEmpty) return const ParsedLine(title: '');
@@ -123,6 +130,7 @@ ParsedLine parseLine(
     language: language,
     languages: resolveLanguages(defaultQuickAddSettings, languages),
     projects: refs,
+    dismissed: dismissed,
   );
   return ParsedLine(
     title: result.title,
@@ -152,7 +160,13 @@ List<ParsedChip> _previewChips(Chip chip, List<ProjectRef> projects) {
   final value = chip.value;
   final parts = chip.spanKinds;
   if (chip.kind != 'due' || value is! Due || parts == null) {
-    return [ParsedChip(chip.kind, chipLabel(chip, projects: projects))];
+    return [
+      ParsedChip(
+        chip.kind,
+        chipLabel(chip, projects: projects),
+        spans: chip.spans,
+      ),
+    ];
   }
   final cards = <({int start, ParsedChip chip})>[];
   for (var i = 0; i < chip.spans.length && i < parts.length; i++) {
@@ -162,10 +176,19 @@ List<ParsedChip> _previewChips(Chip chip, List<ProjectRef> projects) {
       _ => null,
     };
     if (label == null) continue;
-    cards.add((start: chip.spans[i].start, chip: ParsedChip(parts[i], label)));
+    cards.add((
+      start: chip.spans[i].start,
+      chip: ParsedChip(parts[i], label, spans: [chip.spans[i]]),
+    ));
   }
   if (cards.isEmpty) {
-    return [ParsedChip(chip.kind, chipLabel(chip, projects: projects))];
+    return [
+      ParsedChip(
+        chip.kind,
+        chipLabel(chip, projects: projects),
+        spans: chip.spans,
+      ),
+    ];
   }
   cards.sort((a, b) => a.start.compareTo(b.start));
   return [for (final card in cards) card.chip];
