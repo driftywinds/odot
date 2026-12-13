@@ -18,6 +18,12 @@ Two workflows, adapted from the scrobbler project:
   the universal APK, one APK per ABI and the Play bundle, uploads them and
   publishes a GitHub release.
 
+**Dev builds carry one APK.** When the version contains `-dev` (for example
+`1.9.9-dev6`), the workflow builds only the `arm64-v8a` APK and its checksum: it
+exists to be installed on the maintainer's own phone, and the universal APK plus
+the other ABIs only add minutes. Every other release still builds the universal
+APK, all four ABIs and the Play bundle.
+
 **GitHub releases stay prereleases by default.** The workflow creates them with
 `prerelease: true`; do not mark one latest or clear the flag unless the user
 explicitly asks for that release to be public/latest. This is deliberate: tags
@@ -36,4 +42,3 @@ Without `ANDROID_KEYSTORE_BASE64` the release job still runs and warns: the
 artifacts are then signed with the debug key, which is fine for testing and
 unusable for distribution. `key.properties` and `*.keystore` are gitignored, so
 the keystore only ever exists on the runner.
-
