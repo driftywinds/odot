@@ -89,24 +89,23 @@ failed check); its changes are folded into this release.
 work against v1.20.0. Four new things can reach an Odot replica without a screen
 of their own — note comments, note attachments and voice recordings, shelved
 notes and the personal `resurface` record. Odot's unknown-field and unknown-entity
-tolerance preserves all of them. Three client gaps are worth fixing before those
-features are relied on:
+tolerance preserves all of them. Three client gaps were fixed in **v1.9.9** so
+those features can be relied on:
 
 1. **E2EE scope for note comments and note attachments.** `E2eeScope.personal`
-   resolves a comment or attachment only through `task_id`. A note comment or
-   note attachment has an empty `task_id` and a `note_id`, so it is classified
-   as personal even when its note is in a shared project. With sealing on, the
-   incoming-plaintext pass and the enable/disable migration would seal content
-   that must stay plaintext for the other members. Resolve `note_id` to the
-   note's project before falling back to personal. This is correctness, not just
-   display.
-2. **`comment.anchor` is content.** Add it beside `comment.body` in
-   `lib/src/e2ee/fields.dart`; without it, an anchor on a personal note is not
-   sealed when encryption is enabled through Odot and stays plaintext on the
-   server.
-3. **Shelved notes still show.** `Repo.notes()` filters `deleted_at` only; add
-   `shelved_at == null` so a note shelved in the web app leaves Odot's list too.
-   Keep `note(id)` able to open it, as upstream search does.
+   used to resolve a comment or attachment only through `task_id`. A note comment
+   or note attachment has an empty `task_id` and a `note_id`, so it was classified
+   as personal even when its note is in a shared project; with sealing on, the
+   incoming-plaintext pass or the enable/disable migration could seal content that
+   must stay plaintext for the other members. It now resolves `note_id` to the
+   note's project before falling back to personal.
+2. **`comment.anchor` is content.** It is now beside `comment.body` in
+   `lib/src/e2ee/fields.dart`; without it, an anchor on a personal note was not
+   sealed when encryption was enabled through Odot and stayed plaintext on the
+   server. This is E2EE completeness only — Odot still has no comment UI.
+3. **Shelved notes still showed.** `Repo.notes()` now also filters
+   `shelved_at == null`, so a note shelved in the web app leaves Odot's list too.
+   `note(id)` still opens it, as upstream search does.
 
 **No change needed for:** the `presence` event (Odot's live parser reacts only to
 `ops` and drops unknown event names), `origin.kind = "note"` (Odot stores origin
