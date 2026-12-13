@@ -14,6 +14,8 @@ import 'package:odot/src/data/models.dart';
 import 'package:odot/src/data/repo.dart';
 import 'package:odot/src/data/sync_engine.dart';
 import 'package:odot/src/ui/new_task_sheet.dart';
+import 'package:odot/src/ui/parse_style.dart';
+import 'package:odot/src/ui/widgets.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -65,7 +67,38 @@ void main() {
       find.textContaining('No date, repeat or project understood yet'),
       findsNothing,
     );
-    expect(find.byType(Chip), findsNWidgets(2)); // the date and the priority
+    // The Inbox chip, then one card per attribute: the due phrase splits into a
+    // date card and a time card, because the two cannot share one colour.
+    expect(find.byType(ValueChip), findsNWidgets(4));
+  });
+
+  testWidgets('each attribute wears its own icon and colour', (tester) async {
+    final repo = await buildRepo(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: NewTaskSheet(repo: repo, projects: const []),
+        ),
+      ),
+    );
+
+    await type(tester, 'call Sam tomorrow 3pm p1');
+
+    final cards = tester.widgetList<ValueChip>(find.byType(ValueChip)).toList();
+    final surface = Theme.of(tester.element(find.byType(ValueChip).first))
+        .colorScheme
+        .surfaceContainerLow;
+    ValueChip cardWith(IconData icon) =>
+        cards.singleWhere((card) => card.icon == icon);
+
+    final date = cardWith(Icons.event_rounded);
+    final time = cardWith(Icons.schedule_rounded);
+    final priority = cardWith(Icons.flag_rounded);
+
+    expect(date.color, parseKindColor('date', surface));
+    expect(time.color, parseKindColor('time', surface));
+    expect(priority.color, parseKindColor('priority', surface));
+    expect({date.color, time.color, priority.color}, hasLength(3));
   });
 
   testWidgets('a line with nothing recognisable says so', (tester) async {

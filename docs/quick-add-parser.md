@@ -67,7 +67,7 @@ flowchart LR
 | `types.dart` | The floating `Due` value the whole grammar returns (`date`, optional `time`); there is no time zone or instant anywhere in it. |
 | `quickadd.dart` | The public entry point `parseQuickAdd`, `toTaskInput` (label and project resolution into the REST body), chip labels, Backspace/dismissal helpers. |
 | `settings.dart` | Language resolution and numeric date order from the user's preferences. |
-| `../quickadd_bridge.dart` | The app-side wrapper `parseLine`: supplies today/now, project refs, and converts chips to preview labels and highlights. |
+| `../quickadd_bridge.dart` | The app-side wrapper `parseLine`: supplies today/now, project refs, and turns chips into the composer's cards (kind + label) and highlights. |
 
 ## How one pass reads a line
 
@@ -184,7 +184,7 @@ Details worth knowing:
 - Minutes and hours need a wall clock (`now`); without one only the date forms
   resolve.
 
-### What "understood" looks like: chips
+### What "understood" looks like: chips and cards
 
 Each recognised attribute becomes one **chip**: its `kind`, the character
 `spans` it came from, and its resolved `value`.
@@ -195,13 +195,45 @@ chips: due      spans [tomorrow] [3pm]   → Due(2026-10-10 15:00)   spanKinds [
        priority spans [p1]               → 1
 ```
 
-The preview chips under the input are `chipLabel(chip)`. A `due` chip may own two
-spans (the day phrase and the clock phrase); `spanKinds` says which is which.
+The parser knows nothing about pixels. The bridge turns each chip into one
+**card** — a `ParsedChip(kind, label)` — and the composer draws it with the icon
+and colour of that kind:
+
+| Kind | Icon | Base colour |
+| --- | --- | --- |
+| date | `event` | `#3B82F6` blue |
+| time | `schedule` | `#F59E0B` amber |
+| recurrence | `repeat` | `#8B5CF6` purple |
+| reminder | `notifications` | `#EC4899` pink |
+| deadline | `event_busy` | `#EF4444` red |
+| evening / part of day | `nights_stay` / `wb_sunny` | `#6366F1` indigo |
+| someday / sector | `snooze` / `date_range` | `#14B8A6` teal |
+| project / parent | `folder` / `account_tree` | `#22C55E` green |
+| label | `label` | `#06B6D4` cyan |
+| priority | `flag` | `#F97316` orange |
+| energy | `bolt` | `#84CC16` lime |
+| estimate / spent | `timelapse` | `#D4A017` gold |
+
+Three rules make the cards readable at a glance:
+
+- **One card per attribute.** A `due` chip owns two spans (the day phrase and the
+  clock phrase) and `spanKinds` says which is which, so it becomes a **date card
+  and a time card**, in the order the words were typed — `3pm tomorrow` puts the
+  clock first. One card cannot be blue as a date and amber as a time.
+- **The card wears the word's colour.** The typed phrase and its card are drawn
+  with the same colour and the same 12 % wash, so the blue in the line and the
+  blue card under it are the same blue — whether the value was typed or picked
+  from an icon.
+- **The colour adapts, the hue does not.** `ui/parse_style.dart` keeps each base
+  hue and moves only its value, in 2 % steps, until the label clears WCAG AA
+  (4.5:1) against its own wash on the sheet's surface. The dark sheet barely
+  moves; the light one darkens the yellows and greens so they stay readable.
 
 ### Live highlighting
 
 While you type, every understood phrase is coloured by kind, the way TickTick
-does it (`ui/highlight_controller.dart`):
+does it (`ui/highlight_controller.dart`), with the same `parseKindColor` and
+`parseKindWash` the cards use:
 
 | Kind | Colour | Kind | Colour |
 | --- | --- | --- | --- |
@@ -260,4 +292,3 @@ they need their own calls.
   `parse()` arbitrates it for free.
 - **Always** add a case to `test/quickadd/` (and, for shared behaviour, the
   vectors file, which must stay identical to the web copy).
-

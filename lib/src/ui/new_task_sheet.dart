@@ -11,6 +11,7 @@ import 'composer_state.dart';
 import 'font_variations.dart';
 import 'format.dart';
 import 'highlight_controller.dart';
+import 'parse_style.dart';
 import 'repeat_sheet.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -166,6 +167,17 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
     _values.release('due');
   });
 
+  /// Clears the clock time but keeps the day: the two are separate cards, so the
+  /// cross on one must not take the other away.
+  void _clearTime() => setState(() {
+    _values.dueTime = null;
+    if (_values.dueDate == null) {
+      _values.release('due');
+    } else {
+      _values.claim('due');
+    }
+  });
+
   void _clearEstimate() => setState(() {
     _values.estimate = null;
     _values.release('estimate');
@@ -295,31 +307,32 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
   /// What the line was understood to mean shows first; the values a person chose
   /// with the icons show when the line contributed none, each one tappable to
   /// change and clearable.
+  ///
+  /// Every card wears the icon and colour of the attribute it is — the same pair
+  /// the composer's icon bar and the typed line use — so a blue calendar card
+  /// means a date whether it was typed or picked.
   List<Widget> _preview(ThemeData theme) {
     final scheme = theme.colorScheme;
-    Widget chip(String label, IconData icon, {bool muted = false}) => Chip(
-      visualDensity: VisualDensity.compact,
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      side: muted ? BorderSide(color: scheme.outlineVariant) : BorderSide.none,
-      backgroundColor: muted ? null : scheme.primary.withValues(alpha: 0.1),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      avatar: Icon(
-        icon,
-        size: 14,
-        color: muted ? scheme.onSurfaceVariant : scheme.primary,
-      ),
-      label: Text(label),
-      labelStyle: theme.textTheme.labelMedium?.copyWith(
-        color: muted ? scheme.onSurfaceVariant : scheme.primary,
-      ),
-    );
+    // The sheet paints `scheme.card`; the cards and the line's wash both sit on
+    // it, so it is the surface the colours must stay legible against.
+    final surface = scheme.surfaceContainerLow;
+    Color tint(String kind) => parseKindColor(kind, surface);
 
     final recognised = <Widget>[
-      for (final label in _parsed.chips) chip(label, Icons.auto_awesome),
+      for (final chip in _parsed.chips)
+        ValueChip(
+          icon: parseKindIcon(chip.kind),
+          label: chip.label,
+          color: tint(chip.kind),
+        ),
       // A `#name` that matched no project stays in the title; say so rather than
       // ignoring it silently.
       for (final miss in _parsed.unmatched)
-        chip('$miss — no match', Icons.help_outline, muted: true),
+        ValueChip(
+          icon: Icons.help_outline,
+          label: '$miss — no match',
+          muted: true,
+        ),
     ];
 
     final today = todayString();
@@ -327,17 +340,24 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
       if (_values.dueDate != null)
         ValueChip(
           icon: Icons.event_rounded,
-          label: [
-            friendlyDate(_values.dueDate!, today),
-            ?_values.dueTime,
-          ].join(' · '),
+          label: friendlyDate(_values.dueDate!, today),
+          color: tint('date'),
           onTap: _pickDate,
           onClear: _clearDue,
+        ),
+      if (_values.dueTime != null)
+        ValueChip(
+          icon: Icons.schedule_rounded,
+          label: _values.dueTime!,
+          color: tint('time'),
+          onTap: _pickTime,
+          onClear: _clearTime,
         ),
       if (_values.estimate != null)
         ValueChip(
           icon: Icons.timelapse_rounded,
           label: _estimateText,
+          color: tint('estimate'),
           onTap: () => _showDurationMenu(),
           onClear: _clearEstimate,
         ),
@@ -345,6 +365,7 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
         ValueChip(
           icon: Icons.repeat_rounded,
           label: recurrenceLabelOf(_values.recurrence!),
+          color: tint('recurrence'),
           onTap: _showRepeatSheet,
           onClear: _clearRecurrence,
         ),
@@ -352,7 +373,7 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
         ValueChip(
           icon: Icons.flag_rounded,
           label: 'P${_values.priority}',
-          color: priorityColor(_values.priority, scheme),
+          color: tint('priority'),
           onTap: () => _showPriorityMenu(),
           onClear: _clearPriority,
         ),
@@ -365,6 +386,7 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
             : Icons.folder_outlined,
         label: _projectName,
         muted: _values.projectId == null,
+        color: _values.projectId == null ? null : tint('project'),
         dropdown: _parent == null,
         onTap: _parent == null ? () => _showProjectMenu() : null,
       ),
@@ -373,6 +395,7 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
         ValueChip(
           icon: Icons.account_tree_outlined,
           label: _parentLabel,
+          color: tint('parent'),
           onTap: _pickParent,
           onClear: _clearParent,
         ),
