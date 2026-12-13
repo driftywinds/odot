@@ -375,6 +375,13 @@ class OdotDb {
   /// JSON field on every read dominated a large account.
   final Map<String, List<Map<String, Object?>>> _entityCache =
       <String, List<Map<String, Object?>>>{};
+
+  /// Loads in flight, one per entity. Two readers that both see an empty cache
+  /// must share a single query: each running its own and appending the result
+  /// put the same entity in the list twice (and, with three readers, three
+  /// times), which is how one project could appear as half a dozen.
+  final Map<String, Future<List<Map<String, Object?>>>> _entityLoads =
+      <String, Future<List<Map<String, Object?>>>>{};
   int _entityRevision = 0;
   int _cacheRevision = -1;
 
@@ -384,13 +391,23 @@ class OdotDb {
   }) async {
     if (_cacheRevision != _entityRevision) {
       _entityCache.clear();
+      _entityLoads.clear();
       _cacheRevision = _entityRevision;
     }
-    final all = _entityCache.putIfAbsent(
-      entity,
-      () => <Map<String, Object?>>[],
+    final all = _entityCache[entity] ?? await _entityRows(entity);
+    if (includeDeleted) return List<Map<String, Object?>>.unmodifiable(all);
+    return List<Map<String, Object?>>.unmodifiable(
+      all.where((e) => e['deleted_at'] == null),
     );
-    if (all.isEmpty) {
+  }
+
+  /// Reads one entity type once, sharing the work with any reader already
+  /// waiting. The result is cached only if no write landed while it ran.
+  Future<List<Map<String, Object?>>> _entityRows(String entity) {
+    final pending = _entityLoads[entity];
+    if (pending != null) return pending;
+    final revision = _entityRevision;
+    final load = () async {
       final rows = await _db.query(
         'fields',
         where: 'entity = ?',
@@ -402,12 +419,16 @@ class OdotDb {
         final map = byId.putIfAbsent(id, () => <String, Object?>{'id': id});
         map[row['field'] as String] = _decode(row['value'] as String);
       }
-      all.addAll(byId.values);
-    }
-    if (includeDeleted) return List<Map<String, Object?>>.unmodifiable(all);
-    return List<Map<String, Object?>>.unmodifiable(
-      all.where((e) => e['deleted_at'] == null),
-    );
+      final list = byId.values.toList(growable: false);
+      // A write during the query invalidated the cache; seeding it with what may
+      // already be stale would outlive the write.
+      if (revision == _entityRevision) _entityCache[entity] = list;
+      return list;
+    }();
+    _entityLoads[entity] = load;
+    return load.whenComplete(() {
+      if (identical(_entityLoads[entity], load)) _entityLoads.remove(entity);
+    });
   }
 
   void _invalidateEntities() {
