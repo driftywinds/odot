@@ -1,5 +1,112 @@
 # Work log
 
+## 2026-12-13 17:35 — Composer chip rail, and the duplicate-project effort charted
+
+**Goal:** Stop the quick-add composer growing a row per two parsed phrases — the
+input walked up the screen until the keyboard had no room — and chart the
+duplicate-project bug as its own effort.
+
+**Decisions:**
+- **Picker fixed, cards in one rail.** The project picker answers "where does this
+  land", so it never scrolls away; the cards scroll beside it in a constant 40 px
+  row. Rejected a single rail containing the picker: the destination control would
+  disappear exactly when the line is busiest.
+- **`#project` sets the picker instead of drawing a card.** The card repeated what
+  the picker already said. An unmatched `#name` keeps its muted card, because
+  otherwise the line silently drops a project the person typed.
+- **The rail only follows cards while untouched.** Once a drag happens the
+  position is the person's; removal never moves it. Rejected always-follow, which
+  yanks the rail back while someone is reading an earlier card.
+- **A `ShaderMask` fades the ends, and it always stays in the tree.** Toggling it
+  reparented the scroll view, recreated its position at 0 and cancelled the reveal
+  animation; the identity gradient keeps the element tree stable. This was a real
+  regression the tests caught.
+- **Duplicate project rows are charted, not guessed.** Ruled out the server (the
+  maintainer's account holds one of each) and the display path (both surfaces read
+  the same repo call, which groups by `entity_id`, so a repeated name means two
+  ids). Diagnosis waits on an in-app debug log captured from a clean start.
+
+**Workflow:** wayfinder map #19 → decision ticket #20 (closed with the answers) →
+build ticket #21 (claimed, shipped) → PR #24 → CI → squash-merge → `v1.9.9-dev3`
+→ stop for the maintainer's assent.
+
+**Trajectory:**
+- [x] Chart the map and its four tickets, wired as sub-issues with blocking.
+- [x] Resolve the rail decision ticket.
+- [x] Build the fixed picker + scrolling rail with edge mask and reveal rules.
+- [x] Merge the project chip into the picker.
+- [x] Widget tests: merged project, rail exists, follows new cards, respects a
+  person's scroll.
+- [x] PR #24, CI green, squash-merged.
+- [x] Release `v1.9.9-dev3` and rewrite its notes.
+- [ ] Duplicate-project diagnosis (#22) — waiting on the maintainer's debug log.
+
+**Validation:** Flutter 3.50.3: format clean, `flutter analyze` clean,
+`flutter test --exclude-tags integration` 824 passed / 1 skipped. CI run
+`49106787172`: `analyze-and-test` 2m05s, `android-build` 5m26s. The rail was
+rendered from the real widget to check the mask and reveal before merging.
+
+**Result:** The composer holds one row. `#project` no longer duplicates the
+picker. Map #19 tracks the rest; #22/#23 are the duplicate-row work.
+
+**Release:** `v1.9.9-dev3` (prerelease) from `dd6c59e`, notes rewritten to the
+user-facing form; `v1.9.9-dev2` superseded.
+
+## 2026-12-13 16:45 — Card cross, ISO dates, and two dev builds
+
+**Goal:** Deliver the two cards' follow-ups — a cross that un-reads a phrase
+without deleting it, and one date format across typed and picked values — and
+give the tester a build for each stage.
+
+**Decisions:**
+- **The cross un-parses, it does not delete.** It calls the parser's existing
+  `dismissChip`: the words stay in the line, the phrase turns plain and falls back
+  into the title. Rejected deleting the text: a mis-tap would silently rewrite the
+  sentence, and it needs its own caret handling.
+- **The cross is the `ValueChip` one**, `Icons.close_rounded` at 17 px in the
+  card's colour — the same control the manual chips already use. Rejected a typed
+  `✕` glyph, which the user called out as looking hand-rolled.
+- **Spans are re-anchored before the parse.** A card tapped inside the 180 ms
+  debounce still dismisses the characters it was drawn from, via
+  `rebaseDismissed` on both the card's spans and the standing dismissal list.
+- **ISO on both sources.** `2026-12-14` whether typed or picked. The friendly form
+  (`Wed, Dec 14`) was rejected: two formats for the same field became visible once
+  both cards looked alike.
+- **Dev builds carry the version.** The workflow takes `version` and builds with
+  `--build-name`, so `pubspec.yaml` stays at `1.9.9+9` and no unrelated version
+  commit is made for a prerelease.
+
+**Workflow:** parser dismissal API → bridge spans → composer card → widget and
+unit tests → PR → CI → merge → dispatch the dev release → rewrite its notes.
+
+**Trajectory:**
+- [x] Carry spans on `ParsedChip`; add `dismissSpans` beside `dismissChip`.
+- [x] Wire the card cross to dismissal with re-anchoring before the parse.
+- [x] Show the resolved ISO date on both the parsed and the picked date card.
+- [x] Tests: cross removes the card and leaves the text; picked date matches ISO;
+  a dismissed span drops its card but stays in the title.
+- [x] PR #18, CI green, squash-merged.
+- [x] `v1.9.9-dev1` published from `52e95b5` (the card change alone).
+- [x] Rewrite the dev1 notes from the commit list to the user-facing form.
+- [x] `v1.9.9-dev2` published from `79c7223` (card change + cross + ISO).
+
+**Validation:** Flutter 3.50.3: `dart format` clean, `flutter analyze` clean,
+`flutter test --exclude-tags integration` 820 passed / 1 skipped. CI run
+`49100126711`: `analyze-and-test` 2m02s, `android-build` 5m01s, both green. The
+cross was rendered from the real widget and inspected at 2× before the merge
+(throwaway harness, deleted). Release run `49099532367` (dev1) succeeded;
+`49100782294` (dev2) dispatched.
+
+**Result:** PR #18 in `79c7223`. `v1.9.9-dev1` and `v1.9.9-dev2` are prereleases
+for testing; the stable release decision is still open.
+
+**Release:** `v1.9.9-dev1` — notes rewritten after the build, assets verified
+(4 APKs, AAB, `SHA256SUMS`, keystore-signed, prerelease):
+https://github.com/driftywinds/odot/releases/tag/v1.9.9-dev1.
+`v1.9.9-dev2` — same six assets, same prerelease flag, notes rewritten:
+https://github.com/driftywinds/odot/releases/tag/v1.9.9-dev2. Both bodies were
+read back after the edit; neither was promoted to latest.
+
 ## 2026-12-13 16:20 — Composer cards say what each phrase was understood as
 
 **Goal:** In the quick-add composer — the in-app sheet and the home-screen
@@ -58,61 +165,6 @@ interpretation drops. Done in the 16:45 entry below.
 
 **Release:** not started — a user-visible UI change, so a version bump is the
 user's call rather than an automatic one.
-
-## 2026-12-13 16:45 — Card cross, ISO dates, and two dev builds
-
-**Goal:** Deliver the two cards' follow-ups — a cross that un-reads a phrase
-without deleting it, and one date format across typed and picked values — and
-give the tester a build for each stage.
-
-**Decisions:**
-- **The cross un-parses, it does not delete.** It calls the parser's existing
-  `dismissChip`: the words stay in the line, the phrase turns plain and falls back
-  into the title. Rejected deleting the text: a mis-tap would silently rewrite the
-  sentence, and it needs its own caret handling.
-- **The cross is the `ValueChip` one**, `Icons.close_rounded` at 17 px in the
-  card's colour — the same control the manual chips already use. Rejected a typed
-  `✕` glyph, which the user called out as looking hand-rolled.
-- **Spans are re-anchored before the parse.** A card tapped inside the 180 ms
-  debounce still dismisses the characters it was drawn from, via
-  `rebaseDismissed` on both the card's spans and the standing dismissal list.
-- **ISO on both sources.** `2026-12-14` whether typed or picked. The friendly form
-  (`Wed, Dec 14`) was rejected: two formats for the same field became visible once
-  both cards looked alike.
-- **Dev builds carry the version.** The workflow takes `version` and builds with
-  `--build-name`, so `pubspec.yaml` stays at `1.9.9+9` and no unrelated version
-  commit is made for a prerelease.
-
-**Workflow:** parser dismissal API → bridge spans → composer card → widget and
-unit tests → PR → CI → merge → dispatch the dev release → rewrite its notes.
-
-**Trajectory:**
-- [x] Carry spans on `ParsedChip`; add `dismissSpans` beside `dismissChip`.
-- [x] Wire the card cross to dismissal with re-anchoring before the parse.
-- [x] Show the resolved ISO date on both the parsed and the picked date card.
-- [x] Tests: cross removes the card and leaves the text; picked date matches ISO;
-  a dismissed span drops its card but stays in the title.
-- [x] PR #18, CI green, squash-merged.
-- [x] `v1.9.9-dev1` published from `52e95b5` (the card change alone).
-- [x] Rewrite the dev1 notes from the commit list to the user-facing form.
-- [x] `v1.9.9-dev2` published from `79c7223` (card change + cross + ISO).
-
-**Validation:** Flutter 3.50.3: `dart format` clean, `flutter analyze` clean,
-`flutter test --exclude-tags integration` 820 passed / 1 skipped. CI run
-`49100126711`: `analyze-and-test` 2m02s, `android-build` 5m01s, both green. The
-cross was rendered from the real widget and inspected at 2× before the merge
-(throwaway harness, deleted). Release run `49099532367` (dev1) succeeded;
-`49100782294` (dev2) dispatched.
-
-**Result:** PR #18 in `79c7223`. `v1.9.9-dev1` and `v1.9.9-dev2` are prereleases
-for testing; the stable release decision is still open.
-
-**Release:** `v1.9.9-dev1` — notes rewritten after the build, assets verified
-(4 APKs, AAB, `SHA256SUMS`, keystore-signed, prerelease):
-https://github.com/driftywinds/odot/releases/tag/v1.9.9-dev1.
-`v1.9.9-dev2` — same six assets, same prerelease flag, notes rewritten:
-https://github.com/driftywinds/odot/releases/tag/v1.9.9-dev2. Both bodies were
-read back after the edit; neither was promoted to latest.
 
 ## 2026-12-13 14:10 — Agent skills setup: issue tracker, triage labels, domain docs
 
