@@ -443,9 +443,10 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
   }
 
   /// The line under the input: where the task will land, and what is set on it.
-  /// The project picker is fixed on the left; what the line understood, or the
-  /// values a person chose when it understood nothing, scrolls in one rail beside
-  /// it, so the composer keeps a constant height however much it parsed.
+  /// The project picker leads one scrolling rail — the line's understanding or the
+  /// values a person chose when it understood nothing follow it — so the composer
+  /// keeps a constant height however much it parsed, and the picker is still the
+  /// first thing in reach.
   ///
   /// Every card wears the icon and colour of the attribute it is — the same pair
   /// the composer's icon bar and the typed line use — so a blue calendar card
@@ -532,27 +533,23 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
         ),
     ];
 
-    // The picker is the one project control, whether the line set it or a tap did.
+    // The picker is the one project control, whether the line set it or a tap did,
+    // and it leads the rail so the project is always the first card to hand.
     final nothingSet = cards.isEmpty && _values.projectId == null;
     return [
-      Row(
-        children: [
-          ValueChip(
-            icon: _values.projectId == null
-                ? Icons.inbox_outlined
-                : Icons.folder_outlined,
-            label: _projectName,
-            muted: _values.projectId == null,
-            color: _values.projectId == null ? null : tint('project'),
-            dropdown: _parent == null,
-            onTap: _parent == null ? () => _showProjectMenu() : null,
-          ),
-          if (cards.isNotEmpty) ...[
-            const SizedBox(width: 6),
-            Expanded(child: _cardRail(cards)),
-          ],
-        ],
-      ),
+      _cardRail([
+        ValueChip(
+          icon: _values.projectId == null
+              ? Icons.inbox_outlined
+              : Icons.folder_outlined,
+          label: _projectName,
+          muted: _values.projectId == null,
+          color: _values.projectId == null ? null : tint('project'),
+          dropdown: _parent == null,
+          onTap: _parent == null ? () => _showProjectMenu() : null,
+        ),
+        ...cards,
+      ]),
       if (nothingSet)
         Padding(
           padding: const EdgeInsets.only(top: 8),

@@ -220,9 +220,9 @@ Rules the cards follow:
   clock phrase) and `spanKinds` says which is which, so it becomes a **date card
   and a time card**, in the order the words were typed — `3pm tomorrow` puts the
   clock first. One card cannot be blue as a date and amber as a time.
-- **One row, always.** The project picker stays fixed on the left and the cards
-  scroll beside it, longest-first from the rail's start, so the composer's height
-  never depends on how much the line said. New cards are followed to the end only
+- **One row, always.** The project picker leads a single rail and the cards follow
+  it, so the composer's height never depends on how much the line said and the
+  project is always the first card to hand. New cards are followed to the end only
   while the rail has not been scrolled; once it has, the position belongs to the
   person, and removing a card never moves it.
 - **`#project` is the picker.** A project parsed from the line selects the picker

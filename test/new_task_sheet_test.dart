@@ -185,6 +185,31 @@ void main() {
     expect(sideways, isNotEmpty, reason: 'the cards are not in a rail');
   });
 
+  testWidgets('the project picker leads the rail and is always there', (
+    tester,
+  ) async {
+    final repo = await buildRepo(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: NewTaskSheet(repo: repo, projects: const []),
+        ),
+      ),
+    );
+
+    final railFinder = find.byWidgetPredicate(
+      (widget) =>
+          widget is SingleChildScrollView &&
+          widget.scrollDirection == Axis.horizontal,
+    );
+
+    // No line yet: the picker is still the rail's first card.
+    expect(
+      find.descendant(of: railFinder, matching: find.text('Inbox')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('the rail follows new cards until it is touched', (tester) async {
     final repo = await buildRepo(tester);
     await tester.pumpWidget(
