@@ -68,7 +68,7 @@ and sign in later when you want to sync.
 - **Not yet** — comments, images inside notes, an in-app PDF viewer, note public
   pages, and the device relay.
 
-`com.dw.otda` · OpenTodo **v1.18.0** (`/api/v1`), compatible with **v1.5.0+** ·
+`com.dw.otda` · OpenTodo **v1.20.0** (`/api/v1`), compatible with **v1.5.0+** ·
 Android and iOS (widget, quick-add popup and exact alarms are Android only).
 See [the impact history](docs/IMPACT.md) for the server range.
 
@@ -207,7 +207,7 @@ works](docs/quick-add-parser.md).
   to [Obtainium](https://github.com/ImranR98/Obtainium) for direct APK updates.
 - **iOS:** build from source with Flutter; the widget, quick-add popup and
   exact-alarm reminders are Android only.
-- **Server (optional):** OpenTodo **v1.5.0 or later**; Odot targets **v1.18.0**.
+- **Server (optional):** OpenTodo **v1.5.0 or later**; Odot targets **v1.20.0**.
   Without a server, the local replica is the whole app.
 
 ## Privacy
