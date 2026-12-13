@@ -1,5 +1,46 @@
 # Work log
 
+## 2026-12-13 11:20 — v1.20 note fields: E2EE scope, anchor, and the shelf
+
+**Goal:** Close the three client gaps from the v1.20.0 impact pass before any of
+the new note features are relied on: note comments/attachments in the E2EE
+resolver, the missing `comment.anchor` content field, and shelved notes showing
+in the Notes list.
+
+**Decisions:**
+- **Fix the resolver, not the feature.** A note comment or note attachment now
+  follows its `note_id` to the note's project when `task_id` is empty, then
+  falls back to personal. `time_entry` keeps its task-only rule. This is the
+  correctness fix: without it, sealing could rewrite content that must stay
+  plaintext in a shared project.
+- **`anchor` is E2EE completeness only.** Odot has no comment UI and this does
+  not add one. The comment entity is already stored (the replica applies every
+  op) and `body` is already in the content map; adding `anchor` means enabling
+  encryption through Odot does not leave a note comment's quoted passage in
+  plaintext. Rejected removing `comment.body` as "comments are out of scope":
+  that would weaken encryption for data the server already holds.
+- **Hide shelved notes only in the list.** `Repo.notes()` skips a non-null
+  `shelved_at`; `note(id)` still opens one, matching upstream search. Rejected
+  filtering in every caller: the list is the one place that means "the page".
+- **Tests at the resolver and model boundary, not a new widget test.** The bugs
+  were in pure scope/field logic and a repository predicate, so the tests need
+  no device and run in the normal suite.
+
+**Trajectory:**
+- [x] Resolve `note_id` for comments and attachments in `E2eeScope.personal`.
+- [x] Add `comment.anchor` to the E2EE content map with a comment explaining it
+  is not a comment feature.
+- [x] Filter `shelved_at` in `Repo.notes()` while keeping `note(id)` open.
+- [x] Add `e2ee_scope_test.dart` and `notes_shelf_test.dart`.
+- [ ] Run format, analyze and tests through a pull request.
+
+**Validation:** pending CI. Format check is clean.
+
+**Release:** not started — code fix only; version bump and release need a
+decision.
+
+---
+
 ## 2026-12-13 11:03 — OpenTodo 1.20.0 impact: compatible, three client gaps
 
 **Goal:** Check what the latest OpenTodo server releases (v1.19.0 and v1.20.0)

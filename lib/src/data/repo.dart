@@ -355,11 +355,10 @@ class Repo {
   Future<void> setNoteBody(Note note, String text) =>
       setNotes('note', note.id, text);
 
-  Future<List<Note>> notes() async =>
-      (await db.entities('note'))
-          .where((row) => row['deleted_at'] == null)
-          .map((row) => Note(row['id'] as String, row))
-          .toList();
+  Future<List<Note>> notes() async => (await db.entities('note'))
+      .where((row) => row['deleted_at'] == null && row['shelved_at'] == null)
+      .map((row) => Note(row['id'] as String, row))
+      .toList();
 
   Future<Note?> note(String id) async {
     final row = await db.entity('note', id);

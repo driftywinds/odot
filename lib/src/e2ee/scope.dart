@@ -6,10 +6,11 @@ import '../data/db.dart';
 /// ever encrypted.
 ///
 /// This mirrors the web client's resolver: a task follows its project, sections
-/// and fields follow their project, comments/attachments/time entries follow
-/// their task, and labels/views/preferences stay personal. A project is shared
-/// when the synced membership list has more than one member. Shared projects are
-/// never encrypted, even on an encrypted account.
+/// and fields follow their project, comments/attachments follow their task or
+/// their standalone note, time entries follow their task, and
+/// labels/views/preferences stay personal. A project is shared when the synced
+/// membership list has more than one member. Shared projects are never
+/// encrypted, even on an encrypted account.
 class E2eeScope {
   E2eeScope._(this._db, this._sharedProjects);
 
@@ -67,10 +68,18 @@ class E2eeScope {
         return !projectShared(await _ref(entity, id, 'project_id'));
       case 'comment':
       case 'attachment':
-      case 'time_entry':
         final taskId = await _ref(entity, id, 'task_id');
-        return taskId == null ||
-            !projectShared(await _ref('task', taskId, 'project_id'));
+        if (taskId != null && taskId.isNotEmpty) {
+          return !projectShared(await _ref('task', taskId, 'project_id'));
+        }
+        final noteId = await _ref(entity, id, 'note_id');
+        return noteId == null ||
+            noteId.isEmpty ||
+            !projectShared(await _ref('note', noteId, 'project_id'));
+      case 'time_entry':
+        final entryTaskId = await _ref(entity, id, 'task_id');
+        return entryTaskId == null ||
+            !projectShared(await _ref('task', entryTaskId, 'project_id'));
       default:
         return true;
     }
