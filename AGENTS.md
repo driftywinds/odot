@@ -52,7 +52,7 @@ flowchart LR
 | **Recon** | Read this file, `PRIVATE_AGENTS.md`, the newest `WORKLOG.md` entries and the relevant docs. Find the existing pattern before inventing one. List the files, APIs and tests you expect to touch. | Touchpoints and unknowns are listed; no edit has started. |
 | **Plan** | Choose the smallest reversible change. Name the test or read-back that will prove it. Decide what is out of scope. Start the work-log entry. | Plan and proof are written; rollback is obvious. |
 | **Build** | Branch or worktree. Implement, add or update tests, run the formatter. Keep unrelated cleanups out. | Diff is scoped and tests cover the change. |
-| **Prove** | Run the cheapest checks locally, then the real gate: CI through a PR, a live-server read-back for data, or both. Treat an unrun claim as a hypothesis. | Green checks, or an explicit, documented exception. |
+| **Prove** | Run the cheapest checks locally, then the real gate: the PR's `analyze-and-test` job, a live-server read-back for data, or both. Treat an unrun claim as a hypothesis. | Green checks, or an explicit, documented exception. |
 | **Review** | Compare the diff with the plan and this file. Check error paths, permissions, encryption, offline behaviour and docs. | Approved, or a concrete change list. |
 | **Land** | Squash-merge, delete the branch, sync `master`. The lead integrates the final diff. | `master` contains the change and the tree is clean. |
 | **Record** | Finish `WORKLOG.md`: goal, decisions with reasons, validation, release. Update `docs/IMPACT.md` and `README.md` when the server target or contract changed. | The entry explains what shipped and how it was proved. |
@@ -98,6 +98,10 @@ receives a self-contained task and returns the same contract.
   logs, release notes and screenshots.
 - Verification is CI, never a local Flutter build. Use a PR so `ci.yml` actually
   runs.
+- **A PR's gate is `analyze-and-test`.** Wait for that job only. The
+  `android-build` job runs on the same PR in parallel and is not waited on: a
+  failure surfaces in the PR on its own, and blocking every review on a
+  multi-minute APK build wastes the turn. Never merge past a *known* red build.
 - The work log is part of done, not cleanup.
 - Stop and ask for irreversible or product decisions: releases, supported-server
   range, data deletion, credentials, destructive git. Proceed with a documented
