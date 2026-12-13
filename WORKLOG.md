@@ -1,5 +1,54 @@
 # Work log
 
+## 2026-12-13 14:10 — Agent skills setup: issue tracker, triage labels, domain docs
+
+**Goal:** Give the engineering skills a per-repo configuration: where issues
+live, which label strings carry the five triage roles, and where the domain
+glossary and ADRs belong.
+
+**Decisions:**
+- **GitHub Issues, not local markdown.** The remote is `driftywinds/odot`, PRs
+  and releases already live there, and Issues is enabled. Local `.scratch/`
+  files were rejected as a second, invisible tracker. PRs-as-a-triage-surface
+  stays off, matching the template default.
+- **Default triage label vocabulary.** The five role names are used as the label
+  strings. The repo already had `wontfix`; `needs-triage`, `needs-info`,
+  `ready-for-agent` and `ready-for-human` were created.
+- **Single-context domain docs.** `lib/src/*` holds layers (api, data, e2ee,
+  ui), not bounded contexts, so the repo gets one root `GLOSSARY.md` and
+  `docs/adr/`, not a `GLOSSARY-MAP.md`.
+- **`AGENTS.md`, not `CLAUDE.md`.** Neither existed; the user chose the
+  tool-neutral name. The file now also carries the agent workflow (roles, loop,
+  stages, lanes, handoff contract, rules, definition of done).
+- **`gh` installed, not just documented.** The GitHub CLI was absent from this
+  machine, so the tracker could not be driven at all. Installed 2.106.0 via
+  scoop and authenticated from the existing Windows Credential Manager token.
+
+**Workflow:**
+- Explore the repo for existing tracker, glossary, ADR and agent-guide files.
+- Write `AGENTS.md` plus `docs/agents/{issue-tracker,triage-labels,domain}.md`.
+- Create the missing labels through `gh label create`.
+
+**Trajectory:**
+- [x] Explore remotes, docs, `.scratch/`, agent guides and installed skills.
+- [x] Confirm the tracker, label vocabulary and agent-guide file with the user.
+- [x] Install and authenticate `gh`; verify `gh repo view` from this directory.
+- [x] Write `AGENTS.md` and the three `docs/agents/*.md` files.
+- [x] Add the user's agent workflow section to `AGENTS.md`.
+- [x] Create the four missing triage labels.
+- [x] Commit directly to `master` — the user's explicit call, and the change is
+  documentation and configuration only, so no build can be affected.
+
+**Validation:** `gh repo view` prints `driftywinds/odot`; `gh label list` shows
+all five role labels plus the pre-existing `wontfix`; `AGENTS.md` and
+`docs/agents/*.md` were read back after writing. No code, test or build path
+changed, so no CI run applies.
+
+**Result:** Skills configuration is in place; the tracker is reachable.
+
+**Release:** none — configuration only, no user-visible behaviour changed. One
+commit on `master`; no version bump, no workflow dispatch.
+
 ## 2026-12-13 11:20 — v1.20 note fields: E2EE scope, anchor, and the shelf
 
 **Goal:** Close the three client gaps from the v1.20.0 impact pass before any of
