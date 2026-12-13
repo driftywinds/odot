@@ -214,12 +214,20 @@ and colour of that kind:
 | energy | `bolt` | `#84CC16` lime |
 | estimate / spent | `timelapse` | `#D4A017` gold |
 
-Three rules make the cards readable at a glance:
+Rules the cards follow:
 
 - **One card per attribute.** A `due` chip owns two spans (the day phrase and the
   clock phrase) and `spanKinds` says which is which, so it becomes a **date card
   and a time card**, in the order the words were typed — `3pm tomorrow` puts the
   clock first. One card cannot be blue as a date and amber as a time.
+- **One row, always.** The project picker stays fixed on the left and the cards
+  scroll beside it, longest-first from the rail's start, so the composer's height
+  never depends on how much the line said. New cards are followed to the end only
+  while the rail has not been scrolled; once it has, the position belongs to the
+  person, and removing a card never moves it.
+- **`#project` is the picker.** A project parsed from the line selects the picker
+  instead of adding a card — the picker already says where the task lands. A
+  `#name` that matches nothing keeps its muted "no match" card.
 - **The card wears the word's colour.** The typed phrase and its card are drawn
   with the same colour and the same 12 % wash, so the blue in the line and the
   blue card under it are the same blue — whether the value was typed or picked
