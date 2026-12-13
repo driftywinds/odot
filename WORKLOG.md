@@ -1,5 +1,91 @@
 # Work log
 
+## 2026-12-13 10:45 — README polish, demo data refresh, and a Tailor assessment
+
+**Goal:** Make the README follow the usual open-source shape (badges, features,
+install, privacy, licence), refresh the demo account's dates so future
+screenshots are not months stale, and decide whether Tailor is worth adopting
+here. Also keep machine and demo-account notes out of Git in a private, ignored
+file.
+
+**Decisions:**
+- **README — shorter and easier to scan.** Grouped the feature list under bold
+  lead-ins, folded the status bullets into one line, added a compact "Design"
+  section that names the patterns and links
+  [architecture](docs/architecture.md) and
+  [data model and sync](docs/data-model-and-sync.md) instead of explaining them,
+  and moved the notices into the licence section. Rejected adding a contents
+  list, a development section and long design prose: `docs/testing.md` and the
+  other guides already own that material, and the README is a front door, not a
+  manual.
+- **Stale version fixed.** The install section said the target was v1.16.0 while
+  the status line and `docs/IMPACT.md` say v1.18.0. Both now say v1.18.0.
+- **Origin Tech badge** added under the store badges, linking to the listing
+  (`https://origintech.live/products/odot`), as asked.
+- **Demo data — one global shift, not per-task edits.** The sample dataset was
+  authored around **2026-11-28** (the date in the current screenshots) and today
+  is **2026-12-13**, so every `due.date` moved **+15 days**. That preserves every
+  relative offset (overdue stays two days overdue, tomorrow stays tomorrow,
+  "Morning run" stays at 06:30) with one rule that is easy to re-run. Rejected
+  setting each task from "today": it would flatten the designed case mix that the
+  screenshots exist to show.
+- **Completion stamps refreshed too.** The three completed tasks had
+  `completed_at` on 2026-11-28, which would leave "Done today" empty. They were
+  re-stamped earlier today (UTC), preserving their order and staying in the past.
+  This is a demo account; the alternative — leaving the section empty — makes the
+  Today screenshot worse, and reopening/completing through the UI was not
+  possible here.
+- **Phone screenshots still untouched.** Retaking the four in-app screenshots
+  needs a running Flutter build and a device; this environment has neither (and
+  no ADB by instruction). The data is now correct for the next capture.
+- **Widget screenshot replaced.** The old `assets/readme/widget.webp` still said
+  "OTDA" and carried November dates. The new capture is cropped to the card and
+  masked to its rounded corners with transparency, so no wallpaper or box edge
+  shows; the caption and alt text now name the sections it actually renders
+  (Today, Overdue, Tomorrow, This week).
+- **Hero image replaced.** The new `assets/readme/hero.png` (2560×1280) carries
+  the Odot wordmark, the in-app screens and the widget, and its alt text now
+  describes that. The phone captures inside it are still the November set; only
+  the widget pane shows the refreshed dates, so a later re-composite is the
+  clean follow-up.
+- **Tailor — not adopted.** It is a Go CLI for Go/Rust/Python/Shell/JS project
+  scaffolding, with no Dart or Flutter support. Its value is generic community
+  files plus repository settings; this repo already has bespoke CI, release
+  workflow and docs. Default `alter` would add generic CONTRIBUTING, SECURITY,
+  SUPPORT and CODE_OF_CONDUCT files (all four with `alteration: always`, so
+  local edits are overwritten on every run), add Nix/just dev files, and create
+  an active `Tailor` ruleset requiring a review plus CodeQL setup. The app
+  itself is unaffected either way. Verdict and narrower alternatives are in the
+  task report.
+- **Private operating notes.** `PRIVATE_AGENTS.md` (gitignored) records the demo
+  account, server version, the exact date-refresh rule, the no-local-build rules,
+  token retrieval, the `ci.yml` trigger trap and the Tailor findings. It is
+  deliberately untracked; the public repo only gets this work log.
+
+**Trajectory:**
+- [x] Inspect README, IMPACT, architecture, CI and demo data.
+- [x] Write and ignore `PRIVATE_AGENTS.md`.
+- [x] Shift demo due dates and completion stamps; verify by read-back.
+- [x] Rewrite README shorter: grouped features, compact design note with links,
+      docs table and the badge.
+- [x] Check local links.
+- [x] Replace the widget capture with a rounded, transparent crop and update its
+      caption and alt text.
+- [x] Take the new hero image and update its alt text.
+- [x] Research Tailor against this repo.
+- [ ] Run the format check and CI through a pull request.
+
+**Validation:** Demo read-back: 21 due dates moved, 3 completion stamps moved;
+2 overdue, 5 open due today (plus the completed dentist task), 3 done today; the
+daily "Morning run" series reports a current occurrence on 2026-12-13 and
+projected ones afterwards. `widget.webp` is a 1247×2092 crop of the card with an
+alpha mask on the rounded corners, and `hero.png` is 2560×1280; README local
+links resolve; the format check is clean. CI is pending on the final head.
+
+**Release:** none — documentation and demo data only.
+
+---
+
 ## 2026-12-12 08:52 — v1.9.8: dependabot, and a gap in my own checks
 
 **Goal:** Clear the open dependabot pull requests and cut a release with the
