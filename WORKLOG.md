@@ -1,5 +1,42 @@
 # Work log
 
+## 2026-12-13 20:40 — v1.9.10 tagged and released
+
+**Goal:** Ship the composer work (cards, rail, cross, ISO dates) and the
+duplicate-project fix as a normal release, with the refreshed README recording.
+
+**Decisions:**
+- **One release commit plus a tag.** `21ca5cc` refreshes `assets/parser.gif` and
+  bumps `pubspec.yaml` to `1.9.10+10`; the tag `v1.9.10` supplies the version the
+  workflow builds with, so nothing else needs touching.
+- **Do not clear the prerelease flag.** `docs/releasing.md` makes promotion a
+  separate, explicit decision; the user tagged the version but did not ask for it
+  to go latest.
+- **No dev build for this one**: the tag has no `-dev`, so the workflow took the
+  full path, which also exercises the non-dev branch of the artifact change.
+
+**Workflow:** commit → tag → push `master` then the tag → workflow on the tag →
+rewrite notes → record here.
+
+**Trajectory:**
+- [x] Verify the new GIF: 720x400, 275 frames, first and last frames decode, and
+  GitHub serves it as `image/gif` at the expected 3,859,365 bytes.
+- [x] Bump the package version to `1.9.10+10`.
+- [x] Commit, tag `v1.9.10`, push.
+- [x] Watch run `49124620621`: full build, six assets.
+- [x] Rewrite the notes from the commit list to the user-facing form.
+
+**Validation:** release assets: universal, armeabi-v7a, arm64-v8a, x86_64 APKs,
+the Play bundle and `SHA256SUMS`; body read back after the edit; `isPrerelease`
+left true. README image checked at the raw URL, so the embed resolves.
+
+**Result:** `v1.9.10` carries the composer rail, the card vocabulary, the cross,
+ISO dates and the entity-cache fix.
+
+**Release:** https://github.com/driftywinds/odot/releases/tag/v1.9.10 — prerelease
+flag still on, promotion left to the maintainer. The arm64-only dev path is not
+yet exercised; the next `-dev` tag will prove it.
+
 ## 2026-12-13 20:15 — Dev releases build one APK
 
 **Goal:** A `-dev` tag is a build for the maintainer's own phone. Stop paying for
