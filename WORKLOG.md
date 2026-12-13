@@ -32,12 +32,15 @@ in the Notes list.
   is not a comment feature.
 - [x] Filter `shelved_at` in `Repo.notes()` while keeping `note(id)` open.
 - [x] Add `e2ee_scope_test.dart` and `notes_shelf_test.dart`.
-- [ ] Run format, analyze and tests through a pull request.
+- [x] Run format, analyze and tests through a pull request.
+- [x] Squash-merge to `master`.
 
-**Validation:** pending CI. Format check is clean.
+**Validation:** CI run `49073457574` passed format, analyze, the full test suite
+and the Android build. The new tests cover the shared/personal note resolver,
+the content map and the shelved-note list predicate.
 
-**Release:** not started — code fix only; version bump and release need a
-decision.
+**Release:** not started — code fix on `master` as `914d4c2`; version bump and
+release need a decision.
 
 ---
 
