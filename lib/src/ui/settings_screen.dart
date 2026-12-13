@@ -1347,7 +1347,12 @@ class _NotificationsCardState extends State<_NotificationsCard>
             'Copy debug log',
             'Permissions, what is armed, and recent events. Paste it to share',
             () async {
-              final report = await service.debugReport();
+              var report = await service.debugReport();
+              // The project rows are the evidence for "the same project twice":
+              // one row rendered twice looks different from two ids.
+              if (repo != null) {
+                report = '$report\n${await repo.debugProjectRows()}';
+              }
               await Clipboard.setData(ClipboardData(text: report));
               _say(
                 'Copied ${report.split('\n').length} lines to the clipboard.',

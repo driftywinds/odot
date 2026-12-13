@@ -74,6 +74,7 @@ class Project {
   bool get isArchived => raw['archived'] == true;
   bool get isDeleted => raw['deleted_at'] != null;
   double get position => (raw['position'] as num?)?.toDouble() ?? 0;
+  int get createdAt => (raw['created_at'] as num?)?.toInt() ?? 0;
 
   /// The workspace the project lives in; null means the account's default one.
   String? get workspaceId => raw['workspace_id']?.toString();
