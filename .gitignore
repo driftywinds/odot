@@ -48,6 +48,8 @@ app.*.map.json
 .widget_preview/
 
 # ---- OTDA ----
+# private agent notes (demo account, machine setup) — never commit
+PRIVATE_AGENTS.md
 # local toolchain, pub cache, gradle caches and the local test server
 .tmp/
 # the reference checkout of OpenTodo (v1.5.0 / main), not part of this app

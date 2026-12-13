@@ -4,12 +4,11 @@
 
 # Odot
 
-**Odot** — a Flutter client for
-[OpenTodo](https://github.com/OpenTodoApp/OpenTodo) servers.
+**A local-first task manager for [OpenTodo](https://github.com/OpenTodoApp/OpenTodo), with your data on your own server — or on no server at all.**
 
-Offline-first, with the same data model as the server so every device converges.
-It can also run with **no server at all**: choose *Use the app offline* on the
-welcome screen and sign in later when you want to sync.
+Odot keeps the server's data model on the device, so every screen works offline
+and every device converges. Choose *Use the app offline* on the welcome screen
+and sign in later when you want to sync.
 
 <p align="center">
   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/driftywinds/odot">
@@ -23,6 +22,12 @@ welcome screen and sign in later when you want to sync.
 </p>
 
 <p align="center">
+  <a href="https://origintech.live/products/odot" target="_blank">
+    <img src="https://origintech.live/badge.svg" alt="Odot — featured on Origin Tech" width="200" height="44">
+  </a>
+</p>
+
+<p align="center">
   <a href="https://github.com/driftywinds/odot/releases">
     <img src="https://img.shields.io/github/downloads/driftywinds/odot/total?style=for-the-badge&cacheSeconds=3600"
       alt="Total downloads">
@@ -31,11 +36,15 @@ welcome screen and sign in later when you want to sync.
     <img src="https://img.shields.io/github/downloads/driftywinds/odot/latest/total?style=for-the-badge&cacheSeconds=3600"
       alt="Latest release downloads">
   </a>
+  <a href="https://github.com/driftywinds/odot/releases">
+    <img src="https://img.shields.io/github/v/release/driftywinds/odot?include_prereleases&style=for-the-badge&label=release"
+      alt="Latest release">
+  </a>
 </p>
 
 <p align="center">
   <img src="assets/readme/hero.png"
-    alt="Odot on two Android phones: Inbox with pinned tasks and a Today list, beside the task drawer"
+    alt="Odot wordmark beside Inbox, Today and Upcoming on Android phones, with the home-screen widget"
     width="100%">
 </p>
 
@@ -43,26 +52,35 @@ welcome screen and sign in later when you want to sync.
   <sub><i>Your tasks, on your server — pinned work, a daily plan and a widget that stays in step.</i></sub>
 </p>
 
-- Tasks: projects, sections, labels, priorities, deadlines, start/Someday,
-  estimates, energy, subtasks, repeating occurrences and a Trash with restore.
-- Views: Inbox, Today, Upcoming, Anytime, Someday, History, Search, a month
-  calendar and project lists.
-- Workspaces and sharing: switch or create workspaces, share projects with roles
-  and invitations, and publish read-only or tickable public links.
-- Capture: quick-add from one line, reminders, the Android home-screen widget and
-  a quick-add popup.
-- Security: optional end-to-end encryption with a recovery key, app lock, TOTP
-  two-factor, per-task history and JSON/ZIP export.
-- Notes: Markdown with headings, lists, quotes, code, tables, links and tappable
-  checklists.
-- Not yet: comments, images inside notes, an in-app PDF viewer, note public pages,
-  and the device relay.
+## Features
 
-- Package / bundle id: `com.dw.otda`
-- Target server: OpenTodo **v1.18.0** (`/api/v1`), backward-compatible with
-  **v1.5.0 and later**; see [the impact history](docs/IMPACT.md)
-- Platforms: Android, iOS (the home-screen widget, the quick-add popup and the
-  exact-alarm reminders are Android only)
+- **Tasks** — projects, sections, labels, priorities, deadlines, start/Someday,
+  estimates, energy, subtasks, repeating occurrences and a Trash with restore.
+- **Views** — Inbox, Today, Upcoming, Anytime, Someday, History, Search, a month
+  calendar and project lists.
+- **Sharing** — workspaces, project roles, invitations and public links.
+- **Capture** — quick add, reminders, the Android home-screen widget and a
+  quick-add popup.
+- **Security** — end-to-end encryption, app lock, TOTP two-factor, per-task
+  history and JSON/ZIP export.
+- **Notes** — Markdown with headings, lists, quotes, code, tables, links and
+  tappable checklists.
+- **Not yet** — comments, images inside notes, an in-app PDF viewer, note public
+  pages, and the device relay.
+
+`com.dw.otda` · OpenTodo **v1.18.0** (`/api/v1`), compatible with **v1.5.0+** ·
+Android and iOS (widget, quick-add popup and exact alarms are Android only).
+See [the impact history](docs/IMPACT.md) for the server range.
+
+## Design
+
+Three layers around one local SQLite replica: a repository as the only write
+path, field-level last-writer-wins sync, pure logic for the parser, views,
+recurrence, reminders and widget snapshot, and thin platform edges.
+
+Read [architecture](docs/architecture.md) for the layers and the Android process
+model, and [data model and sync](docs/data-model-and-sync.md) for the conflict
+rule.
 
 ## Quick add
 
@@ -77,8 +95,8 @@ welcome screen and sign in later when you want to sync.
 </p>
 
 Type `call Sam tomorrow 3pm p1 #work 30m` and the composer highlights every
-piece it understands before anything is saved. The parser runs on the device, so
-the preview and highlighting work offline. [How the parser works](docs/quick-add-parser.md).
+piece before anything is saved. The parser runs on the device. [How the parser
+works](docs/quick-add-parser.md).
 
 ## Screens
 
@@ -148,65 +166,67 @@ the preview and highlighting work offline. [How the parser works](docs/quick-add
 <p align="center">
   <a href="assets/readme/widget.webp">
     <img src="assets/readme/widget.webp"
-      alt="Odot home-screen widget with Pinned, Today, Overdue, Tomorrow and Done today sections"
+      alt="Odot home-screen widget with Today, Overdue, Tomorrow and This week sections"
       width="300">
   </a>
 </p>
 
 <p align="center">
-  <sub>The same pinned tasks and Done today, above the rest of the day — without opening the app.</sub>
+  <sub>Today, overdue and the days ahead — without opening the app.</sub>
 </p>
 
 ## Documentation
 
-The product overview stays here. The engineering notes live in the docs:
-
 | Guide | What it covers |
 | --- | --- |
-| [Architecture and repository map](docs/architecture.md) | The three layers, the Android process model, and where each part of the repo lives. |
-| [The quick-add parser](docs/quick-add-parser.md) | The grammar, examples, live highlighting, and how to add a phrase or language. |
-| [Data model and sync](docs/data-model-and-sync.md) | The local replica, op log, hybrid clock, conflict rule and repeating-task records. |
-| [E2EE v2 envelope](docs/e2ee-v2.md) | Timestamp-bound ciphertexts, the read path and the switch-over checklist. |
+| [Architecture](docs/architecture.md) | The three layers, the Android process model, and the repository map. |
+| [Data model and sync](docs/data-model-and-sync.md) | The local replica, op log, hybrid clock and conflict rule. |
+| [Quick-add parser](docs/quick-add-parser.md) | The grammar, examples and how to add a phrase or language. |
+| [E2EE v2 envelope](docs/e2ee-v2.md) | Timestamp-bound ciphertexts and the read path. |
 | [Reminders](docs/reminders.md) | The pure planner, Android alarms and snooze handling. |
-| [The home-screen widget](docs/home-screen-widget.md) | Snapshot building, native rendering, tap actions and widget look settings. |
-| [Settings](docs/settings.md) | Account preferences versus device-only settings, and the server tab. |
-| [Localization](docs/localization.md) | Where translation stands, the routes considered and the plan for interface languages. |
-| [Play Store testing](docs/play-listing.md#closed-testing-access) | Joining the open tester group and installing the Play build. |
+| [Home-screen widget](docs/home-screen-widget.md) | Snapshots, native rendering and tap actions. |
+| [Settings](docs/settings.md) | Account preferences versus device-only settings. |
+| [Localization](docs/localization.md) | Translation status, routes considered and the plan. |
+| [Play Store testing](docs/play-listing.md#closed-testing-access) | Joining the tester group and installing the Play build. |
 | [Sign-in](docs/sign-in.md) | Sessions, API tokens and the platform keystore. |
 | [Testing](docs/testing.md) | Local commands, test groups and the integration server. |
-| [Diagnostics](docs/diagnostics.md) | Welcome-screen logs, the `ODOT_DIAGNOSTICS` flag and dev-tag reports. |
-| [Releasing](docs/releasing.md) | CI, the release workflow and the signing secrets. |
-| [API spec](docs/api-spec.md) | Regenerating the API notes; the generated `spec/` materials live on the `docs` branch. |
-| [OpenTodo impact history](docs/IMPACT.md) | Every upstream release, compatibility status and remaining gaps. |
+| [Diagnostics](docs/diagnostics.md) | Welcome-screen logs and the `ODOT_DIAGNOSTICS` flag. |
+| [Releasing](docs/releasing.md) | CI, the release workflow and signing secrets. |
+| [API spec](docs/api-spec.md) | Regenerating the API notes. |
+| [OpenTodo impact](docs/IMPACT.md) | Every upstream release and remaining gaps. |
+| [Work log](WORKLOG.md) · [Roadmap](ROADMAP.md) | Decisions, validation and what comes next. |
 
 ## Install
 
-- **Android — Google Play closed test:**
-  1. Join the open tester group: [otda-testers@googlegroups.com](https://groups.google.com/g/otda-testers).
-  2. Open [play.google.com/apps/testing/com.dw.otda](https://play.google.com/apps/testing/com.dw.otda),
-     tap **Become a tester**, and download Odot from the link shown after signing up.
-     Use the same Google account for the group and Play.
-- **Android — Obtainium:** add the [GitHub repo](https://github.com/driftywinds/odot) to
-  [Obtainium](https://github.com/ImranR98/Obtainium) for direct APK updates.
-- **iOS:** build from source with Flutter; the Android-only pieces are the widget,
-  quick-add popup and exact-alarm reminders.
-- **Server (optional):** OpenTodo **v1.5.0 or later** for sync; Odot currently
-  targets **v1.16.0**. Without a server, the local replica is the whole app.
+- **Android — Google Play closed test:** join
+  [otda-testers@googlegroups.com](https://groups.google.com/g/otda-testers), then
+  open [play.google.com/apps/testing/com.dw.otda](https://play.google.com/apps/testing/com.dw.otda),
+  tap **Become a tester**, and install from the link shown. Use the same Google
+  account for the group and Play.
+- **Android — Obtainium:** add the [GitHub repo](https://github.com/driftywinds/odot)
+  to [Obtainium](https://github.com/ImranR98/Obtainium) for direct APK updates.
+- **iOS:** build from source with Flutter; the widget, quick-add popup and
+  exact-alarm reminders are Android only.
+- **Server (optional):** OpenTodo **v1.5.0 or later**; Odot targets **v1.18.0**.
+  Without a server, the local replica is the whole app.
 
 ## Privacy
 
 Odot collects nothing: no analytics, no ads, no crash reporting, and no server of
-ours. Your tasks stay on your device and go only to the OpenTodo server you sign
-in to. The full policy is [PRIVACY.md](PRIVACY.md).
+ours. Your tasks go only to the OpenTodo server you sign in to. The full policy
+is [PRIVACY.md](PRIVACY.md).
 
 ## License
 
 Odot is free software under the **GNU Affero General Public License, version 3 or
 later** (`AGPL-3.0-or-later`). See [LICENSE](LICENSE) for the full text.
 
-Odot bundles **Yjs** and **lib0** (MIT) for rich-note document compatibility; see
-[assets/yjs/NOTICE.md](assets/yjs/NOTICE.md).
-
 Because Odot is AGPL-licensed, if you modify it and let other people use that
 modified version over a network, you must offer them the corresponding source
 under the same license.
+
+Odot builds on [OpenTodo](https://github.com/OpenTodoApp/OpenTodo)'s data model
+and API. It bundles [Yjs](https://github.com/yjs/yjs) and
+[lib0](https://github.com/dmonad/lib0) (MIT, see
+[NOTICE](assets/yjs/NOTICE.md)) and the [Allo](https://github.com/joshpuckett/allo)
+variable font (SIL OFL 1.1, see [OFL](assets/fonts/OFL.txt)).
