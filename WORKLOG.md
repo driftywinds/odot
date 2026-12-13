@@ -1,5 +1,64 @@
 # Work log
 
+## 2026-12-13 16:20 — Composer cards say what each phrase was understood as
+
+**Goal:** In the quick-add composer — the in-app sheet and the home-screen
+widget popup, which run the same `NewTaskSheet` — make every parsed phrase card
+show its attribute: the icon of the matching composer control, and the colour the
+phrase already has in the typed line.
+
+**Decisions:**
+- **One card per attribute.** The `due` chip owns a date span and a time span, so
+  `parseLine` now emits a date card and a time card, in the order the words were
+  typed. Rejected a single card coloured by the date: it cannot be blue as a date
+  and amber as a time, and the date would lose the time's amber.
+- **One vocabulary for icons and colours** (`ui/parse_style.dart`): the six icons
+  the bar already uses (event, schedule, timelapse, repeat, flag, account_tree)
+  and a familiar app mark for the kinds with no button. Rejected keeping the
+  sparkle as a fallback: the sparkle is the ambiguity being removed.
+- **Cards are `ValueChip`s**, not Material `Chip`s: 40 px, radius 12, 17 px icon,
+  12 % wash — one geometry with the Inbox and the manual chips beside them.
+  Read-only, no cross: the parser's `dismissChip` bookkeeping stays unwired.
+- **The colour adapts, the hue does not.** Each base hue keeps its channel ratio
+  and moves only its value, in 2 % steps, until the label clears WCAG AA (4.5:1)
+  against its own wash on the sheet surface. Rejected the fixed hexes: amber, lime
+  and cyan measured ~2–3:1 on the light sheet. Rejected a second per-theme palette:
+  two tables drift.
+- **Manual picks share the pair.** A date chosen from the calendar button now
+  looks exactly like a typed `tomorrow`, which is the uniformity the change is for.
+- **Priority cards use the kind's orange, not `priorityColor`.** The card has to
+  match the orange `p1` in the line; the icon bar keeps its red/amber/blue levels,
+  where the colour encodes the level rather than the kind.
+
+**Workflow:** parser → bridge → sheet, then widget and unit tests, then CI through
+a pull request before merging.
+
+**Trajectory:**
+- [x] Carry the chip kind to the composer (`ParsedLine.chips` → `List<ParsedChip>`).
+- [x] Split the `due` chip into date and time cards in typed order.
+- [x] Add `parseKindIcon` and the contrast-adapting `parseKindColor`.
+- [x] Draw parsed, unmatched and manual chips as `ValueChip`s with their own pair.
+- [x] Add `parse_style_test.dart` and `quickadd_bridge_test.dart`; extend the
+  composer widget test.
+- [x] Update the chips and highlighting sections of `docs/quick-add-parser.md`.
+- [x] PR #17, CI green, squash-merged.
+
+**Validation:** Flutter 3.50.3 locally: `dart format --output=none
+--set-exit-if-changed lib test tool` clean, `flutter analyze` no issues,
+`flutter test --exclude-tags integration` 817 passed / 1 skipped. CI run
+`49098538335` then passed `analyze-and-test` (1m55s) and `android-build` (5m42s).
+Both themes were rendered to PNGs from a throwaway widget test and inspected
+before the PR; that harness was deleted.
+
+**Result:** Shipped in `8834ead` (PR #17). Every composer card now carries its
+attribute's icon and the line's colour, in both the app and the widget popup.
+
+**Follow-up:** a ✕ on a parsed card that calls `dismissChip` — text stays,
+interpretation drops. Not started; the user asked to be reminded.
+
+**Release:** not started — a user-visible UI change, so a version bump is the
+user's call rather than an automatic one.
+
 ## 2026-12-13 14:10 — Agent skills setup: issue tracker, triage labels, domain docs
 
 **Goal:** Give the engineering skills a per-repo configuration: where issues
