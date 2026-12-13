@@ -6,10 +6,12 @@ import 'package:material_ui/material_ui.dart';
 import '../data/models.dart';
 import '../data/recurrence.dart';
 import '../data/repo.dart';
+import '../quickadd/parse.dart' show rebaseDismissed;
+import '../quickadd/quickadd.dart' show dismissSpans;
+import '../quickadd/tokenize.dart' show Span;
 import '../quickadd_bridge.dart';
 import 'composer_state.dart';
 import 'font_variations.dart';
-import 'format.dart';
 import 'highlight_controller.dart';
 import 'parse_style.dart';
 import 'repeat_sheet.dart';
@@ -55,6 +57,10 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
   ParsedLine _parsed = const ParsedLine(title: '');
   bool _saving = false;
   String? _lastParsedText;
+
+  /// Spans a person switched off from their card's cross: the words stay, the
+  /// interpretation does not.
+  List<Span> _dismissed = const [];
 
   /// The repeat sheet's per-task reminder choice, written once the task exists.
   int? _reminderMinutes;
@@ -143,22 +149,49 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
     // only a change of the text itself needs a new parse.
     if (_input.text == _lastParsedText) return;
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 180), () {
-      final line = _input.text;
-      _lastParsedText = line;
-      final parsed = parseLine(
-        line,
-        today: todayString(),
-        now: nowString(),
-        projects: widget.projects,
-      );
-      if (!mounted) return;
-      setState(() {
-        _parsed = parsed;
-        _input.highlights = parsed.highlights;
-        _values.applyParsed(parsed);
-      });
+    _debounce = Timer(const Duration(milliseconds: 180), () => _parse());
+  }
+
+  /// Parses the line as it stands. [from] is the text the previous parse saw, so a
+  /// dismissal is re-anchored to its words before the parse reads them.
+  void _parse({String? from}) {
+    final line = _input.text;
+    _dismissed = rebaseDismissed(
+      from ?? _lastParsedText ?? line,
+      line,
+      _dismissed,
+    );
+    _lastParsedText = line;
+    final parsed = parseLine(
+      line,
+      today: todayString(),
+      now: nowString(),
+      projects: widget.projects,
+      dismissed: _dismissed,
+    );
+    if (!mounted) return;
+    setState(() {
+      _parsed = parsed;
+      _input.highlights = parsed.highlights;
+      _values.applyParsed(parsed);
     });
+  }
+
+  /// Switches one card's interpretation off without touching the words: the phrase
+  /// turns plain in the line and falls back into the title, and typing it again
+  /// reads it again. The spans are re-anchored first, so a card tapped while the
+  /// parse is still catching up dismisses the characters it was drawn from.
+  void _dismissCard(ParsedChip chip) {
+    final line = _input.text;
+    final previous = _lastParsedText ?? line;
+    final spans = rebaseDismissed(previous, line, chip.spans);
+    if (spans.isEmpty) return;
+    _debounce?.cancel();
+    _dismissed = dismissSpans(
+      rebaseDismissed(previous, line, _dismissed),
+      spans,
+    );
+    _parse(from: line);
   }
 
   void _clearDue() => setState(() {
@@ -324,6 +357,7 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
           icon: parseKindIcon(chip.kind),
           label: chip.label,
           color: tint(chip.kind),
+          onClear: () => _dismissCard(chip),
         ),
       // A `#name` that matched no project stays in the title; say so rather than
       // ignoring it silently.
@@ -335,12 +369,11 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
         ),
     ];
 
-    final today = todayString();
     final chosen = <Widget>[
       if (_values.dueDate != null)
         ValueChip(
           icon: Icons.event_rounded,
-          label: friendlyDate(_values.dueDate!, today),
+          label: _values.dueDate!,
           color: tint('date'),
           onTap: _pickDate,
           onClear: _clearDue,

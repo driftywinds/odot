@@ -101,6 +101,70 @@ void main() {
     expect({date.color, time.color, priority.color}, hasLength(3));
   });
 
+  testWidgets('the cross un-reads a card but keeps the words', (tester) async {
+    final repo = await buildRepo(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: NewTaskSheet(repo: repo, projects: const []),
+        ),
+      ),
+    );
+
+    const line = 'call Sam tomorrow 3pm p1';
+    await type(tester, line);
+    expect(find.byType(ValueChip), findsNWidgets(4));
+
+    final dateCard = tester
+        .widgetList<ValueChip>(find.byType(ValueChip))
+        .firstWhere((card) => card.icon == Icons.event_rounded);
+    await tester.tap(
+      find.descendant(
+        of: find.byWidget(dateCard),
+        matching: find.byIcon(Icons.close_rounded),
+      ),
+    );
+    await tester.pump();
+
+    // The date card is gone, the words are untouched, and the other cards stay.
+    expect(find.byType(ValueChip), findsNWidgets(3));
+    expect(
+      find.descendant(
+        of: find.byType(ValueChip),
+        matching: find.byIcon(Icons.event_rounded),
+      ),
+      findsNothing,
+    );
+    expect(find.byIcon(Icons.schedule_rounded), findsWidgets);
+    expect(
+      tester.widget<TextField>(find.byType(TextField).first).controller!.text,
+      line,
+    );
+  });
+
+  testWidgets('a picked date reads the same ISO date as a typed one', (
+    tester,
+  ) async {
+    final repo = await buildRepo(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: NewTaskSheet(repo: repo, projects: const []),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Date'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    final card = tester
+        .widgetList<ValueChip>(find.byType(ValueChip))
+        .firstWhere((card) => card.icon == Icons.event_rounded);
+    expect(card.label, matches(RegExp(r'^\d{4}-\d{2}-\d{2}$')));
+  });
+
   testWidgets('a line with nothing recognisable says so', (tester) async {
     final repo = await buildRepo(tester);
     await tester.pumpWidget(

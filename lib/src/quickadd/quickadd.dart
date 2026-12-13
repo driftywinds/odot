@@ -198,10 +198,10 @@ int chipAtCaret(List<Chip> chips, String value, int? selStart, int? selEnd) {
   return lastEnd == end ? last : -1;
 }
 
-/// Add a chip's spans to the dismissed list (deduplicated).
-List<Span> dismissChip(List<Span> dismissed, Chip chip) {
+/// Add [spans] to the dismissed list (deduplicated).
+List<Span> dismissSpans(List<Span> dismissed, Iterable<Span> spans) {
   final out = [...dismissed];
-  for (final s in chip.spans) {
+  for (final s in spans) {
     if (!out.any(
       (d) => d.start == s.start && d.end == s.end && d.text == s.text,
     ))
@@ -209,6 +209,10 @@ List<Span> dismissChip(List<Span> dismissed, Chip chip) {
   }
   return out;
 }
+
+/// Add a chip's spans to the dismissed list (deduplicated).
+List<Span> dismissChip(List<Span> dismissed, Chip chip) =>
+    dismissSpans(dismissed, chip.spans);
 
 /// The words a chip reads in the preview. Mirrors `chipText` in
 /// web/src/app/ParseChips.tsx, without its translations and long date words: the

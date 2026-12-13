@@ -1,13 +1,14 @@
 // What the composer's preview cards are made of: one card per attribute, and the
 // due chip split into the date card and the time card it really is.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:odot/src/quickadd/tokenize.dart';
 import 'package:odot/src/quickadd_bridge.dart';
 
 void main() {
   // A fixed today and now, so the resolved values are the ones the parser's own
   // examples use.
-  ParsedLine line(String text) =>
-      parseLine(text, today: '2026-12-13', now: '10:00');
+  ParsedLine line(String text, {List<Span> dismissed = const []}) =>
+      parseLine(text, today: '2026-12-13', now: '10:00', dismissed: dismissed);
 
   test('a due chip becomes a date card and a time card', () {
     expect(line('call Sam tomorrow 3pm').chips, const [
@@ -42,5 +43,14 @@ void main() {
     final parsed = line('write report #nosuch');
     expect(parsed.chips, isEmpty);
     expect(parsed.unmatched, ['#nosuch']);
+  });
+
+  test('a dismissed span drops its card but keeps the words', () {
+    final parsed = line(
+      'call Sam tomorrow 3pm',
+      dismissed: const [Span(9, 17, 'tomorrow')],
+    );
+    expect(parsed.chips, const [ParsedChip('time', '15:00')]);
+    expect(parsed.title, 'call Sam tomorrow');
   });
 }
