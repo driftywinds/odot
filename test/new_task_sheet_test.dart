@@ -142,6 +142,114 @@ void main() {
     );
   });
 
+  testWidgets('a parsed project sets the picker instead of a card', (
+    tester,
+  ) async {
+    final repo = await buildRepo(tester);
+    await tester.runAsync(() => repo.createProject('Work'));
+    final projects = await tester.runAsync(repo.projects);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: NewTaskSheet(repo: repo, projects: projects ?? const []),
+        ),
+      ),
+    );
+
+    await type(tester, 'call Sam tomorrow #work');
+
+    // The picker says Work; there is no second card saying the same thing.
+    expect(find.text('#Work'), findsNothing);
+    expect(find.text('Work'), findsOneWidget);
+    // The picker and the date card.
+    expect(find.byType(ValueChip), findsNWidgets(2));
+  });
+
+  testWidgets('cards scroll sideways instead of growing the sheet', (
+    tester,
+  ) async {
+    final repo = await buildRepo(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: NewTaskSheet(repo: repo, projects: const []),
+        ),
+      ),
+    );
+
+    await type(tester, 'call Sam tomorrow 3pm p1 @call +45m');
+
+    final sideways = tester
+        .widgetList<SingleChildScrollView>(find.byType(SingleChildScrollView))
+        .where((view) => view.scrollDirection == Axis.horizontal);
+    expect(sideways, isNotEmpty, reason: 'the cards are not in a rail');
+  });
+
+  testWidgets('the rail follows new cards until it is touched', (tester) async {
+    final repo = await buildRepo(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: NewTaskSheet(repo: repo, projects: const []),
+        ),
+      ),
+    );
+
+    await type(tester, 'call Sam tomorrow 3pm p1 @call +45m every week');
+    await tester.pumpAndSettle();
+
+    final rail = tester
+        .widgetList<SingleChildScrollView>(find.byType(SingleChildScrollView))
+        .firstWhere((view) => view.scrollDirection == Axis.horizontal);
+    final position = rail.controller!.position;
+    expect(
+      position.maxScrollExtent,
+      greaterThan(0),
+      reason: 'nothing overflowed',
+    );
+    expect(
+      position.pixels,
+      greaterThan(0),
+      reason: 'the newest card is hidden',
+    );
+  });
+
+  testWidgets('a scroll the person made is never overridden', (tester) async {
+    final repo = await buildRepo(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: NewTaskSheet(repo: repo, projects: const []),
+        ),
+      ),
+    );
+
+    final railFinder = find.byWidgetPredicate(
+      (widget) =>
+          widget is SingleChildScrollView &&
+          widget.scrollDirection == Axis.horizontal,
+    );
+    await type(tester, 'call Sam tomorrow 3pm p1 @call +45m');
+    await tester.pumpAndSettle();
+
+    // Scroll back towards the first card: from here the rail is the person's.
+    await tester.drag(railFinder, const Offset(160, 0));
+    await tester.pumpAndSettle();
+    final position = tester
+        .widget<SingleChildScrollView>(railFinder)
+        .controller!
+        .position;
+    final leftAt = position.pixels;
+
+    await type(
+      tester,
+      'call Sam tomorrow 3pm p1 @call +45m every week review the draft',
+    );
+    await tester.pumpAndSettle();
+
+    expect(position.pixels, leftAt, reason: 'the rail moved under the person');
+  });
+
   testWidgets('a picked date reads the same ISO date as a typed one', (
     tester,
   ) async {

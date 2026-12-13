@@ -62,6 +62,12 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
   /// interpretation does not.
   List<Span> _dismissed = const [];
 
+  /// The rail the cards scroll in, and whether the person has taken it over.
+  final _rail = ScrollController();
+  bool _railTouched = false;
+  bool _moreLeft = false;
+  bool _moreRight = false;
+
   /// The repeat sheet's per-task reminder choice, written once the task exists.
   int? _reminderMinutes;
 
@@ -78,6 +84,7 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
       projectId: _parent?.projectId ?? widget.initialProjectId,
     );
     _input.addListener(_onChanged);
+    _rail.addListener(_updateRailEdges);
     unawaited(_loadParentCandidates());
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
@@ -100,6 +107,8 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
     _debounce?.cancel();
     _input.removeListener(_onChanged);
     _input.dispose();
+    _rail.removeListener(_updateRailEdges);
+    _rail.dispose();
     _titleFocus.dispose();
     super.dispose();
   }
@@ -154,7 +163,7 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
 
   /// Parses the line as it stands. [from] is the text the previous parse saw, so a
   /// dismissal is re-anchored to its words before the parse reads them.
-  void _parse({String? from}) {
+  void _parse({String? from, bool reveal = true}) {
     final line = _input.text;
     _dismissed = rebaseDismissed(
       from ?? _lastParsedText ?? line,
@@ -175,6 +184,7 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
       _input.highlights = parsed.highlights;
       _values.applyParsed(parsed);
     });
+    _afterRail(reveal: reveal);
   }
 
   /// Switches one card's interpretation off without touching the words: the phrase
@@ -191,7 +201,103 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
       rebaseDismissed(previous, line, _dismissed),
       spans,
     );
-    _parse(from: line);
+    _parse(from: line, reveal: false);
+  }
+
+  /// Marks each end of the rail that still hides cards, so the fade only shows
+  /// where there is more to see.
+  void _updateRailEdges() {
+    if (!mounted) return;
+    final left = _rail.hasClients && _rail.position.pixels > 0.5;
+    final right =
+        _rail.hasClients &&
+        _rail.position.pixels < _rail.position.maxScrollExtent - 0.5;
+    if (left == _moreLeft && right == _moreRight) return;
+    setState(() {
+      _moreLeft = left;
+      _moreRight = right;
+    });
+  }
+
+  /// Follows new cards to the end — but only while the rail is untouched. Once a
+  /// person has scrolled it at all, the position is theirs; removing a card never
+  /// moves it.
+  void _afterRail({required bool reveal}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _updateRailEdges();
+      if (!reveal || _railTouched || !_rail.hasClients) return;
+      final position = _rail.position;
+      if (position.maxScrollExtent <= 0 ||
+          position.pixels >= position.maxScrollExtent - 1)
+        return;
+      _rail.animateTo(
+        position.maxScrollExtent,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  /// The cards beside the picker, in one 40 px row that scrolls sideways.
+  Widget _cardRail(List<Widget> cards) {
+    return NotificationListener<ScrollStartNotification>(
+      onNotification: (notification) {
+        // A drag is the person taking the rail over; a programmatic animate is not.
+        if (notification.dragDetails != null) _railTouched = true;
+        return false;
+      },
+      child: _railMask(
+        SingleChildScrollView(
+          controller: _rail,
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.hardEdge,
+          child: Row(
+            children: [
+              for (var i = 0; i < cards.length; i++)
+                Padding(
+                  padding: EdgeInsets.only(
+                    right: i == cards.length - 1 ? 0 : 6,
+                  ),
+                  child: cards[i],
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Fades the cards out at whichever end still hides some, so a half-visible
+  /// card reads as "more this way" rather than a cut.
+  ///
+  /// The mask is always in the tree, even with nothing to fade: adding or
+  /// removing it would reparent the scroll view under it and throw its scroll
+  /// position away, which cancels the animation that reveals a new card.
+  Widget _railMask(Widget child) {
+    final clear = Colors.white.withValues(alpha: 0);
+    const white = Colors.white;
+    final List<Color> colors;
+    final List<double> stops;
+    if (_moreLeft && _moreRight) {
+      colors = [clear, white, white, clear];
+      stops = const [0.0, 0.07, 0.93, 1.0];
+    } else if (_moreLeft) {
+      colors = [clear, white];
+      stops = const [0.0, 0.07];
+    } else if (_moreRight) {
+      colors = [white, clear];
+      stops = const [0.93, 1.0];
+    } else {
+      colors = const [white, white];
+      stops = const [0.0, 1.0];
+    }
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (rect) =>
+          LinearGradient(colors: colors, stops: stops).createShader(rect),
+      child: child,
+    );
   }
 
   void _clearDue() => setState(() {
@@ -337,9 +443,9 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
   }
 
   /// The line under the input: where the task will land, and what is set on it.
-  /// What the line was understood to mean shows first; the values a person chose
-  /// with the icons show when the line contributed none, each one tappable to
-  /// change and clearable.
+  /// The project picker is fixed on the left; what the line understood, or the
+  /// values a person chose when it understood nothing, scrolls in one rail beside
+  /// it, so the composer keeps a constant height however much it parsed.
   ///
   /// Every card wears the icon and colour of the attribute it is — the same pair
   /// the composer's icon bar and the typed line use — so a blue calendar card
@@ -353,12 +459,14 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
 
     final recognised = <Widget>[
       for (final chip in _parsed.chips)
-        ValueChip(
-          icon: parseKindIcon(chip.kind),
-          label: chip.label,
-          color: tint(chip.kind),
-          onClear: () => _dismissCard(chip),
-        ),
+        // `#project` sets the picker; a card for it would say the same thing twice.
+        if (chip.kind != 'project')
+          ValueChip(
+            icon: parseKindIcon(chip.kind),
+            label: chip.label,
+            color: tint(chip.kind),
+            onClear: () => _dismissCard(chip),
+          ),
       // A `#name` that matched no project stays in the title; say so rather than
       // ignoring it silently.
       for (final miss in _parsed.unmatched)
@@ -412,17 +520,7 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
         ),
     ];
 
-    final shown = <Widget>[
-      ValueChip(
-        icon: _values.projectId == null
-            ? Icons.inbox_outlined
-            : Icons.folder_outlined,
-        label: _projectName,
-        muted: _values.projectId == null,
-        color: _values.projectId == null ? null : tint('project'),
-        dropdown: _parent == null,
-        onTap: _parent == null ? () => _showProjectMenu() : null,
-      ),
+    final cards = <Widget>[
       ...(recognised.isNotEmpty ? recognised : chosen),
       if (_parent != null)
         ValueChip(
@@ -434,9 +532,27 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
         ),
     ];
 
-    final nothingSet = recognised.isEmpty && chosen.isEmpty && _parent == null;
+    // The picker is the one project control, whether the line set it or a tap did.
+    final nothingSet = cards.isEmpty && _values.projectId == null;
     return [
-      Wrap(spacing: 6, runSpacing: 6, children: shown),
+      Row(
+        children: [
+          ValueChip(
+            icon: _values.projectId == null
+                ? Icons.inbox_outlined
+                : Icons.folder_outlined,
+            label: _projectName,
+            muted: _values.projectId == null,
+            color: _values.projectId == null ? null : tint('project'),
+            dropdown: _parent == null,
+            onTap: _parent == null ? () => _showProjectMenu() : null,
+          ),
+          if (cards.isNotEmpty) ...[
+            const SizedBox(width: 6),
+            Expanded(child: _cardRail(cards)),
+          ],
+        ],
+      ),
       if (nothingSet)
         Padding(
           padding: const EdgeInsets.only(top: 8),
