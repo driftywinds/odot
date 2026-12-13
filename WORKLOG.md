@@ -48,15 +48,17 @@ target up to date.
 - [x] Write the v1.20.0 entry and update the target in `docs/IMPACT.md` and the
   README.
 - [x] Record `otd` = OpenTodo server and the findings in `PRIVATE_AGENTS.md`.
-- [ ] Verify through a docs PR (format, analyze, tests).
+- [x] Open the docs PR and merge on the user's instruction.
+- [ ] (Deferred) rerun the full CI on the docs head.
 
 **Validation:** Structural comparison against the tags, not the release notes:
 OpenAPI paths/operations, component schemas, `docs/sync.md`, `docs/recurrence.md`
 and `docs/stability.md`; `internal/sync/ops.go` and its schema fixture for the
-op schema; the live v1.20.0 demo server for the API and account. Format and CI
-are pending.
+op schema; the live v1.20.0 demo server for the API and account. Format is clean.
+CI was not awaited on the user's instruction; this is a docs-only change and no
+other file was touched.
 
-**Release:** none — documentation only.
+**Release:** none — documentation only. PR #15, squash-merged as `4460af0`.
 
 ---
 
