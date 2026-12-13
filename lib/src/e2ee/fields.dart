@@ -23,7 +23,11 @@ const _byEntity = <String, Set<String>>{
   'label': {'name'},
   'section': {'name'},
   'saved_view': {'name', 'query'},
-  'comment': {'body'},
+  // `anchor` is the quoted passage of a note comment. Odot does not render
+  // comments, but it stores them, and sealing must still cover every content
+  // field the server may send: leaving anchor out would keep it plaintext on an
+  // account that turns encryption on.
+  'comment': {'body', 'anchor'},
   'attachment': {'name', 'mime', 'url'},
   'time_entry': {'note'},
   'review': {'tomorrow_note'},
