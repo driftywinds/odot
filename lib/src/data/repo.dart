@@ -40,16 +40,65 @@ class Repo {
     ]);
   }
 
-  Future<List<Project>> projects() async =>
-      (await db.entities('project'))
-          .map((e) => Project(e['id'] as String, e))
-          .toList();
+  Future<List<Project>> projects() async => onePerName(
+    (await db.entities('project')).map((e) => Project(e['id'] as String, e)),
+  );
 
   /// Every project, tombstones included, for the Trash view.
-  Future<List<Project>> allProjects() async => (await db.entities(
-    'project',
-    includeDeleted: true,
-  )).map((e) => Project(e['id'] as String, e)).toList();
+  Future<List<Project>> allProjects() async => onePerName(
+    (await db.entities(
+      'project',
+      includeDeleted: true,
+    )).map((e) => Project(e['id'] as String, e)),
+  );
+
+  /// One project per workspace and name.
+  ///
+  /// A project that came back under a second id would otherwise appear twice in
+  /// the picker, the sidebar and the workspaces list. The surviving row is the
+  /// live one if any copy is live, else the oldest, so the id the rest of the app
+  /// already points at stays the visible one.
+  static List<Project> onePerName(Iterable<Project> projects) {
+    final byKey = <String, Project>{};
+    for (final project in projects) {
+      final key = _nameKey(project.workspaceId, project.name);
+      final seen = byKey[key];
+      byKey[key] = seen == null ? project : _preferred(seen, project);
+    }
+    return byKey.values.toList();
+  }
+
+  static String _nameKey(String? workspaceId, String name) =>
+      '${workspaceId ?? ''}\u0000${name.trim().toLowerCase()}';
+
+  static Project _preferred(Project a, Project b) {
+    if (a.isDeleted != b.isDeleted) return a.isDeleted ? b : a;
+    return a.createdAt <= b.createdAt ? a : b;
+  }
+
+  /// Every stored project row, as text for the diagnostics copy.
+  ///
+  /// Deliberately raw: the point is to tell "one row rendered twice" from "two
+  /// rows with two ids", so this reads the field rows directly and counts the
+  /// distinct names beside them.
+  Future<String> debugProjectRows() async {
+    final rows = await db.entities('project', includeDeleted: true);
+    final projects = [
+      for (final row in rows) Project(row['id'] as String, row),
+    ];
+    final out = StringBuffer('--- project rows ---\n')
+      ..writeln('rows: ${projects.length}')
+      ..writeln('distinct names: ${onePerName(projects).length}')
+      ..writeln('pending ops: ${await db.outboxCount()}');
+    for (final project in projects) {
+      out.writeln(
+        '  id=${project.id} name="${project.name}" '
+        'workspace=${project.workspaceId ?? '-'} '
+        'created=${project.createdAt} deleted=${project.isDeleted}',
+      );
+    }
+    return out.toString();
+  }
 
   /// Deleted tasks, newest deletion first.
   Future<List<Task>> trashedTasks() async {
@@ -1242,17 +1291,26 @@ class Repo {
     String? icon,
     String? workspaceId,
   }) async {
+    final trimmed = name.trim();
+    final workspace = (workspaceId ?? '').isEmpty ? null : workspaceId;
+    // A project is unique by name within its workspace. A second create for the
+    // same name returns the row that already exists rather than leaving two
+    // copies — the duplicate the picker and the workspaces list used to show.
+    for (final existing in await projects()) {
+      if ((existing.workspaceId ?? '') == (workspace ?? '') &&
+          existing.name.trim().toLowerCase() == trimmed.toLowerCase())
+        return existing;
+    }
     final id = newId();
     final ts = await clock.next();
     final now = DateTime.now().millisecondsSinceEpoch;
     final fields = <String, Object?>{
-      'name': name.trim(),
+      'name': trimmed,
       'created_at': now,
       'position': now.toDouble(),
       if (color != null && color.isNotEmpty) 'color': color,
       if (icon != null && icon.isNotEmpty) 'icon': icon,
-      if (workspaceId != null && workspaceId.isNotEmpty)
-        'workspace_id': workspaceId,
+      'workspace_id': ?workspace,
     };
     await db.putFields('project', id, fields, ts, engine.device);
     return Project(id, {'id': id, ...fields});
