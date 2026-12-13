@@ -1,5 +1,65 @@
 # Work log
 
+## 2026-12-13 11:03 — OpenTodo 1.20.0 impact: compatible, three client gaps
+
+**Goal:** Check what the latest OpenTodo server releases (v1.19.0 and v1.20.0)
+mean for Odot, write the finding into `docs/IMPACT.md`, and bring the README
+target up to date.
+
+**Decisions:**
+- **Target moves to v1.20.0, support stays v1.5.0–v1.20.x.** The server is
+  additive and `MinClientVersion` is still 1, so no Odot release is needed to
+  keep syncing. Dropping older servers would be a separate policy decision, and
+  the 1.x promise makes it unnecessary.
+- **No client release.** The only compatibility work is optional correctness for
+  v1.20's new note features; existing task, project, sharing and E2EE flows are
+  untouched.
+- **Three follow-ups ranked by risk rather than visibility.** First the E2EE
+  scope hole for note comments/attachments (it can seal content that must stay
+  plaintext in a shared project), then `comment.anchor` in the content map (a
+  personal note's anchor would stay plaintext when encryption is enabled through
+  Odot), then hiding shelved notes in the Notes list. Rejected treating these as
+  required for compatibility: the data still syncs and is preserved; they are
+  feature-correctness gaps.
+- **v1.19.0 gets no separate section.** It was tagged but never published (a
+  failed check) and its changes are in v1.20.0; the impact entry says so rather
+  than inventing a release history.
+
+**Observed:**
+- API: **334 paths / 480 operations**, up one path and two operations; only
+  `PUT`/`DELETE /api/v1/notes/{id}/presence` is new, nothing removed.
+- Sync: same `/sync` request and response, `MinClientVersion` 1. Additive
+  `comment.note_id`, `comment.anchor` (content), `comment.resolved_at`,
+  `note.shelved_at`, the personal `resurface` entity and
+  `user_prefs.notes_per_day`; a new in-memory `presence` live event.
+- **Doc gap upstream:** `note.shelved_at` is in `internal/sync/ops.go` and the
+  generated fixture but missing from the v1.20.0 `docs/sync.md` field table. It
+  was verified against the schema fixture and OpenAPI rather than assumed.
+- No migration; one startup `lateColumns` entry adds
+  `task_pages.include_comments` automatically.
+- The demo server already runs v1.20.0 and answered the sync read-back, which
+  matches the tag diff.
+
+**Trajectory:**
+- [x] Fetch v1.19.0/v1.20.0 tags and diff the API, sync, recurrence and
+  stability docs.
+- [x] Diff the op schema fixture and the operations Odot calls.
+- [x] Trace the three client-facing gaps to Odot code.
+- [x] Write the v1.20.0 entry and update the target in `docs/IMPACT.md` and the
+  README.
+- [x] Record `otd` = OpenTodo server and the findings in `PRIVATE_AGENTS.md`.
+- [ ] Verify through a docs PR (format, analyze, tests).
+
+**Validation:** Structural comparison against the tags, not the release notes:
+OpenAPI paths/operations, component schemas, `docs/sync.md`, `docs/recurrence.md`
+and `docs/stability.md`; `internal/sync/ops.go` and its schema fixture for the
+op schema; the live v1.20.0 demo server for the API and account. Format and CI
+are pending.
+
+**Release:** none — documentation only.
+
+---
+
 ## 2026-12-13 10:45 — README polish, demo data refresh, and a Tailor assessment
 
 **Goal:** Make the README follow the usual open-source shape (badges, features,

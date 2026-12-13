@@ -3,16 +3,16 @@
 One running compatibility record, kept up to date after each OpenTodo release.
 **Do not create a new `opentodo-x.y-impact.md`; add a new entry here.**
 
-Last checked: **10 December 2026** against OpenTodo **v1.18.0**.
+Last checked: **13 December 2026** against OpenTodo **v1.20.0**.
 
 ## Current status
 
-- **Odot target:** OpenTodo **v1.18.0** (`/api/v1`).
-- **Supported servers:** OpenTodo **v1.5.0 through v1.18.x**.
+- **Odot target:** OpenTodo **v1.20.0** (`/api/v1`).
+- **Supported servers:** OpenTodo **v1.5.0 through v1.20.x**.
 - **Odot build:** current release works without a compatibility change.
-- **Server migrations:** OpenTodo `0081`–`0083` add tables for request forms
-  awaiting an email confirmation, agent accounts and A2A delegations. They only
-  add, and run on the server; Odot has no migration to run.
+- **Server migrations:** none. v1.20.0 adds one startup column
+  (`task_pages.include_comments`, default 0) through `lateColumns`; there is no
+  versioned migration and no new mandatory setting.
 
 The OpenTodo 1.x promise still holds: routes, task fields and error codes are
 added, not removed or changed. Odot keeps its field-level local replica and
@@ -45,9 +45,78 @@ guide. Odot is a **Path 3 (full offline)** client.
 - Odot bundles its own quick-add parser instead of calling
   `POST /api/v1/quick-add/parse`; the guide allows either approach.
 
-No guide change is required for OpenTodo 1.16 compatibility.
+No guide change is required for OpenTodo 1.20 compatibility.
 
 ## Version history
+
+### 1.20.0 — 12 December 2026
+
+A security release from December's audit, and a notes release: the Stream
+journal, voice notes, live Markdown, passage comments, Resurface and Shelve,
+note-to-task links and native iPhone/tablet screens. **No migration.**
+
+Checked against the tag: `docs/openapi.json`, `docs/sync.md`,
+`docs/recurrence.md`, `docs/stability.md` and `internal/sync/ops.go` were diffed
+between `v1.18.0` and `v1.20.0`. `v1.19.0` was tagged but never published (a
+failed check); its changes are folded into this release.
+
+- **API surface: 334 paths and 480 operations, up from 333 and 478.** One path
+  added, none removed: `PUT`/`DELETE /api/v1/notes/{id}/presence` (who has a
+  note open; in memory, never the op log). `GET /api/v1/export` adds a
+  `resurface` array; `Note.shelved_at` and the `own_key_missing` error code are
+  additive.
+- **The sync wire protocol is unchanged.** `/api/v1/sync` keeps the same
+  request and response, and `MinClientVersion` is still 1, so a v1.20 server
+  accepts every 1.x client. `docs/sync.md` adds only:
+  - `comment.note_id` (the note a passage comment is on, instead of `task_id`),
+    `comment.anchor` (the commented passage; content, encrypted on an encrypted
+    account) and `comment.resolved_at`;
+  - `note.shelved_at` — this is in `internal/sync/ops.go` but is missing from the
+    v1.20.0 `docs/sync.md` field table, so it was verified against the generated
+    schema fixture and OpenAPI schema;
+  - a `presence` live event. It is not an op and is held in memory only.
+- **The op schema also adds** the personal `resurface` entity (`next_day`,
+  `step`, `seen_day`) and `user_prefs.notes_per_day`. Both are additive; a client
+  that ignores them keeps converging.
+- **Security:** the fixes are server-side and do not change the client contract:
+  deactivated accounts stop writing, agent accounts can only be added by their
+  owner, attachments open only as plain media types, stored tokens are bound to
+  the address they were entered for, removing someone from a workspace also
+  ends their access to its sub-projects, and the build moves to Go 1.27.5.
+  Odot needs no change, but v1.20.0 is the recommended server upgrade.
+
+**Effect on Odot: none required for compatibility.** Current builds sync and
+work against v1.20.0. Four new things can reach an Odot replica without a screen
+of their own — note comments, note attachments and voice recordings, shelved
+notes and the personal `resurface` record. Odot's unknown-field and unknown-entity
+tolerance preserves all of them. Three client gaps are worth fixing before those
+features are relied on:
+
+1. **E2EE scope for note comments and note attachments.** `E2eeScope.personal`
+   resolves a comment or attachment only through `task_id`. A note comment or
+   note attachment has an empty `task_id` and a `note_id`, so it is classified
+   as personal even when its note is in a shared project. With sealing on, the
+   incoming-plaintext pass and the enable/disable migration would seal content
+   that must stay plaintext for the other members. Resolve `note_id` to the
+   note's project before falling back to personal. This is correctness, not just
+   display.
+2. **`comment.anchor` is content.** Add it beside `comment.body` in
+   `lib/src/e2ee/fields.dart`; without it, an anchor on a personal note is not
+   sealed when encryption is enabled through Odot and stays plaintext on the
+   server.
+3. **Shelved notes still show.** `Repo.notes()` filters `deleted_at` only; add
+   `shelved_at == null` so a note shelved in the web app leaves Odot's list too.
+   Keep `note(id)` able to open it, as upstream search does.
+
+**No change needed for:** the `presence` event (Odot's live parser reacts only to
+`ops` and drops unknown event names), `origin.kind = "note"` (Odot stores origin
+but does not render it), `resurface` and `notes_per_day` (unused), and the new
+attachment media-type rule (Odot downloads attachments; a refused upload shows
+the server's error).
+
+**Not applicable to a companion client:** the Stream, voice capture and
+transcription, the note writing tools, native iPhone and tablet screens, and the
+server-side enforcement of the security fixes.
 
 ### 1.18.0 — 10 December 2026
 
@@ -292,7 +361,7 @@ opaque in the replica.
 
 ### API surface Odot relies on
 
-The v1.5-era `/api/v1` routes Odot calls remain present through v1.16.0. Unknown
+The v1.5-era `/api/v1` routes Odot calls remain present through v1.20.0. Unknown
 fields are preserved in `Task.raw`, `Project.raw` and the other decoded maps, so
 an upstream-only field does not require a client migration.
 
