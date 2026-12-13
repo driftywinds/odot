@@ -1,5 +1,57 @@
 # Work log
 
+## 2026-12-13 19:10 — Duplicate project rows: prevent, hide, and make the next one provable (dev5)
+
+**Goal:** The same project appeared three times in the composer's picker and in the
+workspaces list. Show one, stop making more, and leave evidence that names the
+cause if it returns.
+
+**Decisions:**
+- **Not the server, not the display.** Both surfaces read the same repo calls and
+  group `fields` rows by `entity_id`, so an identical name twice means two ids; a
+  rendering fault could not move the "6 projects" header. Ruled out a second
+  writer: creation has one path, one uuid per call, and the sync push/pull never
+  remaps ids.
+- **Prevent: create is idempotent per (workspace, folded name).** A second create
+  returns the existing row instead of leaving a copy. Chosen over a guard in the
+  dialog because the dialog is not the only way a create can be reached.
+- **Hide: one row per (workspace, name) on read.** Live beats tombstoned, then the
+  oldest wins, so the id the rest of the app already references stays visible.
+  Rejected deleting the extra rows: the maintainer ruled out destructive repair
+  before the cause is known.
+- **Same name in another workspace stays a separate project** — dedupe is per
+  workspace, not global.
+- **Evidence in the debug copy.** The Settings report now ends with a raw project
+  row dump (`rows`, `distinct names`, id/name/workspace/timestamps, pending ops),
+  so the next sighting says whether it is a stored row or a drawing accident.
+
+**Workflow:** map #19 → diagnosis (#22) → fix (#23) → PR #26 → gate
+(`analyze-and-test` only) → squash-merge → `v1.9.9-dev5` → notes → map closed.
+
+**Trajectory:**
+- [x] Trace every project write and read path; rule out server, writer and display.
+- [x] Make `createProject` idempotent per workspace and folded name.
+- [x] Dedupe `projects()` / `allProjects()`; keep the oldest live row.
+- [x] Add `Repo.debugProjectRows()` and append it to the Settings copy.
+- [x] Eight tests in `test/project_dedupe_test.dart`.
+- [x] PR #26; gate green; squash-merge; `v1.9.9-dev5`.
+- [x] Close #22, #23 and the map.
+
+**Validation:** Flutter 3.50.3: format clean, `flutter analyze` clean,
+`flutter test --exclude-tags integration` 833 passed / 1 skipped. PR gate
+`analyze-and-test` passed in 2m01s on run `49115720431`; the APK job was
+deliberately not waited on, per the new `AGENTS.md` rule.
+
+**Observed:** the in-memory test replica is shared across tests (`:memory:` is a
+path and sqflite keeps one instance per path), which made the first dedupe runs
+fail on cross-test data; the tests now close the DB in teardown.
+
+**Result:** One row per project name in every surface, no new copies from
+creation, and a one-line answer in the debug copy if it ever happens again.
+
+**Release:** `v1.9.9-dev5` (prerelease) from `f689e6a`, notes rewritten;
+`v1.9.9-dev4` superseded.
+
 ## 2026-12-13 18:55 — Rail revision: the picker rides in it (dev4)
 
 **Goal:** Follow-up from testing dev3: pinning the project picker outside the rail
