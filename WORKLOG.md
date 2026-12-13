@@ -1,5 +1,42 @@
 # Work log
 
+## 2026-12-13 18:55 — Rail revision: the picker rides in it (dev4)
+
+**Goal:** Follow-up from testing dev3: pinning the project picker outside the rail
+felt wrong — it took a fixed slice of the row and shrank the cards.
+
+**Decisions:**
+- **The picker leads the rail and scrolls with it.** One row, one movement, cards
+  get the full width. Rejected keeping it pinned: the destination control is the
+  first card to hand, not a separate column.
+- **The picker is always present**, `Inbox` before anything parses, so the rail
+  never starts empty and the project is reachable without typing `#`.
+- **Unchanged:** `#project` still sets that card and draws none of its own; the
+  edge mask, the follow-until-touched reveal and the cross all stand.
+- **PR gating changed in `AGENTS.md`:** a PR waits on `analyze-and-test` only.
+  `android-build` runs in parallel and its failure surfaces on its own; blocking
+  every review on a multi-minute APK build wasted the turn.
+
+**Workflow:** branch → PR #25 → `analyze-and-test` → squash-merge → `v1.9.9-dev4`
+→ notes rewritten → stop for assent; duplicate-row work moves to dev5.
+
+**Trajectory:**
+- [x] Move the picker into the rail as its first item.
+- [x] Test that it is the rail's first card before anything parses.
+- [x] PR #25 merged (`87eea44`).
+- [x] `AGENTS.md`: PR gate is `analyze-and-test`, recorded in `026fafe`.
+
+**Validation:** Flutter 3.50.3: format clean, `flutter analyze` clean,
+`flutter test --exclude-tags integration` 825 passed / 1 skipped. CI run
+`49113383898` green; the rail was rendered to confirm the picker and cards move
+together and the mask still reads.
+
+**Result:** The composer is one rail; dev4 carries it.
+
+**Release:** `v1.9.9-dev4` (prerelease) from `87eea44`, notes rewritten;
+`v1.9.9-dev3` superseded. Duplicate-project diagnosis (#22) and fix (#23) are next
+as dev5+.
+
 ## 2026-12-13 17:35 — Composer chip rail, and the duplicate-project effort charted
 
 **Goal:** Stop the quick-add composer growing a row per two parsed phrases — the
