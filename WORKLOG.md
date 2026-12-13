@@ -1,5 +1,44 @@
 # Work log
 
+## 2026-12-13 20:15 — Dev releases build one APK
+
+**Goal:** A `-dev` tag is a build for the maintainer's own phone. Stop paying for
+the universal APK, three extra ABIs and the Play bundle on every one of them.
+
+**Decisions:**
+- **`-dev` in the version selects the slim path.** The version resolver reports
+  `dev=true|false`; the APK build, AAB build, AAB upload and AAB release step are
+  gated on it. Rejected a separate workflow: one path keeps the signing, tests and
+  notes handling identical.
+- **Dev ships `arm64-v8a` only**, built with `--split-per-abi
+  --target-platform android-arm64`, plus its `SHA256SUMS`.
+- **Every other release is untouched**: universal APK, four ABIs, Play bundle.
+- **Publishing globs the APKs** (`odot-<version>-*.apk`) and tolerates a missing
+  `SHA256SUMS` (`fail_on_unmatched_files: false`), because a full release writes
+  its sums after the AAB and attaches them with it, while a dev release writes
+  them before publishing.
+
+**Workflow:** branch → PR #28 → `analyze-and-test` gate → squash-merge. No release
+dispatched: the change only proves itself on the next `-dev` build.
+
+**Trajectory:**
+- [x] Add the `dev` output to the version step.
+- [x] Gate the full APK build, the AAB build, upload and release steps.
+- [x] Add the arm64-only dev build and its checksums.
+- [x] Glob the publish and artifact paths; tolerate the absent full-release sums.
+- [x] Validate the YAML with `package:yaml`: 19 steps, five conditions as intended.
+- [x] Document the rule in `docs/releasing.md`.
+- [x] PR #28 merged (`136874b`).
+
+**Validation:** workflow parsed successfully; `analyze-and-test` passed in 2m08s
+on run `49122869108`. **Not yet proven by a dispatch** — the next `-dev` release
+is the first arm64-only one and its asset list will confirm it.
+
+**Result:** From the next dev tag, one APK and one checksum.
+
+**Release:** none dispatched for this change; `v1.9.9-dev6` remains the build under
+test.
+
 ## 2026-12-13 19:35 — Duplicate projects: the cache, not the data (dev6)
 
 **Goal:** The same project still showed two or three times in the picker, the
