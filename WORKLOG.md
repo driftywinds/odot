@@ -37,10 +37,14 @@ in the Notes list.
 
 **Validation:** CI run `49073457574` passed format, analyze, the full test suite
 and the Android build. The new tests cover the shared/personal note resolver,
-the content map and the shelved-note list predicate.
+the content map and the shelved-note list predicate. Release run `49078901840`
+then passed its test step and built all six assets.
 
-**Release:** not started — code fix on `master` as `914d4c2`; version bump and
-release need a decision.
+**Release:** [Odot v1.9.9](https://github.com/driftywinds/odot/releases/tag/v1.9.9),
+tag on `5cf0aa1`, rebuilt as a prerelease with the release notes rewritten from
+the commit list to the three user-facing fixes (shared-note scope, sealed
+comment anchors, shelved notes). Universal APK SHA-256
+`8673aa7112320d0f6c40b96962d531c469317235e3e09844c706d252ba90f12e`.
 
 ---
 
