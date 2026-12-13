@@ -73,16 +73,20 @@ file.
       caption and alt text.
 - [x] Take the new hero image and update its alt text.
 - [x] Research Tailor against this repo.
-- [ ] Run the format check and CI through a pull request.
+- [x] Run the format check and CI through a pull request (PR #14).
+- [x] Squash-merge to `master`.
 
 **Validation:** Demo read-back: 21 due dates moved, 3 completion stamps moved;
 2 overdue, 5 open due today (plus the completed dentist task), 3 done today; the
 daily "Morning run" series reports a current occurrence on 2026-12-13 and
 projected ones afterwards. `widget.webp` is a 1247×2092 crop of the card with an
 alpha mask on the rounded corners, and `hero.png` is 2560×1280; README local
-links resolve; the format check is clean. CI is pending on the final head.
+links resolve; the format check is clean. CI run `49070210769` passed format,
+analyze, tests and the Android build on the final README and widget; the last
+delta was the binary hero image only.
 
-**Release:** none — documentation and demo data only.
+**Release:** none — documentation and demo data only. PR #14, squash-merged as
+`6b171b1`.
 
 ---
 
