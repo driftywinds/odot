@@ -1,5 +1,53 @@
 # Work log
 
+## 2026-12-13 19:35 — Duplicate projects: the cache, not the data (dev6)
+
+**Goal:** The same project still showed two or three times in the picker, the
+sidebar and the workspaces list. Find the real cause and fix it.
+
+**Decisions:**
+- **The debug copy settled it in one line.** `rows: 6, distinct names: 2` with the
+  *same two ids* listed three times each: storage was correct and the read was
+  returning each entity three times. So it was a read/render bug one layer below
+  the screens, not two rows and not the server — the hypothesis #22 could not
+  confirm without the dump.
+- **Cause: `OdotDb.entities()` let every overlapping reader populate the cache.**
+  `putIfAbsent` then `if (all.isEmpty) { query; all.addAll(...) }` is not atomic
+  across an `await`: home's parallel `_load()` reads all saw the empty list, all
+  queried, and all appended the same entities. Three readers, three copies, and
+  the "fixed itself later" was any write invalidating the cache.
+- **Fix: one in-flight load per entity.** Readers await the pending query instead
+  of starting their own; the loader owns the cache write; a result is cached only
+  if `_entityRevision` did not move while it ran, so a write during a read cannot
+  be papered over with stale rows.
+- **Keep the #26 per-name dedupe** as a backstop for copies genuinely arriving
+  from elsewhere. It was hiding this bug, not causing it.
+
+**Workflow:** diagnosis from the user's dev5 log → failing regression test →
+fix → full suite → PR #27 → gate (`analyze-and-test` only) → squash-merge →
+`v1.9.9-dev6` → notes.
+
+**Trajectory:**
+- [x] Read the project-rows dump: same ids, three times.
+- [x] Write `test/entity_cache_test.dart`; it failed with the row twice.
+- [x] Share in-flight loads; guard the cache write on the revision.
+- [x] Test passes; full suite 835 green.
+- [x] PR #27 merged; `v1.9.9-dev6`.
+
+**Validation:** Flutter 3.50.3: format clean, `flutter analyze` clean,
+`flutter test --exclude-tags integration` 835 passed / 1 skipped. Before the fix
+the new test failed with `p1` twice; after it, one. PR gate `analyze-and-test`
+passed in 2m09s on run `49117746778`; the APK job was not waited on.
+
+**Observed:** `rows` versus `distinct names` in the debug copy is what separated
+"stored twice" from "rendered twice" — worth keeping in every future report. No
+data cleanup is needed: nothing was duplicated in storage.
+
+**Result:** One project id, read once, drawn once, in every surface.
+
+**Release:** `v1.9.9-dev6` (prerelease) from `db0059a`, notes rewritten;
+`v1.9.9-dev5` superseded.
+
 ## 2026-12-13 19:10 — Duplicate project rows: prevent, hide, and make the next one provable (dev5)
 
 **Goal:** The same project appeared three times in the composer's picker and in the
