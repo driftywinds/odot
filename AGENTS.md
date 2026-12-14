@@ -102,6 +102,13 @@ receives a self-contained task and returns the same contract.
   `android-build` job runs on the same PR in parallel and is not waited on: a
   failure surfaces in the PR on its own, and blocking every review on a
   multi-minute APK build wastes the turn. Never merge past a *known* red build.
+- **Android is the production line; iOS is experimental and unsupported.**
+  Never change the Android build path, `ci.yml`'s `android-build` job or
+  `release.yml` to serve iOS. The iOS IPA is built by
+  `.github/workflows/release-ios.yml` on `workflow_dispatch` only, is sideloaded
+  and never reaches the App Store. Do not add first-party iOS work, iOS fixes for
+  third parties or an iOS CI gate unless someone explicitly asks for it. See
+  `docs/ios-experimental.md`.
 - The work log is part of done, not cleanup.
 - Stop and ask for irreversible or product decisions: releases, supported-server
   range, data deletion, credentials, destructive git. Proceed with a documented

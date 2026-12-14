@@ -1,5 +1,81 @@
 # Work log
 
+## 2026-12-14 09:10 — A dispatch-only, sideloadable iOS IPA (experimental)
+
+**Goal:** Produce a sideloadable Odot IPA from CI, on demand and versioned the
+same way Android is, without ever putting the Android production line at risk and
+without pretending Apple platforms are supported.
+
+**Decisions:**
+- **Separate workflow, `workflow_dispatch` only.** `.github/workflows/release-ios.yml`
+  never listens to a `v*` tag, so tagging still starts exactly one release run.
+  `release.yml` and `ci.yml` are untouched: no Android job, cache, secret or
+  trigger changed. Proven by the diff touching only new files plus docs.
+- **Sideloading, not distribution — so there are no Apple credentials.** iOS is
+  ad-hoc signed (`codesign --sign -`): Flutter builds with `--no-codesign`, every
+  nested framework gets a coherent signature, and the sideloader (Sideloadly,
+  AltStore, SideStore, Feather, ESign) replaces it with the user's own Apple ID
+  certificate at install time. No certificate, provisioning profile, team id or
+  App Store Connect key exists in the repo or in secrets.
+- **`CFBundleShortVersionString` drops the `-dev` suffix.** Apple accepts only
+  three integers, so `1.9.9-dev6` is built as `1.9.9` while `ODOT_BUILD` keeps the
+  full tag — diagnostics and About still show what was dispatched. `CFBundleVersion`
+  is the workflow's `run_number`, so it increases on every upload.
+- **The built `Info.plist` is read back and asserted** against the dispatched
+  version and the run number, so a silent fallback to `pubspec.yaml` cannot ship.
+- **A Podfile is committed.** Flutter exits with "Podfile missing" when a plugin
+  needs CocoaPods and none exists. Here Flutter 3.50 handles eleven plugins over
+  Swift Package Manager and `flutter_js` (podspec only) over CocoaPods, so the
+  standard template Podfile is required for the mixed build. Verified against
+  `packages/flutter_tools/lib/src/macos/cocoapods.dart` and `podhelper.rb` in the
+  local 3.50.3 SDK.
+- **`-dev` keeps its meaning.** Diagnostics turn on automatically, exactly as on
+  Android; there is no ABI split to skip because iOS ships one arm64 IPA.
+- **Docs say unsupported out loud.** `docs/ios-experimental.md` (build, sideload
+  steps, known gaps), a section in `docs/releasing.md`, a README install line and
+  a rule in `AGENTS.md` so a future agent does not "fix" iOS on its own.
+
+**Workflow:** read the Android release path and the iOS project → confirm what a
+sideloaded build needs → write the workflow, Podfile and docs → parse the YAML and
+prove the version mapping locally → first dispatch is the real proof.
+
+**Trajectory:**
+- [x] Audit the iOS project: bundle id `com.dw.otda`, min iOS 15.0, no
+      entitlements, no app group, no widget extension, no Podfile, iOS native code
+      never compiled.
+- [x] Confirm 11 of 12 plugins ship `Package.swift` and `flutter_js` does not, so
+      the build is SPM plus one CocoaPod.
+- [x] Write `.github/workflows/release-ios.yml`, `ios/Podfile` and the docs.
+- [x] Parse all three workflows with the SDK's `yaml` package: `release-ios.yml`
+      has `on: workflow_dispatch` only, one job, thirteen steps.
+- [x] Drive the version mapping over real tags (table below).
+- [ ] Dispatch the workflow from a branch or after merge and read the log.
+- [ ] Sideload the IPA on a device and record the result.
+
+**Version mapping proof** (the same regexes the step uses, run over the repo's
+real tag shapes):
+
+| Input | version | `CFBundleShortVersionString` | diagnostics |
+| --- | --- | --- | --- |
+| `v1.9.10` | `1.9.10` | `1.9.10` | off |
+| `1.9.9-dev6` | `1.9.9-dev6` | `1.9.9` | on |
+| `v1.9.6-dev.2` | `1.9.6-dev.2` | `1.9.6` | on |
+| `v1.9` | rejected | — | — |
+| `1.2.3.4` | rejected | — | — |
+| `junk` | rejected | — | — |
+
+**Validation:** YAML parses (Dart `yaml` 3.1.4 against the 3.50.3 SDK's package
+set); every `uses:` in the new workflow reuses the pinned SHA already in
+`release.yml`; version mapping exercised as above. **Not yet proved:** the iOS
+build itself — it has never compiled anywhere, and macOS runners are the only
+place it can be proved. The first dispatch's log is the gate; expect CocoaPods or
+Swift-compile fixes there.
+
+**Result:** a manual `Release iOS (experimental)` workflow that appends
+`odot-<version>-ios.ipa` and `SHA256SUMS-ios` to the same `v<version>` release the
+Android run creates. No secrets, no Apple account, no App Store, no change to the
+Android path.
+
 ## 2026-12-13 20:40 — v1.9.10 tagged and released
 
 **Goal:** Ship the composer work (cards, rail, cross, ISO dates) and the

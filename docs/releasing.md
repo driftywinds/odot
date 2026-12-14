@@ -29,6 +29,26 @@ APK, all four ABIs and the Play bundle.
 explicitly asks for that release to be public/latest. This is deliberate: tags
 are produced for testing, while promotion is a separate decision.
 
+## iOS (experimental, unsupported)
+
+`.github/workflows/release-ios.yml` builds a sideloadable IPA. It is
+**`workflow_dispatch` only** — a `v*` tag never starts it — takes the same
+`version` and `diagnostics` inputs, and appends `odot-<version>-ios.ipa` and
+`SHA256SUMS-ios` to the same `v<version>` release the Android run created. Keep
+that release a prerelease like every other one.
+
+Wait for Android first: this job only adds downloads to an existing release and
+deliberately does not regenerate the notes.
+
+iOS is experimental and will never be first-party supported; Android is the
+production line. The workflow needs **no secrets** — the IPA is ad-hoc signed and
+the sideloader re-signs it with the user's own Apple ID. `-dev` keeps working:
+`-dev` turns diagnostics on, strips the suffix from `CFBundleShortVersionString`
+(Apple accepts only three integers) and leaves the full tag in `ODOT_BUILD`.
+
+The build, the sideload steps and the known gaps are in
+[ios-experimental.md](ios-experimental.md).
+
 Add these repository secrets before the first signed release:
 
 | Secret | What it is |

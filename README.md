@@ -192,6 +192,7 @@ works](docs/quick-add-parser.md).
 | [Testing](docs/testing.md) | Local commands, test groups and the integration server. |
 | [Diagnostics](docs/diagnostics.md) | Welcome-screen logs and the `ODOT_DIAGNOSTICS` flag. |
 | [Releasing](docs/releasing.md) | CI, the release workflow and signing secrets. |
+| [iOS (experimental)](docs/ios-experimental.md) | The unsupported sideload IPA: workflow, version mapping and sideloading. |
 | [API spec](docs/api-spec.md) | Regenerating the API notes. |
 | [OpenTodo impact](docs/IMPACT.md) | Every upstream release and remaining gaps. |
 | [Work log](WORKLOG.md) · [Roadmap](ROADMAP.md) | Decisions, validation and what comes next. |
@@ -205,7 +206,10 @@ works](docs/quick-add-parser.md).
   account for the group and Play.
 - **Android — Obtainium:** add the [GitHub repo](https://github.com/driftywinds/odot)
   to [Obtainium](https://github.com/ImranR98/Obtainium) for direct APK updates.
-- **iOS:** build from source with Flutter; the widget, quick-add popup and
+- **iOS — experimental, unsupported:** sideload the `odot-<version>-ios.ipa` from
+  the latest release with Sideloadly, AltStore or SideStore; Android is the
+  production platform. No support is offered for Apple platforms — see
+  [iOS (experimental)](docs/ios-experimental.md). The widget, quick-add popup and
   exact-alarm reminders are Android only.
 - **Server (optional):** OpenTodo **v1.5.0 or later**; Odot targets **v1.20.0**.
   Without a server, the local replica is the whole app.
