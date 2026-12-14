@@ -74,7 +74,8 @@ Swift-compile fixes there.
 **Result:** a manual `Release iOS (experimental)` workflow that appends
 `odot-<version>-ios.ipa` and `SHA256SUMS-ios` to the same `v<version>` release the
 Android run creates. No secrets, no Apple account, no App Store, no change to the
-Android path.
+Android path. Landed on `master` in `e9a988c` (fast-forward, no merge commit, no
+version bump: this adds a build path, not user-visible app behaviour).
 
 ## 2026-12-13 20:40 — v1.9.10 tagged and released
 
