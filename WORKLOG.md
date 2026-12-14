@@ -47,9 +47,11 @@ prove the version mapping locally → first dispatch is the real proof.
       the build is SPM plus one CocoaPod.
 - [x] Write `.github/workflows/release-ios.yml`, `ios/Podfile` and the docs.
 - [x] Parse all three workflows with the SDK's `yaml` package: `release-ios.yml`
-      has `on: workflow_dispatch` only, one job, thirteen steps.
+      has `on: workflow_dispatch` only, one job, fourteen steps.
 - [x] Drive the version mapping over real tags (table below).
-- [ ] Dispatch the workflow from a branch or after merge and read the log.
+- [x] Dispatch from `master` (run
+      [49207305468](https://github.com/driftywinds/odot/actions/runs/49207305468),
+      first attempt, `version=v1.9.10`): green in six minutes, 14/14 steps.
 - [ ] Sideload the IPA on a device and record the result.
 
 **Version mapping proof** (the same regexes the step uses, run over the repo's
@@ -66,10 +68,29 @@ real tag shapes):
 
 **Validation:** YAML parses (Dart `yaml` 3.1.4 against the 3.50.3 SDK's package
 set); every `uses:` in the new workflow reuses the pinned SHA already in
-`release.yml`; version mapping exercised as above. **Not yet proved:** the iOS
-build itself — it has never compiled anywhere, and macOS runners are the only
-place it can be proved. The first dispatch's log is the gate; expect CocoaPods or
-Swift-compile fixes there.
+`release.yml`; version mapping exercised as above.
+
+**Dispatch proof** (run `49207305468`, first attempt, green in 6m):
+- `flutter build ios --release --no-codesign` took 1m52s and did the mixed build:
+  Flutter warned "The following plugins do not support Swift Package Manager for
+  ios: flutter_js", then `Running pod install... 999ms`.
+- The packaged IPA contains `Frameworks/flutter_js.framework/flutter_js` and its
+  `flutter_assets/packages/flutter_js` assets, so the JS runtime is present
+  rather than skipped by the SPM/CocoaPods split.
+- `CFBundleIdentifier=com.dw.otda CFBundleShortVersionString=1.9.10
+  CFBundleVersion=1` — the assertion step passed on the built `Info.plist`.
+- `codesign --verify --deep --strict` reported "valid on disk" and "satisfies its
+  Designated Requirement"; `_CodeSignature/CodeResources` is present for
+  `Runner.app` and each framework.
+- Release `v1.9.10` now carries `odot-1.9.10-ios.ipa` (13,100,319 bytes,
+  `sha256:5044dc1e…`) and `SHA256SUMS-ios` (86 bytes). All six Android assets are
+  intact, the handwritten release body survived the update and the prerelease flag
+  is still on.
+
+**Not yet proved:** that the IPA installs and runs on a device — the next step is
+a sideload with Sideloadly, AltStore or SideStore. The two known runtime gaps are
+recorded in `docs/ios-experimental.md`: no `UNUserNotificationCenter.delegate`, and
+no App Group or widget extension for `home_widget`.
 
 **Result:** a manual `Release iOS (experimental)` workflow that appends
 `odot-<version>-ios.ipa` and `SHA256SUMS-ios` to the same `v<version>` release the

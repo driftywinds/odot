@@ -77,15 +77,15 @@ with a paid account — the signing happens on your side either way.
 
 ## What is known to be unverified or missing
 
-iOS native code was never compiled before this workflow existed, so treat the
-first dispatch as the real test. Known gaps, in the order they will bite:
+iOS native code had never compiled before this workflow existed. The first
+dispatch (run 49207305468, `v1.9.10`) was green, so the build path is real. Known
+gaps, in the order they will bite:
 
-- **The Xcode project has no CocoaPods history.** `ios/Podfile` is committed as
-  the standard Flutter template. Flutter 3.50 uses Swift Package Manager for the
-  eleven plugins that ship `Package.swift`, and CocoaPods for `flutter_js`, which
-  ships only a podspec — a mixed build that needs the Podfile to exist. If
-  `pod install` or the Swift compile fails, the log is the source of truth; the
-  likely knob is `use_frameworks!` in the Podfile.
+- **`flutter_js` has no Swift Package Manager support.** Flutter 3.50 builds the
+  other eleven plugins over Swift Package Manager and `flutter_js` over
+  CocoaPods, which is why `ios/Podfile` is committed. The tool prints "This will
+  become an error in a future version of Flutter", so keep `flutter-version`
+  pinned here — a Flutter bump without the pin breaks this build.
 - **Widget, quick-add popup and exact alarms are Android-only.** The iOS side has
   no widget extension and no App Group, so `home_widget` calls in the app can
   no-op or throw.
