@@ -38,7 +38,7 @@ notes rewritten per release; IMPACT gaps list updated when the items land.
 **Trajectory:**
 - [x] E2EE content-table alignment + test; PR #30 (`915aab5`); merged.
 - [x] Recurrence grammar (multi-monthday, N-months-on-weekday) + vectors; PR; merged.
-- [ ] Reopen subtasks on repeat (completion + toggle); PR; merge
+- [x] Reopen subtasks on repeat (completion + toggle); PR; merged.
 - [ ] dev7 release + notes
 - [ ] Start time + quick-add `start`; PR; merge
 - [ ] dev8 release + notes
@@ -53,12 +53,18 @@ notes rewritten per release; IMPACT gaps list updated when the items land.
 - `web/src/lib/recurrence.vectors.json` (v1.22.1) passes entry for entry on
   parse (137), next (121), first (26) and compatible (15); `preview`,
   `deadline` and `latest` sections are skipped because Odot has no matching API.
+- Reopening subtasks follows the web's `completeTask`/`planReopenSubtasks`:
+  only completion reopens (a skipped occurrence does not), and a descendant
+  with its own rule or one in the Trash is left alone; un-ticking a series in
+  Odot does not re-complete the reopened subtasks.
 
 **Validation:**
 - Slice 1: format clean, `flutter analyze` clean, `flutter test --exclude-tags
   integration` 843 passed / 1 skipped.
 - Slice 2: format clean, `flutter analyze` clean, full suite 847 passed / 1
   skipped (new `test/rule_vectors_test.dart` + shared vectors fixture).
+- Slice 3: format clean, `flutter analyze` clean, full suite 852 passed / 1
+  skipped (3 completion tests + 2 repeat-sheet widget tests).
 
 **Release:** not started.
 

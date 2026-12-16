@@ -355,6 +355,12 @@ class _TaskSheetState extends State<TaskSheet> {
   Future<void> _pickRepeat() async {
     final today = _todayIso();
     final reminder = await widget.repo.taskReminderOffset(widget.task.id);
+    final targetId = _repeatTargetId;
+    var reopen = widget.task.raw['reopen_subtasks'] == true;
+    if (targetId != widget.task.id) {
+      final row = await widget.repo.db.entity('task', targetId);
+      if (row != null) reopen = row['reopen_subtasks'] == true;
+    }
     if (!mounted) return;
     final result = await showRepeatSheet(
       context,
@@ -362,6 +368,8 @@ class _TaskSheetState extends State<TaskSheet> {
       due: _due,
       recurrence: _recurrence,
       reminderMinutes: reminder,
+      reopenSubtasks: reopen,
+      showReopenSubtasks: true,
     );
     if (result == null || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -376,6 +384,14 @@ class _TaskSheetState extends State<TaskSheet> {
         await widget.repo.setTaskReminderOffset(
           widget.task,
           result.reminderMinutes,
+        );
+      }
+      if (result.reopenSubtasks != reopen) {
+        await widget.repo.setField(
+          'task',
+          targetId,
+          'reopen_subtasks',
+          result.reopenSubtasks,
         );
       }
       await refreshTaskSurfaces(widget.repo);

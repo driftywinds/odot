@@ -12,6 +12,7 @@ class RepeatSelection {
     required this.rule,
     required this.due,
     required this.reminderMinutes,
+    this.reopenSubtasks = false,
   });
 
   final String rule;
@@ -19,6 +20,10 @@ class RepeatSelection {
 
   /// Minutes before the due time, or null for the task's normal reminder.
   final int? reminderMinutes;
+
+  /// Reopen completed subtasks (without a rule of their own) when the series
+  /// moves to its next occurrence.
+  final bool reopenSubtasks;
 }
 
 const _reminderChoices = <int?, String>{
@@ -39,6 +44,8 @@ Future<RepeatSelection?> showRepeatSheet(
   required Map<String, Object?>? due,
   required String recurrence,
   required int? reminderMinutes,
+  bool reopenSubtasks = false,
+  bool showReopenSubtasks = false,
 }) {
   return showModalBottomSheet<RepeatSelection>(
     context: context,
@@ -50,6 +57,8 @@ Future<RepeatSelection?> showRepeatSheet(
       due: due,
       recurrence: recurrence,
       reminderMinutes: reminderMinutes,
+      reopenSubtasks: reopenSubtasks,
+      showReopenSubtasks: showReopenSubtasks,
     ),
   );
 }
@@ -60,12 +69,16 @@ class _RepeatSheet extends StatefulWidget {
     required this.due,
     required this.recurrence,
     required this.reminderMinutes,
+    required this.reopenSubtasks,
+    required this.showReopenSubtasks,
   });
 
   final String today;
   final Map<String, Object?>? due;
   final String recurrence;
   final int? reminderMinutes;
+  final bool reopenSubtasks;
+  final bool showReopenSubtasks;
 
   @override
   State<_RepeatSheet> createState() => _RepeatSheetState();
@@ -77,6 +90,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
       : {...widget.due!};
   late String _rule = widget.recurrence;
   late int? _reminderMinutes = widget.reminderMinutes;
+  late bool _reopenSubtasks = widget.reopenSubtasks;
 
   String? get _date => _due?['date']?.toString();
   String? get _time => _due?['time']?.toString();
@@ -302,6 +316,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
                       rule: _rule,
                       due: _due,
                       reminderMinutes: _reminderMinutes,
+                      reopenSubtasks: _reopenSubtasks,
                     ),
                   ),
                   icon: const Icon(Icons.check_rounded),
@@ -335,6 +350,13 @@ class _RepeatSheetState extends State<_RepeatSheet> {
               value: repeatEndLabel(_rule, widget.today),
               onTap: _rule.isEmpty ? null : _pickEnd,
             ),
+            if (widget.showReopenSubtasks && _rule.isNotEmpty)
+              _SheetRow(
+                icon: Icons.checklist_rounded,
+                label: 'Reopen subtasks when it repeats',
+                value: _reopenSubtasks ? 'On' : 'Off',
+                onTap: () => setState(() => _reopenSubtasks = !_reopenSubtasks),
+              ),
             const SizedBox(height: 8),
             Text(
               'The reminder and repeat rule sync with your account.',
