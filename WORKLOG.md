@@ -42,7 +42,7 @@ notes rewritten per release; IMPACT gaps list updated when the items land.
 - [x] Reopen subtasks on repeat (completion + toggle); PR; merged.
 - [x] dev7 release (`v1.9.11-dev7`) + notes; arm64-only APK + SHA256SUMS, the
       slim `-dev` build path proven.
-- [ ] Start time + quick-add `start`; PR; merge
+- [x] Start time + quick-add `start`; PR #33; merged.
 - [ ] dev8 release + notes
 - [ ] Repeating reminders; PR; merge
 - [ ] dev9 release + notes; IMPACT gaps final update
