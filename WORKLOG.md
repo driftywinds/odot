@@ -36,8 +36,8 @@ squash-merge → work-log update; a dev release after each approved group; relea
 notes rewritten per release; IMPACT gaps list updated when the items land.
 
 **Trajectory:**
-- [ ] E2EE content-table alignment + test; PR; merge
-- [ ] Recurrence grammar (multi-monthday, N-months-on-weekday) + vectors; PR; merge
+- [x] E2EE content-table alignment + test; PR #30 (`915aab5`); merged.
+- [x] Recurrence grammar (multi-monthday, N-months-on-weekday) + vectors; PR; merged.
 - [ ] Reopen subtasks on repeat (completion + toggle); PR; merge
 - [ ] dev7 release + notes
 - [ ] Start time + quick-add `start`; PR; merge
@@ -45,7 +45,20 @@ notes rewritten per release; IMPACT gaps list updated when the items land.
 - [ ] Repeating reminders; PR; merge
 - [ ] dev9 release + notes; IMPACT gaps final update
 
-**Validation:** not run yet.
+**Observed:**
+- The content table had also been wrong on entity names (`custom_field`,
+  `preferences`, `saved_location`, `calendar_frame`) and object-valued fields
+  were never sealed by `seal` (non-String skipped); the alignment test is
+  `test/e2ee_fields_test.dart`.
+- `web/src/lib/recurrence.vectors.json` (v1.22.1) passes entry for entry on
+  parse (137), next (121), first (26) and compatible (15); `preview`,
+  `deadline` and `latest` sections are skipped because Odot has no matching API.
+
+**Validation:**
+- Slice 1: format clean, `flutter analyze` clean, `flutter test --exclude-tags
+  integration` 843 passed / 1 skipped.
+- Slice 2: format clean, `flutter analyze` clean, full suite 847 passed / 1
+  skipped (new `test/rule_vectors_test.dart` + shared vectors fixture).
 
 **Release:** not started.
 

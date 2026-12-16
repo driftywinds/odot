@@ -1,7 +1,8 @@
 // The recurring-tasks rule grammar, canonical form and first occurrence, ported
-// from web/src/lib/recurrence.ts (OpenTodo v1.5.0). Only what the quick-add
-// parser needs is here: parseRule, canonicalOf, nthWeekdayDate, firstOccurrence
-// and compatibleRule.
+// from web/src/lib/recurrence.ts (OpenTodo v1.5.0, brought up to v1.22.1 for the
+// month-days list and every-N-months-on-a-weekday forms). Only what the app
+// needs is here: parseRule, canonicalOf, nthWeekdayDate, firstOccurrence,
+// compatibleRule, nextOccurrence, ruleWithUntil and nextAfterCompletion.
 //
 // Dates are floating YYYY-MM-DD strings. All arithmetic runs on proleptic
 // Gregorian day numbers, never on `DateTime`, so results do not depend on the
@@ -18,7 +19,7 @@ class Rule {
     this.unit = 'day',
     this.afterCompletion = false,
     this.days = 0,
-    this.monthDay = 0,
+    this.monthDays = const <int>[],
     this.ordinal = 0,
     this.weekday = 0,
     this.month = 0,
@@ -39,8 +40,8 @@ class Rule {
   /// The weekday mask of `weekday` / `weekdays`.
   int days;
 
-  /// `every 15th`.
-  int monthDay;
+  /// `every 15th`; `every 1st, 15th` (the days, ascending and distinct).
+  List<int> monthDays;
 
   /// The ordinal of `workday` / `nthWeekday`: 1–4, or -1 for the last.
   int ordinal;
@@ -63,10 +64,12 @@ class Rule {
     unit: unit,
     afterCompletion: afterCompletion,
     days: days,
-    monthDay: monthDay,
+    monthDays: List<int>.of(monthDays),
     ordinal: ordinal,
     weekday: weekday,
     month: month,
+    until: until,
+    count: count,
   );
 }
 
@@ -210,12 +213,61 @@ Rule _parseOrThrow(String input) {
     }
   }
 
+  /// `[the] <ordinal> weekday | <weekday>` after `every N months on`; n <= 1 is
+  /// every month (month-interval-weekdays D1).
+  Rule monthOn(int n) {
+    if (peek() == 'the') i++;
+    final tok = peek();
+    final ord = _numericOrdinal(tok ?? '') ?? _wordOrdinals[tok];
+    if (ord == null) throw const _RuleError('expected a weekday after "on"');
+    if (ord > 4)
+      throw const _RuleError('weekday ordinal must be 1st to 4th or last');
+    final what = peek(1);
+    final Rule r;
+    if (what == 'weekday') {
+      r = Rule(kind: 'workday', ordinal: ord, interval: n > 1 ? n : 1);
+    } else if (what != null && _weekdayAliases.containsKey(what)) {
+      r = Rule(
+        kind: 'nthWeekday',
+        ordinal: ord,
+        weekday: _weekdayAliases[what]!,
+        interval: n > 1 ? n : 1,
+      );
+    } else {
+      throw _RuleError('expected a weekday after "$what"');
+    }
+    i += 2;
+    return r;
+  }
+
+  /// `1st ((, | and | , and) 15th)*` from the current token (month-days-list
+  /// D1): the days, ascending and distinct.
+  List<int> monthDayList() {
+    final days = <int>{};
+    while (true) {
+      final d = _numericOrdinal(peek() ?? '');
+      if (d == null) throw _RuleError('unexpected "${peek()}"');
+      days.add(d);
+      i++;
+      var j = i;
+      if ((j < toks.length ? toks[j] : null) == ',') j++;
+      if ((j < toks.length ? toks[j] : null) == 'and') j++;
+      if (j == i) return days.toList()..sort();
+      if (j >= toks.length) throw _RuleError('unexpected "${peek()}"');
+      i = j;
+    }
+  }
+
   final tok = peek();
   if (tok == null) throw const _RuleError('missing pattern after "every"');
   Rule rule;
   if (tok == 'day' || tok == 'week' || tok == 'month' || tok == 'year') {
     rule = Rule(kind: 'interval', interval: 1, unit: tok);
     i++;
+    if (tok == 'month' && peek() == 'on') {
+      i++;
+      rule = monthOn(1);
+    }
     if (tok == 'week' && peek() == 'on') {
       i++;
       rule = Rule(kind: 'weekdays', days: weekdayList(), interval: 1);
@@ -233,6 +285,10 @@ Rule _parseOrThrow(String input) {
       );
     rule = Rule(kind: 'interval', interval: n, unit: singular);
     i += 2;
+    if (singular == 'month' && peek() == 'on') {
+      i++;
+      rule = monthOn(n);
+    }
     // every N weeks on <weekdays> (quick-add-weekday-recurrence D1).
     if (singular == 'week' && peek() == 'on') {
       i++;
@@ -276,8 +332,7 @@ Rule _parseOrThrow(String input) {
       }
     } else {
       if (num == null) throw _RuleError('expected a weekday after "$tok"');
-      rule = Rule(kind: 'monthDay', monthDay: num);
-      i++;
+      rule = Rule(kind: 'monthDay', monthDays: monthDayList());
     }
   }
   if (peek() == 'after') {
@@ -334,13 +389,15 @@ String canonicalOf(Rule r) {
           .map((e) => e.value)
           .join(', ');
     case 'monthDay':
-      s += '${r.monthDay}${ordinalSuffix(r.monthDay)}';
+      s += r.monthDays.map((d) => '$d${ordinalSuffix(d)}').join(', ');
     case 'lastDay':
       s += 'last day';
     case 'workday':
+      if (_monthPhased(r)) s += '${r.interval} months on the ';
       s +=
           '${r.ordinal < 0 ? 'last' : '${r.ordinal}${ordinalSuffix(r.ordinal)}'} weekday';
     case 'nthWeekday':
+      if (_monthPhased(r)) s += '${r.interval} months on the ';
       s +=
           '${r.ordinal < 0 ? 'last' : '${r.ordinal}${ordinalSuffix(r.ordinal)}'} ${_weekdayNames[r.weekday]}';
       if (r.month != 0) s += ' of ${_monthNames[r.month]}';
@@ -477,7 +534,11 @@ int _inMonth(Rule r, int y, int m) {
   switch (r.kind) {
     case 'monthDay':
       final len = _monthLen(y, m);
-      return _daysFromCivil(y, m, r.monthDay < len ? r.monthDay : len);
+      return _daysFromCivil(
+        y,
+        m,
+        r.monthDays.first < len ? r.monthDays.first : len,
+      );
     case 'lastDay':
       return _daysFromCivil(y, m, _monthLen(y, m));
     case 'workday':
@@ -510,8 +571,33 @@ int _inPhaseAfter(Rule r, int anchor, int z) {
   }
 }
 
+/// A weekday-of-month rule that repeats every N > 1 months
+/// (`every 6 months on the last weekday`). Go: Rule.monthPhased.
+bool _monthPhased(Rule r) =>
+    (r.kind == 'workday' || (r.kind == 'nthWeekday' && r.month == 0)) &&
+    r.interval > 1;
+
+/// For `every N months on the <ordinal> weekday`: the first of its days strictly
+/// after z in a month a multiple of N months from anchor's month (month-
+/// interval-weekdays D2). Go: Rule.monthInPhaseAfter.
+int _monthInPhaseAfter(Rule r, int anchor, int z) {
+  final a = _civilFromDays(anchor);
+  final zc = _civilFromDays(z);
+  final aIdx = a[0] * 12 + a[1] - 1;
+  final n = r.interval;
+  var idx = zc[0] * 12 + zc[1] - 1;
+  idx += ((aIdx - idx) % n + n) % n;
+  while (true) {
+    final iy = _floorDiv(idx, 12);
+    final c = _inMonth(r, iy, idx - iy * 12 + 1);
+    if (c > z) return c;
+    idx += n;
+  }
+}
+
 /// First date matching the pattern strictly after day z.
 int _firstAfter(Rule r, int z) {
+  if (_monthPhased(r)) return _monthInPhaseAfter(r, z, z);
   switch (r.kind) {
     case 'interval':
       return _step(r, z, 1);
@@ -529,8 +615,17 @@ int _firstAfter(Rule r, int z) {
         final c = _nthWeekdayOf(y, r.month, r.ordinal, r.weekday);
         return c > z ? c : _nthWeekdayOf(y + 1, r.month, r.ordinal, r.weekday);
       }
-      final c = _inMonth(r, y, m);
-      if (c > z) return c;
+      if (r.kind == 'monthDay') {
+        // Several days: the first of them, clamped, after z in z's month.
+        for (final d in r.monthDays) {
+          final len = _monthLen(y, m);
+          final c = _daysFromCivil(y, m, d < len ? d : len);
+          if (c > z) return c;
+        }
+      } else {
+        final c = _inMonth(r, y, m);
+        if (c > z) return c;
+      }
       return m == 12 ? _inMonth(r, y + 1, 1) : _inMonth(r, y, m + 1);
   }
 }
@@ -547,8 +642,11 @@ String firstOccurrence(String rule, String from) {
   final r = _asRule(rule);
   final z = _mustDate(from, 'from');
   if (r.kind == 'interval') return from;
-  // `every 2 weeks on saturday`: the nearest Saturday, which then sets the week phase.
-  final probe = r.kind == 'weekdays' ? (r.copy()..interval = 1) : r;
+  // `every 2 weeks on saturday`: the nearest Saturday, which then sets the week
+  // phase (and the same for `every 2 months on the last weekday`).
+  final probe = r.kind == 'weekdays' || _monthPhased(r)
+      ? (r.copy()..interval = 1)
+      : r;
   return _formatDate(_firstAfter(probe, z - 1));
 }
 
@@ -593,6 +691,7 @@ String nextOccurrence(String rule, String? due, String today) {
   if (c >= item) return _formatDate(c);
   if (r.kind == 'weekdays' && r.interval > 1)
     return _formatDate(_inPhaseAfter(r, d, item));
+  if (_monthPhased(r)) return _formatDate(_monthInPhaseAfter(r, d, item));
   if (r.kind != 'interval') return _formatDate(_firstAfter(r, item));
   if (r.unit == 'day' || r.unit == 'week') {
     final size = r.unit == 'week' ? 7 * r.interval : r.interval;
