@@ -112,4 +112,26 @@ void main() {
     expect(numOrNull(null), isNull);
     expect(numOrNull('not a number'), isNull);
   });
+
+  test('unlocking turns an object content field back into an object', () async {
+    final cipher = encryptValue(
+      key: key,
+      entity: 'task',
+      entityId: 't1',
+      field: 'origin',
+      plaintext: jsonEncode({'kind': 'import', 'from': 'mail'}),
+    );
+    await seedField('task', 't1', 'origin', cipher);
+    await db.dropOutbox(
+      (await db.pendingOps()).map((r) => r['id'] as String).toList(),
+    );
+
+    E2eeSession.instance.adoptKeyForTest(key);
+    await E2eeSession.instance.openLocalReplica(db);
+
+    expect(await readField('task', 't1', 'origin'), {
+      'kind': 'import',
+      'from': 'mail',
+    });
+  });
 }

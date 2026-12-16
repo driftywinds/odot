@@ -165,6 +165,142 @@ void main() {
     expect(E2eeSession.instance.enabled, isFalse);
     await db.close();
   });
+
+  test('enabling seals object content and the field entity; shared ones stay plain', () async {
+    final db = await OdotDb.open(path: inMemoryDatabasePath);
+    final clock = await HybridClock.load(db);
+    final wire = <String, Object?>{};
+    final client = ApiClient(
+      baseUrl: Uri.parse('https://test.invalid'),
+      jar: CookieJar(),
+      httpClient: MockClient((request) async {
+        if (request.method == 'PUT' &&
+            request.url.path == '/api/v1/encryption/keys') {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          return http.Response(
+            jsonEncode({'keys': body}),
+            201,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (request.method == 'POST' && request.url.path == '/api/v1/sync') {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          for (final op in (body['ops'] as List?) ?? const []) {
+            if (op is Map) {
+              wire['${op['entity']}:${op['entityId']}:${op['field']}'] =
+                  op['value'];
+            }
+          }
+          return http.Response(
+            '{"cursor":1,"ops":[],"applied":0,"rejected":[]}',
+            200,
+          );
+        }
+        if (request.method == 'DELETE' &&
+            request.url.path == '/api/v1/encryption/keys') {
+          return http.Response('', 204);
+        }
+        return http.Response('', 204);
+      }),
+    );
+    final engine = SyncEngine(db: db, client: client, clock: clock);
+    await engine.open();
+    final repo = Repo(db: db, clock: clock, engine: engine);
+
+    // A personal task with an object content field and a plaintext date.
+    await db.putField(
+      'task',
+      't-origin',
+      'origin',
+      {'kind': 'import', 'from': 'mail'},
+      1,
+      'dev',
+    );
+    await db.putField(
+      'task',
+      't-origin',
+      'due',
+      {'date': '2027-01-02'},
+      1,
+      'dev',
+    );
+    // A personal custom-field definition: name and default_value are
+    // content, type is not.
+    await db.putField('field', 'f-personal', 'name', 'Status', 1, 'dev');
+    await db.putField(
+      'field',
+      'f-personal',
+      'default_value',
+      'Quote',
+      1,
+      'dev',
+    );
+    await db.putField('field', 'f-personal', 'type', 'text', 1, 'dev');
+    // The same definition and a form in a shared project stay plaintext.
+    await db.putField('project', 'p-shared', 'name', 'Shared', 1, 'dev');
+    await db.putField('field', 'f-shared', 'project_id', 'p-shared', 1, 'dev');
+    await db.putField('field', 'f-shared', 'name', 'Shared field', 1, 'dev');
+    await db.putField(
+      'field',
+      'f-shared',
+      'default_value',
+      'Shared default',
+      1,
+      'dev',
+    );
+    await db.putField(
+      'form',
+      'form-shared',
+      'project_id',
+      'p-shared',
+      1,
+      'dev',
+    );
+    await db.putField('form', 'form-shared', 'name', 'Request form', 1, 'dev');
+    await db.setMeta(
+      'sync.memberships',
+      jsonEncode([
+        {
+          'projectId': 'p-shared',
+          'members': [
+            {'userId': 'u1', 'role': 'owner'},
+            {'userId': 'u2', 'role': 'editor'},
+          ],
+        },
+      ]),
+    );
+    // Seeding wrote local rows and queued their ops, as a direct write does;
+    // drop those so the wire only shows what the migration writes.
+    await db.dropOutbox(
+      (await db.pendingOps()).map((r) => r['id'] as String).toList(),
+    );
+
+    final lifecycle = E2eeLifecycle(repo: repo, client: client, engine: engine);
+    await lifecycle.enable(lifecycle.prepare('a long passphrase'));
+
+    expect(wire['task:t-origin:origin'], startsWith('enc:v1:'));
+    expect(wire.containsKey('task:t-origin:due'), isFalse);
+    expect(await _rawField(db, 'task', 't-origin', 'origin'), {
+      'kind': 'import',
+      'from': 'mail',
+    });
+    expect(wire['field:f-personal:name'], startsWith('enc:v1:'));
+    expect(wire['field:f-personal:default_value'], startsWith('enc:v1:'));
+    expect(wire.containsKey('field:f-personal:type'), isFalse);
+    // Shared project definitions and forms were not sealed.
+    expect(wire['field:f-shared:default_value'], isNull);
+    expect(
+      await _rawField(db, 'field', 'f-shared', 'default_value'),
+      'Shared default',
+    );
+    expect(wire['form:form-shared:name'], isNull);
+
+    await lifecycle.disable();
+    expect(wire['task:t-origin:origin'], {'kind': 'import', 'from': 'mail'});
+    expect(wire['field:f-personal:default_value'], 'Quote');
+
+    await db.close();
+  });
 }
 
 Future<Object?> _rawField(

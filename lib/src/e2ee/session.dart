@@ -342,13 +342,15 @@ class E2eeSession {
         !personal ||
         !isContentField(entity, field))
       return value;
-    if (value is! String || value.isEmpty || isEnvelope(value)) return value;
+    if (isEnvelope(value)) return value;
+    final text = contentToString(entity, field, value);
+    if (text == null || text.isEmpty) return value;
     return encryptValue(
       key: key,
       entity: entity,
       entityId: entityId,
       field: field,
-      plaintext: value,
+      plaintext: text,
     );
   }
 
@@ -365,7 +367,7 @@ class E2eeSession {
     final key = _accountKey;
     if (key == null || value is! String || !isEnvelope(value)) return value;
     try {
-      return decryptValue(
+      final plain = decryptValue(
         key: key,
         entity: entity,
         entityId: entityId,
@@ -373,6 +375,7 @@ class E2eeSession {
         value: value,
         ts: ts,
       );
+      return contentFromString(entity, field, plain);
     } on E2eeError {
       return '[Cannot decrypt]';
     }
@@ -485,7 +488,7 @@ List<Map<String, Object?>> _decryptReplicaRows(
         'entity': entity,
         'entity_id': entityId,
         'field': field,
-        'plain': plain,
+        'plain': contentFromString(entity, field, plain),
       });
     } on E2eeError {
       // Leave the row as-is; the UI will show [Cannot decrypt].

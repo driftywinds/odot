@@ -48,6 +48,28 @@ void main() {
     expect(isContentField('comment', 'resolved_at'), isFalse);
     expect(isContentField('note', 'shelved_at'), isFalse);
   });
+
+  test('a project form follows its project', () async {
+    final db = await OdotDb.open(path: inMemoryDatabasePath);
+    await _seed(db);
+    await db.putField('form', 'form-shared', 'project_id', 'p-shared', 1, 'a');
+    await db.putField(
+      'form',
+      'form-personal',
+      'project_id',
+      'p-personal',
+      1,
+      'a',
+    );
+    await db.putField('form', 'form-orphan', 'name', 'Contact', 1, 'a');
+    final scope = await E2eeScope.load(db);
+
+    expect(await scope.personal('form', 'form-shared'), isFalse);
+    expect(await scope.personal('form', 'form-personal'), isTrue);
+    expect(await scope.personal('form', 'form-orphan'), isTrue);
+
+    await db.close();
+  });
 }
 
 Future<void> _seed(OdotDb db) async {
