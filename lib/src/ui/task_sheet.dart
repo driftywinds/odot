@@ -359,6 +359,7 @@ class _TaskSheetState extends State<TaskSheet> {
   Future<void> _pickRepeat() async {
     final today = _todayIso();
     final reminder = await widget.repo.taskReminderOffset(widget.task.id);
+    final repeat = await widget.repo.taskReminderRepeat(widget.task.id);
     final targetId = _repeatTargetId;
     var reopen = widget.task.raw['reopen_subtasks'] == true;
     if (targetId != widget.task.id) {
@@ -372,6 +373,7 @@ class _TaskSheetState extends State<TaskSheet> {
       due: _due,
       recurrence: _recurrence,
       reminderMinutes: reminder,
+      repeatMinutes: repeat,
       reopenSubtasks: reopen,
       showReopenSubtasks: true,
     );
@@ -384,10 +386,12 @@ class _TaskSheetState extends State<TaskSheet> {
       if (!_sameDue(result.due, _due)) {
         await _setRepeatDue(result.due);
       }
-      if (result.reminderMinutes != reminder) {
-        await widget.repo.setTaskReminderOffset(
+      if (result.reminderMinutes != reminder ||
+          result.repeatMinutes != repeat) {
+        await widget.repo.setTaskReminder(
           widget.task,
-          result.reminderMinutes,
+          minutes: result.reminderMinutes,
+          repeatMinutes: result.repeatMinutes,
         );
       }
       if (result.reopenSubtasks != reopen) {

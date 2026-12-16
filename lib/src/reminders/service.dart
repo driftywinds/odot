@@ -314,11 +314,13 @@ class ReminderService {
     final projects = await repo.projects();
     final snoozes = await repo.snoozes();
     final offsets = await repo.reminderOffsets();
+    final repeats = await repo.reminderRepeats();
     await rearm(
       tasks,
       projectNames: {for (final project in projects) project.id: project.name},
       snoozes: snoozes,
       offsets: offsets,
+      repeats: repeats,
     );
   }
 
@@ -329,9 +331,10 @@ class ReminderService {
     Map<String, String> projectNames = const {},
     Map<String, DateTime> snoozes = const {},
     Map<String, int> offsets = const {},
+    Map<String, int> repeats = const {},
   }) {
     final run = _queue.then(
-      (_) => _rearmNow(tasks, projectNames, snoozes, offsets),
+      (_) => _rearmNow(tasks, projectNames, snoozes, offsets, repeats),
     );
     _queue = run.catchError((Object _) {});
     return run;
@@ -342,6 +345,7 @@ class ReminderService {
     Map<String, String> projectNames,
     Map<String, DateTime> snoozes,
     Map<String, int> offsets,
+    Map<String, int> repeats,
   ) async {
     try {
       await init();
@@ -400,6 +404,7 @@ class ReminderService {
             entry.key: tz.TZDateTime.from(entry.value, tz.local),
         },
         offsets: offsets,
+        repeats: repeats,
       );
       final wanted = {for (final reminder in plan) reminder.id};
       for (final request in pending) {
@@ -554,6 +559,15 @@ class ReminderService {
     try {
       await init();
       await _plugin.cancel(id: reminderId(taskId, day));
+      // A repeating reminder's other fires share its payload: acting on one
+      // takes the whole occurrence out of the shade, not just the first alarm.
+      final wanted = '$taskId|$day';
+      final active = await _plugin.getActiveNotifications();
+      for (final notification in active) {
+        final id = notification.id;
+        if (id == null || id == _testNowId || id == _testLaterId) continue;
+        if (notification.payload == wanted) await _plugin.cancel(id: id);
+      }
     } on Object catch (e) {
       await DebugLog.add('dismiss $taskId|$day failed: $e', source: _source);
     }

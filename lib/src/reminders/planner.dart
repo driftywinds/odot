@@ -12,6 +12,7 @@ class PlannedReminder {
     required this.at,
     required this.title,
     required this.body,
+    this.payloadDay,
   });
 
   /// Stable across re-plans: the same occurrence replaces the same alarm.
@@ -22,7 +23,11 @@ class PlannedReminder {
   final String title;
   final String body;
 
-  String get payload => '$taskId|$day';
+  /// The occurrence day actions use, when it differs from the day this fire
+  /// lands on (a repeating reminder crossing midnight belongs to its occurrence).
+  final String? payloadDay;
+
+  String get payload => '$taskId|${payloadDay ?? day}';
 }
 
 /// The reminder time for a task that has a date but no time.
@@ -42,6 +47,12 @@ int reminderId(String taskId, String day) {
 /// Pure: no plugin, no clock, no repository. A task with the date but no time uses
 /// [defaultTime], and the wall-clock time is built in [zone] so a 9:00 reminder
 /// stays 9:00 across a daylight-saving change.
+///
+/// A relative reminder with `repeat_minutes` (15..1440) fires again every that
+/// many minutes after its current occurrence's reminder time while the task is
+/// open (repeating-reminders D2). Odot has no server push, so the chain is
+/// armed ahead within [window] and bounded by [maxCount]; occurrence reminders
+/// are placed first and repeat fires fill what is left.
 List<PlannedReminder> planReminders(
   Iterable<Task> tasks, {
   required DateTime now,
@@ -52,6 +63,7 @@ List<PlannedReminder> planReminders(
   Map<String, String> projectNames = const {},
   Map<String, tz.TZDateTime> snoozedUntil = const {},
   Map<String, int> offsets = const {},
+  Map<String, int> repeats = const {},
 }) {
   final today = _iso(now);
   final to = _iso(now.add(window));
@@ -73,16 +85,20 @@ List<PlannedReminder> planReminders(
       if (!task.isDeleted && task.isCompleted && task.raw['series_id'] != null)
         '${task.raw['series_id']}|${task.raw['occurrence_date']}',
   };
-  final candidates = tasks.where(
-    (task) =>
-        !task.isDeleted &&
-        !task.isCompleted &&
-        task.raw['series_id'] ==
-            null && // a finished occurrence is history, not a reminder
-        task.dueDate != null,
-  );
+  final candidates = tasks
+      .where(
+        (task) =>
+            !task.isDeleted &&
+            !task.isCompleted &&
+            task.raw['series_id'] ==
+                null && // a finished occurrence is history, not a reminder
+            task.dueDate != null,
+      )
+      .toList();
 
-  final out = <PlannedReminder>[];
+  final bases = <PlannedReminder>[];
+  // The occurrence reminders of each task, so a repeat fire never doubles one.
+  final baseTimesByTask = <String, Set<int>>{};
   for (final (day, task) in occurrencesBetween(candidates, from, to)) {
     final time = task.dueTime ?? defaultTime;
     final parts = time.split(':');
@@ -106,9 +122,12 @@ List<PlannedReminder> planReminders(
     final at =
         snoozedUntil[snoozeKey] ??
         base.subtract(Duration(minutes: offsets[task.id] ?? 0));
+    baseTimesByTask
+        .putIfAbsent(task.id, () => <int>{})
+        .add(at.millisecondsSinceEpoch);
     if (!at.isAfter(now)) continue;
 
-    out.add(
+    bases.add(
       PlannedReminder(
         id: reminderId(task.id, day),
         taskId: task.id,
@@ -119,9 +138,86 @@ List<PlannedReminder> planReminders(
       ),
     );
   }
-  out.sort((a, b) => a.at.compareTo(b.at));
-  return out.take(maxCount).toList();
+  bases.sort((a, b) => a.at.compareTo(b.at));
+  final planned = bases.take(maxCount).toList();
+  final remaining = maxCount - planned.length;
+  if (remaining > 0 && repeats.isNotEmpty) {
+    final extras = <PlannedReminder>[];
+    final windowEnd = now.add(window).millisecondsSinceEpoch;
+    for (final task in candidates) {
+      final every = repeats[task.id];
+      if (every == null || every < 15 || every > 1440) continue;
+      final anchorDay = task.dueDate;
+      if (anchorDay == null) continue;
+      final time = task.dueTime ?? defaultTime;
+      final parts = time.split(':');
+      final hour = int.tryParse(parts.first) ?? 9;
+      final minute = parts.length > 1 ? int.tryParse(parts.last) ?? 0 : 0;
+      final date = DateTime.tryParse(anchorDay);
+      if (date == null) continue;
+      // The current occurrence's reminder; its snooze wins over its due time.
+      var anchorAt =
+          snoozedUntil['${task.id}|$anchorDay'] ??
+          tz.TZDateTime(
+            zone,
+            date.year,
+            date.month,
+            date.day,
+            hour,
+            minute,
+          ).subtract(Duration(minutes: offsets[task.id] ?? 0));
+      if (finished.contains('${task.id}|$anchorDay')) {
+        // That occurrence is done; the next remaining occurrence's reminder
+        // starts the chain instead.
+        PlannedReminder? first;
+        for (final base in bases) {
+          if (base.taskId == task.id) {
+            first = base;
+            break;
+          }
+        }
+        if (first == null) continue;
+        anchorAt = first.at;
+      }
+      final step = every * 60000;
+      final fromMs = anchorAt.millisecondsSinceEpoch;
+      final ahead = now.millisecondsSinceEpoch - fromMs;
+      var slot = fromMs + ((ahead <= 0 ? 0 : ahead ~/ step) + 1) * step;
+      if (slot <= fromMs) slot = fromMs + step;
+      final times = baseTimesByTask[task.id] ?? const <int>{};
+      final title = task.title.isEmpty ? 'Task' : task.title;
+      var emitted = 0;
+      while (slot < windowEnd && emitted < maxCount) {
+        if (!times.contains(slot)) {
+          final at = tz.TZDateTime.from(
+            DateTime.fromMillisecondsSinceEpoch(slot, isUtc: true),
+            zone,
+          );
+          extras.add(
+            PlannedReminder(
+              id: reminderId(task.id, '$anchorDay@$slot'),
+              taskId: task.id,
+              day: _iso(at),
+              payloadDay: anchorDay,
+              at: at,
+              title: title,
+              body: _body(task, _iso(at), today, _clockOf(at), projectNames),
+            ),
+          );
+          emitted++;
+        }
+        slot += step;
+      }
+    }
+    extras.sort((a, b) => a.at.compareTo(b.at));
+    planned.addAll(extras.take(remaining));
+    planned.sort((a, b) => a.at.compareTo(b.at));
+  }
+  return planned;
 }
+
+String _clockOf(tz.TZDateTime at) =>
+    '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
 
 /// `Project · Today 9:00` — the project when there is one, then the day and time.
 String _body(
