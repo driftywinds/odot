@@ -101,6 +101,35 @@ void main() {
     expect({date.color, time.color, priority.color}, hasLength(3));
   });
 
+  testWidgets('a start phrase becomes one start card with its date and time', (
+    tester,
+  ) async {
+    final repo = await buildRepo(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: NewTaskSheet(repo: repo, projects: const []),
+        ),
+      ),
+    );
+
+    await type(tester, 'Write report start tomorrow 9am');
+
+    final tomorrow = DateTime.now().add(const Duration(days: 1));
+    final iso =
+        '${tomorrow.year.toString().padLeft(4, '0')}-'
+        '${tomorrow.month.toString().padLeft(2, '0')}-'
+        '${tomorrow.day.toString().padLeft(2, '0')}';
+    expect(find.text('Starts $iso 09:00'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(ValueChip),
+        matching: find.byIcon(Icons.play_circle_outline),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('the cross un-reads a card but keeps the words', (tester) async {
     final repo = await buildRepo(tester);
     await tester.pumpWidget(

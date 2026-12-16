@@ -33,6 +33,7 @@ const Vocabulary es = Vocabulary(
   before: ['el', 'para'],
   deadlineWords: ['fecha límite', 'plazo'],
   byWords: [],
+  startOnWords: ['inicio', 'empieza', 'comienza'],
   somedayWords: ['algún día'],
   // Time sectors (time-sectors D8), read only while the switch is on; "next week" alone stays a date.
   sectorPhrases: {

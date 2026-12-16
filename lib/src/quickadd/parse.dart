@@ -91,6 +91,8 @@ class ParseResult {
     required this.title,
     required this.due,
     required this.deadline,
+    required this.startDate,
+    required this.startTime,
     required this.start,
     required this.sector,
     required this.evening,
@@ -112,6 +114,12 @@ class ParseResult {
 
   /// "YYYY-MM-DD" from a deadline phrase ("deadline friday"), or null.
   final String? deadline;
+
+  /// "YYYY-MM-DD" from a start phrase ("start friday", quick-add-start), or null.
+  final String? startDate;
+
+  /// "HH:MM" after that start phrase ("start friday 9am"), or null.
+  final String? startTime;
 
   /// "someday" from a someday phrase on a line without a date, or null.
   final String? start;
@@ -276,6 +284,7 @@ ParseResult parse(String line, ParseContext ctx) {
   ({int value, Span span})? estimate;
   int? spent;
   ({String value, Span span})? deadline;
+  ({String date, String? time, Span span})? startPhrase;
   Span? evening;
   ({String value, Span span})? dayPart;
   // A part phrase sets one part: the evening flag or a day part, never both.
@@ -361,6 +370,18 @@ ParseResult parse(String line, ParseContext ctx) {
         deadline = (value: dl.date, span: span);
         // A deadline has no time: a time right after it stays in the title.
         i = matchTimeAt(tokens, dl.to, dctx)?.to ?? dl.to;
+        continue;
+      }
+    }
+
+    // A start word directly before a date (or a time alone): "start friday 9am"
+    // (quick-add-start D1). The first start phrase wins.
+    if (startPhrase == null) {
+      final sm = matchStartAt(tokens, i, dctx);
+      final span = sm != null ? _spanOf(line, tokens, sm.from, sm.to) : null;
+      if (sm != null && span != null && !_overlaps(span, dismissed)) {
+        startPhrase = (date: sm.date, time: sm.time, span: span);
+        i = sm.to;
         continue;
       }
     }
@@ -484,6 +505,7 @@ ParseResult parse(String line, ParseContext ctx) {
       date == null &&
       time == null &&
       deadline == null &&
+      startPhrase == null &&
       recurrence == null;
 
   Due? due;
@@ -546,6 +568,8 @@ ParseResult parse(String line, ParseContext ctx) {
   if (parked) chip('someday', [someday], 'someday');
   if (sectored) chip('sector', [sector.span], sector.value);
   if (deadline != null) chip('deadline', [deadline.span], deadline.value);
+  if (startPhrase != null)
+    chip('start', [startPhrase.span], Due(startPhrase.date, startPhrase.time));
   if (project != null) chip('project', [project.span], project.id);
   for (final l in labels) {
     chip('label', [l.span], l.value);
@@ -564,6 +588,8 @@ ParseResult parse(String line, ParseContext ctx) {
     ], tokenized.quoteSpans),
     due: due,
     deadline: deadline?.value,
+    startDate: startPhrase?.date,
+    startTime: startPhrase?.time,
     start: parked ? 'someday' : null,
     sector: sectored ? sector.value : null,
     evening: evening != null,

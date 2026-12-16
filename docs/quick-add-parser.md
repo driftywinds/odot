@@ -17,9 +17,10 @@ Write report tomorrow #work @call p2 +45m
 }
 ```
 
-It is a port of the web app's `web/src/lib/nlp` (OpenTodo v1.5.0, including the
-v1.8 dashed-range rule), kept behaviour-identical and checked against the **same
-306 shared test vectors** the web and Go implementations run
+It is a port of the web app's `web/src/lib/nlp` (OpenTodo v1.5.0, with the later
+grammar for the v1.8 dashed-range rule, the v1.21/1.22 recurrence rule forms and
+the `start` keyword), kept behaviour-identical and checked against the **same
+316 shared test vectors** the web and Go implementations run
 (`test/quickadd/quickadd.vectors.json`). It runs
 entirely on the device, so the preview works offline and updates as you type.
 
@@ -45,7 +46,7 @@ flowchart LR
   L[line] --> T[tokenize<br/>tokens + spans + quotes]
   T --> A{{one token at a time}}
   A -->|"#work @call p1 ~deep +30m 30m/2h"| AT[attributes.dart<br/>single-token matchers]
-  A -->|"phrases"| G[date · time · recurrence · reminder · deadline · evening · part · sector · someday]
+  A -->|"phrases"| G[date · time · recurrence · reminder · deadline · start · evening · part · sector · someday]
   AT --> R[collected attributes]
   G -->|longest match wins| R
   R --> C[chips in line order]
@@ -77,8 +78,11 @@ in this order:
 1. **Single-token attributes** (`#`, `@`, `~`, `p1`, durations). The first
    `#project` and the first priority win; every `@label` accumulates, and every
    `~energy` token is collected with the **last** one setting the value.
-2. **Deadline words** — `deadline friday`, `by friday` (a `by` date followed by
-   a time stays a due date instead).
+2. **Deadline and start words** — `deadline friday`, `by friday` (a `by` date
+   followed by a time stays a due date instead); `start friday 9am` (a start
+   word with a date and an optional time, or with a time alone which starts
+   today). The first of each wins; with neither a date nor a time after it, a
+   start word stays text.
 3. **Evening / part words** — `tonight`, `this evening`; `this morning` /
    `this afternoon` when the account uses day parts. These also set today as the
    date when none came first.
@@ -116,6 +120,7 @@ English, a project named *Work* (`w`).
 | `Call Sam tomorrow 3pm p1` | `Call Sam` | due `2026-10-10 15:00`, priority 1 |
 | `Write report tomorrow #work @call p2 +45m` | `Write report` | due `2026-10-10`, project `w`, label `call`, priority 2, estimate 45 min |
 | `Pay rent deadline friday` | `Pay rent` | deadline `2026-10-16` (no time: a time after a deadline stays in the title) |
+| `Write report start friday 9am` | `Write report` | start `2026-10-16 09:00` (a start without a date or time stays text) |
 | `Tidy desk tonight` | `Tidy desk` | due today, evening flag |
 | `Read paper someday` | `Read paper` | parked (`start: someday`), no date |
 | `Draft ~deep 30m/2h` | `Draft` | energy deep (if energy is on); spent 30 min of a 2 h estimate |
@@ -206,6 +211,7 @@ and colour of that kind:
 | recurrence | `repeat` | `#8B5CF6` purple |
 | reminder | `notifications` | `#EC4899` pink |
 | deadline | `event_busy` | `#EF4444` red |
+| start | `play_circle` | `#14B8A6` teal |
 | evening / part of day | `nights_stay` / `wb_sunny` | `#6366F1` indigo |
 | someday / sector | `snooze` / `date_range` | `#14B8A6` teal |
 | project / parent | `folder` / `account_tree` | `#22C55E` green |

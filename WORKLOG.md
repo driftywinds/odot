@@ -22,8 +22,9 @@ phrases, reopening subtasks on a repeating task, start time with the quick-add
 - **Recurrence:** port the multi-day-of-month and every-N-months-on-an-ordinal-
   weekday forms from upstream `web/src/lib/recurrence.ts` with shared vectors.
 - **Start time:** wall-minute deferral (upstream's `startClock`), clear
-  `start_time` when `start` is cleared/someday, keep it on occurrence records,
-  port `startOnWords` for quick add.
+  `start_time` when `start` is cleared or parked in Someday, keep it on a date
+  move, and port `startOnWords` for quick add. Occurrence records do not copy
+  `start_time`, matching upstream's `recordFields`.
 - **Repeating reminders:** derived firings from `repeat_minutes`, bounded local
   chain (Odot has no server push), editor option.
 - **Existing encrypted accounts** are a known limit of this alignment: fields
@@ -39,8 +40,9 @@ notes rewritten per release; IMPACT gaps list updated when the items land.
 - [x] E2EE content-table alignment + test; PR #30 (`915aab5`); merged.
 - [x] Recurrence grammar (multi-monthday, N-months-on-weekday) + vectors; PR; merged.
 - [x] Reopen subtasks on repeat (completion + toggle); PR; merged.
-- [ ] dev7 release + notes
-- [ ] Start time + quick-add `start`; PR; merge
+- [x] dev7 release (`v1.9.11-dev7`) + notes; arm64-only APK + SHA256SUMS, the
+      slim `-dev` build path proven.
+- [x] Start time + quick-add `start`; PR #33; merged.
 - [ ] dev8 release + notes
 - [ ] Repeating reminders; PR; merge
 - [ ] dev9 release + notes; IMPACT gaps final update
@@ -57,6 +59,17 @@ notes rewritten per release; IMPACT gaps list updated when the items land.
   only completion reopens (a skipped occurrence does not), and a descendant
   with its own rule or one in the Trash is left alone; un-ticking a series in
   Odot does not re-complete the reopened subtasks.
+- Start time follows upstream `views.ts`/`startClock`: `isDeferred`/`isStarted`
+  read a module wall-minute clock (`lib/src/data/start_clock.dart`) and the home
+  screen rebuilds when a tick crosses a timed start; `Repo.setStart` clears
+  `start_time` with the date or Someday and keeps it across date moves; records
+  omit it, as upstream `recordFields` does. Quick add gains `startOnWords` in
+  all seven languages; the 10 v1.21/v1.22 start vectors were added to the shared
+  fixture (316 cases) and all pass. Composer cards show `Starts <date> [time]`.
+- The task sheet's start menu now carries Start time rows (add/change/clear)
+  and the start chip shows the time. `task_sheet_test`'s 50 ms series read can
+  miss under concurrent load (failed once in a targeted multi-file run, passed
+  alone and in the full suite).
 
 **Validation:**
 - Slice 1: format clean, `flutter analyze` clean, `flutter test --exclude-tags
@@ -65,8 +78,15 @@ notes rewritten per release; IMPACT gaps list updated when the items land.
   skipped (new `test/rule_vectors_test.dart` + shared vectors fixture).
 - Slice 3: format clean, `flutter analyze` clean, full suite 852 passed / 1
   skipped (3 completion tests + 2 repeat-sheet widget tests).
+- Slice 4: format clean, `flutter analyze` clean, full suite 866 passed / 1
+  skipped (10 start vectors, `test/start_time_test.dart`, composer start-card
+  test).
 
-**Release:** not started.
+**Release:** `v1.9.11-dev7` at
+https://github.com/driftywinds/odot/releases/tag/v1.9.11-dev7 — notes rewritten
+and read back, `isPrerelease` still true, assets only
+`odot-1.9.11-dev7-arm64-v8a.apk` and `SHA256SUMS` (the slim `-dev` path).
+dev8/dev9 pending.
 
 ## 2026-12-16 17:10 — Impact of OpenTodo 1.21.1 and 1.22.1
 

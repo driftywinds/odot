@@ -83,6 +83,7 @@ class Vocabulary {
     required this.before,
     required this.deadlineWords,
     required this.byWords,
+    required this.startOnWords,
     required this.somedayWords,
     required this.sectorPhrases,
     required this.eveningWords,
@@ -151,6 +152,11 @@ class Vocabulary {
   /// "by" words, also in [before]: directly before a date phrase they make it the
   /// deadline, unless a time follows the date.
   final List<String> byWords;
+
+  /// Words that make a directly following date phrase (or a time alone) the
+  /// start: "start friday 9am", "Beginn Freitag", "inicio viernes"
+  /// (quick-add-start D1).
+  final List<String> startOnWords;
 
   /// Words that park a task when the line has no date (someday-and-evening D6).
   final List<String> somedayWords;

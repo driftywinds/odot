@@ -101,7 +101,12 @@ Map<String, Object?> toTaskInput(
   final out = <String, Object?>{'title': r.title};
   if (r.due != null) out['due'] = r.due!.toJson();
   if (r.deadline != null) out['deadline'] = r.deadline;
-  if (r.start != null) out['start'] = r.start;
+  if (r.startDate != null) {
+    out['start'] = r.startDate;
+    if (r.startTime != null) out['start_time'] = r.startTime;
+  } else if (r.start != null) {
+    out['start'] = r.start;
+  }
   if (r.sector != null) out['sector'] = r.sector;
   if (r.evening) {
     out['evening'] = true;
@@ -229,6 +234,11 @@ String chipLabel(
       return due.time == null ? due.date : '${due.date} ${due.time}';
     case 'deadline':
       return 'Deadline $value';
+    case 'start':
+      final start = value as Due;
+      return start.time == null
+          ? 'Starts ${start.date}'
+          : 'Starts ${start.date} ${start.time}';
     case 'someday':
       return 'Someday';
     case 'sector':

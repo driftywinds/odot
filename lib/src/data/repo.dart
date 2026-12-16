@@ -328,6 +328,19 @@ class Repo {
     await db.putField(entity, entityId, field, value, ts, engine.device);
   }
 
+  /// Sets a task's start date and keeps `start_time` honest (start-time D1): a
+  /// date change keeps the time, while clearing the date or parking the task in
+  /// Someday clears it in the same action.
+  Future<void> setStart(Task task, String? start) async {
+    final row = await db.entity('task', task.id);
+    final hadTime =
+        (row?['start_time']?.toString() ?? '').isNotEmpty ||
+        (task.raw['start_time']?.toString() ?? '').isNotEmpty;
+    final drop = (start == null || start == 'someday') && hadTime;
+    await setField('task', task.id, 'start', start);
+    if (drop) await setField('task', task.id, 'start_time', null);
+  }
+
   /// Saves a task note through the real Yjs document. The Markdown text is
   /// folded into `notes_doc` under this write's clock and the server-facing
   /// `description` is its projection, so a rich-note client and Odot agree on

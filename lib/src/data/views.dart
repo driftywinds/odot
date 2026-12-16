@@ -3,6 +3,8 @@
 /// Anytime/Someday cases are pinned by `test/fixtures/*.vectors.json`.
 library;
 
+import 'start_clock.dart';
+
 bool _completed(Map<String, Object?> t) => t['completed_at'] != null;
 bool _deleted(Map<String, Object?> t) => t['deleted_at'] != null;
 
@@ -60,17 +62,26 @@ bool inInboxOf(
 /// Parked in Someday.
 bool isSomeday(Map<String, Object?> t) => start(t) == 'someday';
 
-/// A start date still in the future.
+/// A timed start still ahead of the clock on its own day: the task is deferred
+/// until that minute (start-time D2).
+bool _timeAhead(Map<String, Object?> t, String today) {
+  if (start(t) != today) return false;
+  final at = startMoment(t);
+  return at != null && at.compareTo(startClock) > 0;
+}
+
+/// A start date still in the future, or a timed start later today.
 bool isDeferred(Map<String, Object?> t, String today) =>
     start(t).isNotEmpty &&
     start(t) != 'someday' &&
-    start(t).compareTo(today) > 0;
+    (start(t).compareTo(today) > 0 || _timeAhead(t, today));
 
 /// A start date that has come: the task stays in Today until handled.
 bool isStarted(Map<String, Object?> t, String today) =>
     start(t).isNotEmpty &&
     start(t) != 'someday' &&
-    start(t).compareTo(today) <= 0;
+    start(t).compareTo(today) <= 0 &&
+    !_timeAhead(t, today);
 
 /// Neither parked nor deferred.
 bool isActive(Map<String, Object?> t, String today) =>

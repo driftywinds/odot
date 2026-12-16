@@ -12,6 +12,7 @@ import '../data/list_options.dart';
 import '../data/models.dart';
 import '../data/occurrences.dart';
 import '../data/recurrence.dart';
+import '../data/start_clock.dart';
 import '../data/stats.dart';
 import '../data/views.dart';
 import '../e2ee/session.dart';
@@ -146,6 +147,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _syncFlash = false;
   bool _refreshing = false;
   Timer? _syncTimer;
+  Timer? _startClockTimer;
 
   /// Mirrors the device preference so the card can appear/disappear when the
   /// setting changes while this screen is still underneath Settings.
@@ -178,6 +180,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ReminderService.instance.pendingTask.addListener(_openPendingFromWidget);
     ReminderService.instance.pendingNewTask.addListener(_openPendingNewTask);
     _calendarDay = _today;
+    _startClockTimer = Timer.periodic(
+      const Duration(seconds: 20),
+      (_) => _tickStartClock(),
+    );
     unawaited(_loadNewNoteMode());
     _searchField.addListener(() {
       final text = _searchField.text;
@@ -192,6 +198,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       unawaited(_maybeOnboardNotifications());
       unawaited(_maybeNudgeBackup());
     });
+  }
+
+  /// Rebuilds the lists when the clock passes a timed start, so a task that
+  /// starts at 09:00 enters Today then and not before (start-time D2).
+  void _tickStartClock() {
+    if (!mounted) return;
+    if (advanceStartClock(_tasks.map((task) => task.raw), DateTime.now())) {
+      setState(() {});
+    }
   }
 
   Future<void> _maybeOnboardNotifications() async {
@@ -270,6 +285,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ReminderService.instance.pendingNewTask.removeListener(_openPendingNewTask);
     WidgetsBinding.instance.removeObserver(this);
     _syncTimer?.cancel();
+    _startClockTimer?.cancel();
     _searchField.dispose();
     super.dispose();
   }
@@ -363,6 +379,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final filterFuture = repo.db.meta('ui.quick_filter');
     final collapsedFuture = repo.db.meta('ui.collapsed');
     final tasks = await tasksFuture;
+    // A timed start that passed while the app was not ticking is due now.
+    advanceStartClock(tasks.map((task) => task.raw), DateTime.now());
     final projects = await projectsFuture;
     final workspaces = await workspacesFuture;
     final memberships = await membershipsFuture;
