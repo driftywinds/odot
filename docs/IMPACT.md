@@ -3,16 +3,20 @@
 One running compatibility record, kept up to date after each OpenTodo release.
 **Do not create a new `opentodo-x.y-impact.md`; add a new entry here.**
 
-Last checked: **13 December 2026** against OpenTodo **v1.20.0**.
+Last checked: **16 December 2026** against OpenTodo **v1.22.1**.
 
 ## Current status
 
-- **Odot target:** OpenTodo **v1.20.0** (`/api/v1`).
-- **Supported servers:** OpenTodo **v1.5.0 through v1.20.x**.
-- **Odot build:** current release works without a compatibility change.
-- **Server migrations:** none. v1.20.0 adds one startup column
-  (`task_pages.include_comments`, default 0) through `lateColumns`; there is no
-  versioned migration and no new mandatory setting.
+- **Odot target:** OpenTodo **v1.22.1** (`/api/v1`).
+- **Supported servers:** OpenTodo **v1.5.0 through v1.22.x**.
+- **Odot build:** sync needs no compatibility change; the follow-ups a v1.21+
+  account exposes are listed under 1.21.1 below (custom-field encryption, two
+  recurrence rule forms, the pre-sign-in version label, and four optional
+  behaviour items).
+- **Server migrations:** `0084` (1.21.1, one side table for a calendar shared
+  with a workspace) and `0085` (1.22.1, one side table for a task feed without
+  habits). Both are additive, server-only and never synced; no new mandatory
+  setting.
 
 The OpenTodo 1.x promise still holds: routes, task fields and error codes are
 added, not removed or changed. Odot keeps its field-level local replica and
@@ -48,6 +52,155 @@ guide. Odot is a **Path 3 (full offline)** client.
 No guide change is required for OpenTodo 1.20 compatibility.
 
 ## Version history
+
+### 1.22.1 — 16 December 2026
+
+An Apple Watch app, Siri shortcuts, native iPad screens, a quieter first run for
+new accounts, Swedish, group by assignee, `start` in quick add, workspace on a
+view's rows, the camera in the Android app, an NFC link that completes a task,
+calendar account sync states, a task feed without habits and clearer token
+guidance. **One additive side-table migration (`0085`).** `v1.22.0` was tagged
+but never published (a failed check); its changes folded into this release.
+
+Checked against the tag: `docs/openapi.json`, `docs/sync.md`,
+`docs/quick-add.md`, `docs/api.md`, `docs/build-a-client.md`,
+`internal/sync/ops.go` and `internal/httpapi/quickadd.go` were diffed between
+`v1.21.1` and `v1.22.1`.
+
+- **API surface: 336 paths and 483 operations, up from 482.** One operation
+  added, none removed: `PATCH /api/v1/calendar-feeds/feed` (`includeHabits`).
+- **The sync wire protocol is unchanged**, and `MinClientVersion` is still 1.
+  - `user_prefs.tips` — comma-separated one-time suggestion ids (`habit`,
+    `repeat`); clients keep ids they do not know.
+  - A view's `hidden_props` may carry `+workspace`, the opt-in token for showing
+    a row's workspace. Clients ignore unknown property names, as before.
+  - `task.start_time` (from 1.21.1) is now written by quick add with a start
+    date, e.g. `Write report start friday 9am`.
+- **Quick add's grammar gains `start` / `starts` before a date**, with an
+  optional time after it, per language. `starting` still gives a recurrence
+  rule its first date.
+- **The client guide answers its open questions:** poll no more often than every
+  30 s, or every 5 minutes with the live stream; the generated OpenAPI op schema
+  types `value` as any JSON and does not require `actor`/`seq`; a server ignores
+  unknown `features`. Odot already follows all three.
+- **Server: migration `0085_calendar_feed_without_habits`** adds one side table
+  (server-only, never synced). No new mandatory setting.
+- **Official apps only:** the Apple Watch app, Siri, native iPad screens, the
+  Android camera and the NFC completion link.
+
+**Effect on Odot: none required.** Current builds sync against v1.22.1. Two
+optional parity items are new data or new product surface:
+
+- **Swedish** (`sv`, a community translation) joins the catalogues Odot does not
+  port yet (Czech from 1.18.0); Odot's ten shipped interface languages are
+  unchanged, and it ports seven quick-add vocabularies.
+- **The quick-add `start` keyword** is not in Odot's port (and neither are the
+  recurrence phrases for the two rule forms added in 1.21.1, below); Odot sets a
+  start date in the task sheet. See the gaps list at the end of this file.
+
+### 1.21.1 — 14 December 2026
+
+Shared workspace calendars, repeating tasks that grow up (reopen subtasks,
+several days of the month, every N months on an ordinal weekday, completed
+history and an editable completion time), repeating reminders, a start time,
+custom-field defaults, app lock / mutual TLS / image and PDF viewing in the
+official Android app, the server version hidden from visitors, and security
+fixes. **One additive side-table migration (`0084`).** `v1.21.0` was tagged but
+never published (a failed check); its changes folded into this release.
+
+Checked against the tag: `docs/openapi.json`, `docs/sync.md`,
+`docs/recurrence.md`, `docs/api.md`, `docs/build-a-client.md`,
+`docs/stability.md`, `internal/sync/{ops,kinds,kindnames,entitychecks,status,recurring}.go`
+and `internal/httpapi/workspaces.go` were diffed between `v1.20.0` and `v1.21.1`.
+
+- **API surface: 336 paths and 482 operations, up from 334 and 480.** Two
+  operations added, none removed: `GET /api/v1/views/{id}/tasks` (the tasks a
+  saved view matches, in its sort) and `PUT /api/v1/daily-notes/{day}` (open or
+  create a day's daily note).
+- **The sync wire protocol is unchanged**, and `MinClientVersion` is still 1, so
+  a v1.21 server accepts every 1.x client. The op schema adds six fields and two
+  value kinds:
+  - `task.start_time` — `"HH:MM"` (00:00–23:59) or null, the wall time a dated
+    `start` begins at; on that day the task stays out of Today until then. Read
+    only while `start` is a date, and cleared by the app in the batch that makes
+    `start` null or `"someday"`.
+  - `reminder.repeat_minutes` — whole minutes 15–1440 or null; once `fire_at`
+    has passed, a time reminder fires again every that many minutes while its
+    task is open. Firings are derived on each device and on the server, never
+    written.
+  - `task.habit_ask` (boolean) and `task.reopen_subtasks` (boolean): ask how much
+    at a habit check-in; reopen completed subtasks when a repeating task rolls.
+  - `field.default_value` — **content** (encrypted on an encrypted account): the
+    value a task created where the field applies starts with.
+  - `goal.weight` — a sub-goal's share of its parent's progress.
+- **Attachment URLs may be app links** (`obsidian://…`, etc.), not only
+  http(s); `entitychecks.go` accepts them through `origin.IsAppLink`, and public
+  pages show them as plain text. Downloads and uploads are unchanged.
+- **`POST /api/v1/workspaces/{id}/members` accepts `userId`** beside `email`, to
+  add the caller's own agent account. The generated OpenAPI now lists both as
+  required, but the handler takes either (`workspaces.go`); Odot's email-only
+  call is unaffected.
+- **The server version is hidden from signed-out visitors** (#2827):
+  `/healthz`, `/api/v1/health`, `/api/v1/auth/status` and
+  `/api/v1/openapi.json` return an empty `version` unless the request carries a
+  session or API token. The field stays present; the OpenAPI description now
+  says the API's own version, `1`.
+- **Failed sign-ins and quick-add parses now send `Retry-After`** on their 429
+  answers.
+- **Server: migration `0084_calendar_subscription_workspaces`** — one side table
+  holding the workspace a subscribed calendar is shared with; server-only, never
+  synced, no new mandatory setting. Calendar subscriptions themselves are server
+  tables under `/api/v1/calendar-feeds`, not sync entities.
+- **Not applicable to companion clients:** the official apps' app lock, client
+  certificates and attachment viewer, the web board's assignee columns and
+  drag-pan, and the calendar subscription management UI.
+
+**Effect on Odot: no sync compatibility change, but four findings and four
+optional behaviour gaps.** Current builds work against v1.21.1; the supported
+range extends to v1.22.x.
+
+1. **Custom-field definitions are not covered by Odot's E2EE content table.**
+   Odot lists the entity as `custom_field` (`lib/src/e2ee/fields.dart`); the op
+   schema's entity is `field` (`name`, `options` and now the content field
+   `default_value`). `lifecycle.migrate` and `seal` match by the synced entity
+   name, so enabling encryption through Odot leaves a custom field definition's
+   `name`, `options` and `default_value` plaintext on the server. Odot creates
+   no custom fields itself; this shows on accounts whose fields were defined in
+   the web app, and it is the same completeness class as the 1.20.0
+   `comment.anchor` fix. Fix: key the entry `field` and include `default_value`.
+2. **Two new recurrence rule forms do not parse in Odot** (`lib/src/quickadd/rule.dart`):
+   several days of a month (`every 1st, 15th` / `every 10th and 25th`) and every
+   N months on an ordinal weekday (`every 6 months on the last weekday`,
+   `every 3 months on the 2nd tuesday`). `parseRule` fails (`unexpected ","`,
+   `unexpected "and"`, `unexpected "on"`). A task carrying one still syncs and
+   displays (`recurrenceLabel` shows the raw rule) but `setCompleted` treats it
+   as a one-off: ticking it completes the task and ends the series instead of
+   rolling to the next occurrence. That is exactly the documented old-client
+   behaviour in `docs/recurrence.md` (a 1.0 device shows such a rule as text and
+   completing ends the series), so it is degraded rather than corrupted — but
+   it is the one place a v1.21+ task behaves differently in Odot. Extend the
+   ported grammar and shared vectors.
+3. **The pre-sign-in version label reads `v?`.** Odot's connect screen calls
+   `/api/v1/health` unauthenticated and shows `serverVersionLabel(version)`; on
+   v1.21.1+ that response carries an empty version. After sign-in `AppState`
+   re-calls health with the session and Settings/Home show the real version.
+   Cosmetic: hide the label before sign-in or say it appears after sign-in.
+4. **`start_time` is ignored.** Odot's view rules start a task at the beginning
+   of its `start` day, so a task with `start_time: "09:00"` appears in Today all
+   day instead of from 09:00. Odot also never clears `start_time` when it sets
+   `start` to null (the server accepts it; the field is read only while `start`
+   is a date).
+5. **`reopen_subtasks` is ignored.** Ticking a repeating task in Odot rolls the
+   series without reopening completed subtasks that have no rule of their own
+   (the web app reopens them in the completion batch).
+6. **`repeat_minutes` is ignored.** Odot schedules one local notification from
+   `fire_at`; a repeating reminder set in the web app rings once in Odot.
+7. **App-link attachments open by sharing their URL text**, with no scheme
+   check, so `obsidian://…` rows arrive and open without error; nothing to fix.
+
+**No change needed for:** `goal.weight` (Goals is out of scope), `habit_ask` (no
+Habits UI), `user_prefs.tips`, `hidden_props` tokens, the daily-note and
+view-tasks routes, the rate-limit headers, or the official-app features.
 
 ### 1.20.0 — 12 December 2026
 
@@ -360,7 +513,7 @@ opaque in the replica.
 
 ### API surface Odot relies on
 
-The v1.5-era `/api/v1` routes Odot calls remain present through v1.20.0. Unknown
+The v1.5-era `/api/v1` routes Odot calls remain present through v1.22.1. Unknown
 fields are preserved in `Task.raw`, `Project.raw` and the other decoded maps, so
 an upstream-only field does not require a client migration.
 
@@ -390,7 +543,24 @@ still open. It does not need the upstream 1.12 notification fix.
 These are product gaps, not compatibility breaks:
 
 - **Habits** — no Habits screen, habit cards, check-in states, skips, targets,
-  day notes, streaks or habit reminder form.
+  day notes, streaks or habit reminder form, and no "ask how much" (`habit_ask`).
+- **Custom fields** — definitions (`field`) and values (`fields.<id>`) sync into
+  the replica, but there is no field editor, so no defaults
+  (`field.default_value`) or per-field UI; Odot's content table also misses the
+  `field` entity (see 1.21.1).
+- **Start time** — start dates defer whole days; `task.start_time` is ignored
+  (see 1.21.1).
+- **Repeating reminders** — `reminder.repeat_minutes` is ignored; a reminder
+  fires once.
+- **Reopening subtasks on a repeating task** — `task.reopen_subtasks` is ignored.
+- **Recurrence rule forms after 1.5.0** — the monthly day-of-month fix,
+  several days of a month (`every 1st, 15th`) and every N months on an ordinal
+  weekday (`every 3 months on the 2nd tuesday`) do not parse.
+- **Calendars and calendar feeds** — no calendar view or iCal feed UI; shared
+  workspace calendars are server-only state.
+- **Language catalogues** — Czech (1.18.0) and Swedish (1.22.1) are not ported.
+- **Quick-add words after 1.5.0** — `start <date> [time]`, `in 20 minutes`,
+  `remind me at due time` and the recurrence phrases above.
 - **Time entries** — the synced data is accepted by the replica but there is no
   time-entry UI or Statistics view.
 - **Locations map** — no map surface.

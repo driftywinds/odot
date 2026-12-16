@@ -1,5 +1,84 @@
 # Work log
 
+## 2026-12-16 17:10 — Impact of OpenTodo 1.21.1 and 1.22.1
+
+**Goal:** Check the two new OpenTodo releases (13-14 and 16 December) against the
+tags, say what each changes for Odot, and record OpenTodo **v1.22.1** as the
+target.
+
+**Decisions:**
+- **Diff the tags, not the notes.** `docs/openapi.json`, `docs/sync.md`,
+  `docs/recurrence.md`, `docs/api.md`, `docs/build-a-client.md`,
+  `internal/sync/{ops,kinds,kindnames,entitychecks,status,recurring}.go`,
+  migrations and `internal/httpapi/workspaces.go` were diffed between v1.20.0 and
+  v1.22.1; Odot's side was checked by running its recurrence parser on the new
+  rules and reading the content table, health probe, view rules and completion
+  path. Summarising the release notes alone would have missed both the E2EE
+  entity-name mismatch and the parse failure.
+- **No sync compatibility break, no Odot release.** Wire protocol and
+  `MinClientVersion` are unchanged; the releases only add fields, one REST
+  operation per version, and two additive side-table migrations (`0084`, `0085`).
+- **Four findings recorded, not fixed here** (report/research lane):
+  1. Odot's E2EE content table names the entity `custom_field`; the op schema is
+     `field`, and 1.21.1 adds the content field `default_value`. Enabling
+     encryption through Odot leaves custom-field `name`/`options`/`default_value`
+     plaintext on the server.
+  2. Odot's rule parser cannot read `every 1st, 15th`-style rules or
+     `every 6 months on the last weekday`; ticking such a task in Odot completes
+     the whole series (the documented old-client fallback in `docs/recurrence.md`).
+  3. The sign-in screen shows `v?` against a 1.21.1+ server because
+     unauthenticated `/api/v1/health` no longer carries the version; post-login
+     reads are unaffected.
+  4. `start_time`, `reopen_subtasks` and `repeat_minutes` are ignored by Odot's
+     views, completion path and reminder scheduler; app-link attachments are fine
+     (Odot shares the URL text).
+- **The OpenAPI "required: email, role, userId"** on the workspace member add is
+  a generation artefact: the handler takes email or userId (`workspaces.go`), so
+  Odot's email-only call still works.
+- **Feature gaps update:** add Custom fields, Start time, Repeating reminders,
+  Reopening subtasks, the two recurrence rule forms, Calendars/feeds, Czech and
+  Swedish catalogues, and the post-1.5.0 quick-add words (`start`, `in 20 min`,
+  `remind me at due time`).
+
+**Workflow:** research lane (no code) → `docs/IMPACT.md` sections for 1.22.1 and
+1.21.1, header, compatibility note and gaps; README target updated; work log
+prepended → branch → PR → `analyze-and-test` gate → squash-merge. No release
+dispatched.
+
+**Trajectory:**
+- [x] Fetch tags v1.21.1, v1.22.0, v1.22.1 and read both published release notes.
+- [x] Diff OpenAPI (336 paths / 483 operations at 1.22.1, from 334 / 480) and the
+      sync/op schema additions (six fields, two new kinds, one preference).
+- [x] Verify migrations `0084_calendar_subscription_workspaces` and
+      `0085_calendar_feed_without_habits`, and `MinClientVersion = 1`.
+- [x] Check Odot: rule parser (two forms fail), E2EE entity key (`custom_field` vs
+      `field`), pre-signin version (`serverVersionLabel('') == '?'`), view rules,
+      recurring completion, reminder scheduler, link attachments, API call list.
+- [x] Write the 1.22.1 and 1.21.1 sections and update target, supported range,
+      gaps and README.
+
+**Observed:**
+- Odot's `e2ee/fields.dart` has used the key `custom_field` since before these
+  releases while the server's sync entity has been `field` since v1.5.0 — a
+  pre-existing gap surfaced by 1.21.1's `default_value`.
+- Odot's `parseRule` rejects `every 1st, 15th` with `unexpected ","`,
+  `every 10th and 25th` with `unexpected "and"`, and
+  `every 6 months on the last weekday` / `every 3 months on the 2nd tuesday`
+  with `unexpected "on"`; `every last sunday of march` and `every 2nd tuesday`
+  still pass.
+- The OpenAPI schema's `required` list for `POST /api/v1/workspaces/{id}/members`
+  includes `userId`; the handler only requires one of email or userId.
+
+**Validation:** tag diffs and source reads above; recurrence parser run with
+`dart run` (Flutter 3.50.3 toolchain). No app code changed, so no tests were run
+beyond CI's format/analyze gate on the PR.
+
+**Result:** `docs/IMPACT.md` records both releases, target v1.22.1, supported
+v1.5.0–v1.22.x, migrations 0084/0085 and the follow-ups; README target updated.
+
+**Release:** none dispatched — no Odot build changes. Follow-up work items are
+listed in the final answer.
+
 ## 2026-12-14 09:10 — A dispatch-only, sideloadable iOS IPA (experimental)
 
 **Goal:** Produce a sideloadable Odot IPA from CI, on demand and versioned the
