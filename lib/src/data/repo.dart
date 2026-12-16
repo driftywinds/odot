@@ -1257,8 +1257,26 @@ class Repo {
     return out;
   }
 
+  /// Repeating-reminder intervals in minutes after the due time, keyed by task:
+  /// the `repeat_minutes` of the first live relative reminder that has one
+  /// (repeating-reminders D2). The planner ignores values outside 15..1440.
+  Future<Map<String, int>> reminderRepeats() async {
+    final out = <String, int>{};
+    for (final row in await db.entities('reminder')) {
+      if (row['deleted_at'] != null || row['kind'] != 'relative') continue;
+      final taskId = row['task_id']?.toString();
+      final repeat = row['repeat_minutes'];
+      if (taskId == null || taskId.isEmpty || repeat is! num) continue;
+      out.putIfAbsent(taskId, () => repeat.round());
+    }
+    return out;
+  }
+
   Future<int?> taskReminderOffset(String taskId) async =>
       (await reminderOffsets())[taskId];
+
+  Future<int?> taskReminderRepeat(String taskId) async =>
+      (await reminderRepeats())[taskId];
 
   /// Creates, updates or clears the reminder the repeat sheet owns for [task].
   /// [minutes] is minutes before the due time; the wire value is negative.
@@ -1302,6 +1320,44 @@ class Repo {
       'offset_minutes': -minutes,
       'created_at': now,
     });
+  }
+
+  /// The repeat sheet's one write for a task's reminder: [minutes] before the
+  /// due time (null removes the reminder, and with it any repeat interval) and
+  /// [repeatMinutes] between later firings (null stops repeating). Only an
+  /// interval the server accepts (15..1440 minutes) is stored.
+  Future<void> setTaskReminder(
+    Task task, {
+    required int? minutes,
+    int? repeatMinutes,
+  }) async {
+    if (minutes == null) {
+      await setTaskReminderOffset(task, null);
+      return;
+    }
+    await setTaskReminderOffset(task, minutes);
+    final rows = (await db.entities('reminder'))
+        .where(
+          (row) =>
+              row['deleted_at'] == null &&
+              row['task_id'] == task.id &&
+              row['kind'] == 'relative',
+        )
+        .toList();
+    if (rows.isEmpty) return;
+    final row = rows.first;
+    final current = row['repeat_minutes'];
+    final wanted =
+        repeatMinutes != null && repeatMinutes >= 15 && repeatMinutes <= 1440
+        ? repeatMinutes
+        : null;
+    if (wanted == null) {
+      if (current != null) {
+        await setField('reminder', row['id'] as String, 'repeat_minutes', null);
+      }
+    } else if (current != wanted) {
+      await setField('reminder', row['id'] as String, 'repeat_minutes', wanted);
+    }
   }
 
   /// Renames a project or changes its colour or icon, one field at a time.

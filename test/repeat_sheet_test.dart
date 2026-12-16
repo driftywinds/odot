@@ -92,4 +92,12 @@ void main() {
       tz.TZDateTime(tz.getLocation('Etc/UTC'), 2026, 11, 24, 9, 30),
     );
   });
+
+  test('a repeating reminder interval reads like the editor choices', () {
+    expect(reminderRepeatLabel(15), 'Every 15 minutes');
+    expect(reminderRepeatLabel(60), 'Every hour');
+    expect(reminderRepeatLabel(120), 'Every 2 hours');
+    expect(reminderRepeatLabel(240), 'Every 4 hours');
+    expect(reminderRepeatLabel(45), 'Every 45 minutes');
+  });
 }

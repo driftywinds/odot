@@ -222,4 +222,200 @@ void main() {
     );
     expect(days, contains('2026-11-21'));
   });
+
+  group('repeating reminders', () {
+    test('a repeating reminder fires every interval after the occurrence time', () {
+      final plan = planReminders(
+        [
+          task('r', {
+            'title': 'Call the bank',
+            'due': {'date': '2026-11-19', 'time': '09:00'},
+          }),
+        ],
+        // 09:40 is past the 08:30 reminder (30 minutes before): the chain runs.
+        now: tz.TZDateTime(tz.UTC, 2026, 11, 19, 9, 40),
+        zone: tz.local,
+        window: const Duration(hours: 3),
+        offsets: const {'r': 30},
+        repeats: const {'r': 15},
+      );
+      expect(plan, isNotEmpty);
+      expect(plan.first.at, tz.TZDateTime(tz.UTC, 2026, 11, 19, 9, 45));
+      expect(plan.first.payload, 'r|2026-11-19');
+      expect(plan.first.id, isNot(reminderId('r', '2026-11-19')));
+      expect(
+        plan.last.at.isBefore(tz.TZDateTime(tz.UTC, 2026, 11, 19, 12, 40)),
+        isTrue,
+      );
+      for (var i = 1; i < plan.length; i++) {
+        expect(
+          plan[i].at.difference(plan[i - 1].at),
+          const Duration(minutes: 15),
+        );
+      }
+    });
+
+    test('the occurrence reminder fires first and repeats follow it', () {
+      final plan = planReminders(
+        [
+          task('a', {
+            'title': 'Standup',
+            'due': {'date': '2026-11-19', 'time': '09:00'},
+          }),
+        ],
+        now: tz.TZDateTime(tz.UTC, 2026, 11, 19, 8, 0),
+        zone: tz.local,
+        window: const Duration(hours: 3),
+        repeats: const {'a': 60},
+      );
+      expect(plan.map((p) => p.at.hour), [9, 10]);
+      expect(plan.first.id, reminderId('a', '2026-11-19'));
+      expect(plan.map((p) => p.payload), ['a|2026-11-19', 'a|2026-11-19']);
+      expect(plan.map((p) => p.id).toSet(), hasLength(2));
+    });
+
+    test('a repeating reminder on a daily series does not double the day reminders', () {
+      final plan = planReminders(
+        [
+          task('d', {
+            'title': 'Post the paper',
+            'due': {'date': '2026-11-19', 'time': '09:00'},
+            'recurrence': 'every day',
+          }),
+        ],
+        now: tz.TZDateTime(tz.UTC, 2026, 11, 19, 8, 0),
+        zone: tz.local,
+        window: const Duration(days: 2),
+        maxCount: 200,
+        repeats: const {'d': 60},
+      );
+      final bases = plan.where((p) => p.payloadDay == null).toList();
+      expect(bases.map((p) => p.day), [
+        '2026-11-19',
+        '2026-11-20',
+        '2026-11-21',
+      ]);
+      final nine = plan.where((p) => p.at.hour == 9 && p.at.minute == 0);
+      expect(
+        nine.length,
+        3,
+        reason: 'one 09:00 fire per occurrence day, not a repeat doubling it',
+      );
+      final minutes = <String>{};
+      for (final p in plan) {
+        expect(
+          minutes.add('${p.at.day} ${p.at.hour}:${p.at.minute}'),
+          isTrue,
+          reason: 'no two fires for the task at the same minute',
+        );
+      }
+    });
+
+    test('an overdue open task keeps repeating from its stored due time', () {
+      final plan = planReminders(
+        [
+          task('o', {
+            'title': 'Call',
+            'due': {'date': '2026-11-18', 'time': '09:00'},
+          }),
+        ],
+        now: tz.TZDateTime(tz.UTC, 2026, 11, 19, 10, 0),
+        zone: tz.local,
+        window: const Duration(hours: 2),
+        repeats: const {'o': 30},
+      );
+      expect(
+        plan.map(
+          (p) =>
+              '${p.at.day} ${p.at.hour}:${p.at.minute.toString().padLeft(2, '0')}',
+        ),
+        ['19 10:30', '19 11:00', '19 11:30'],
+      );
+      expect(plan.every((p) => p.payload == 'o|2026-11-18'), isTrue);
+    });
+
+    test('a snoozed occurrence restarts its chain from the snooze time', () {
+      final plan = planReminders(
+        [
+          task('s', {
+            'title': 'Call',
+            'due': {'date': '2026-11-19', 'time': '09:00'},
+          }),
+        ],
+        now: tz.TZDateTime(tz.UTC, 2026, 11, 19, 10, 0),
+        zone: tz.local,
+        window: const Duration(hours: 3),
+        snoozedUntil: {
+          's|2026-11-19': tz.TZDateTime(tz.UTC, 2026, 11, 19, 10, 30),
+        },
+        repeats: const {'s': 60},
+      );
+      expect(plan.map((p) => '${p.at.hour}:${p.at.minute}'), [
+        '10:30',
+        '11:30',
+        '12:30',
+      ]);
+      expect(plan.first.id, reminderId('s', '2026-11-19'));
+    });
+
+    test('an interval outside 15..1440 minutes is ignored', () {
+      for (final every in [5, 1441]) {
+        final plan = planReminders(
+          [
+            task('x', {
+              'title': 'T',
+              'due': {'date': '2026-11-20', 'time': '09:00'},
+            }),
+          ],
+          now: now,
+          zone: tz.local,
+          repeats: {'x': every},
+        );
+        expect(plan, hasLength(1), reason: 'interval $every');
+      }
+    });
+
+    test('a completed task does not repeat', () {
+      final plan = planReminders(
+        [
+          task('c', {
+            'title': 'Done',
+            'due': {'date': '2026-11-19', 'time': '09:00'},
+            'completed_at': 1,
+          }),
+        ],
+        now: tz.TZDateTime(tz.UTC, 2026, 11, 19, 8, 0),
+        zone: tz.local,
+        repeats: const {'c': 15},
+      );
+      expect(plan, isEmpty);
+    });
+
+    test('the cap fills with occurrence reminders before repeat fires', () {
+      final tasks = [
+        task('a', {
+          'title': 'A',
+          'due': {'date': '2026-11-19', 'time': '09:00'},
+        }),
+        task('b', {
+          'title': 'B',
+          'due': {'date': '2026-11-19', 'time': '10:00'},
+        }),
+        task('c', {
+          'title': 'C',
+          'due': {'date': '2026-11-19', 'time': '11:00'},
+        }),
+      ];
+      final plan = planReminders(
+        tasks,
+        now: tz.TZDateTime(tz.UTC, 2026, 11, 19, 8, 0),
+        zone: tz.local,
+        window: const Duration(hours: 5),
+        maxCount: 2,
+        repeats: const {'a': 15},
+      );
+      expect(plan.map((p) => p.taskId), ['a', 'b']);
+      expect(plan.every((p) => p.payloadDay == null), isTrue);
+    });
+  });
 }

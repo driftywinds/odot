@@ -12,6 +12,7 @@ class RepeatSelection {
     required this.rule,
     required this.due,
     required this.reminderMinutes,
+    this.repeatMinutes,
     this.reopenSubtasks = false,
   });
 
@@ -20,6 +21,9 @@ class RepeatSelection {
 
   /// Minutes before the due time, or null for the task's normal reminder.
   final int? reminderMinutes;
+
+  /// Minutes between later firings of that reminder, or null when it fires once.
+  final int? repeatMinutes;
 
   /// Reopen completed subtasks (without a rule of their own) when the series
   /// moves to its next occurrence.
@@ -36,6 +40,18 @@ const _reminderChoices = <int?, String>{
   1440: '1 day before',
 };
 
+/// The intervals the reminder editor offers (repeating-reminders D3): the same
+/// choices as upstream. A stored value outside this list is kept as its own row.
+const _reminderRepeatChoices = [15, 30, 60, 120, 240];
+
+/// "Every 15 minutes", "Every hour", "Every 2 hours".
+String reminderRepeatLabel(int minutes) {
+  if (minutes == 60) return 'Every hour';
+  return minutes % 60 == 0
+      ? 'Every ${minutes ~/ 60} hours'
+      : 'Every $minutes minutes';
+}
+
 /// The repeat editor: one sheet for the time, the reminder, the rule and how the
 /// series ends, the same four things the upstream date sheet groups together.
 Future<RepeatSelection?> showRepeatSheet(
@@ -44,6 +60,7 @@ Future<RepeatSelection?> showRepeatSheet(
   required Map<String, Object?>? due,
   required String recurrence,
   required int? reminderMinutes,
+  int? repeatMinutes,
   bool reopenSubtasks = false,
   bool showReopenSubtasks = false,
 }) {
@@ -57,6 +74,7 @@ Future<RepeatSelection?> showRepeatSheet(
       due: due,
       recurrence: recurrence,
       reminderMinutes: reminderMinutes,
+      repeatMinutes: repeatMinutes,
       reopenSubtasks: reopenSubtasks,
       showReopenSubtasks: showReopenSubtasks,
     ),
@@ -69,6 +87,7 @@ class _RepeatSheet extends StatefulWidget {
     required this.due,
     required this.recurrence,
     required this.reminderMinutes,
+    required this.repeatMinutes,
     required this.reopenSubtasks,
     required this.showReopenSubtasks,
   });
@@ -77,6 +96,7 @@ class _RepeatSheet extends StatefulWidget {
   final Map<String, Object?>? due;
   final String recurrence;
   final int? reminderMinutes;
+  final int? repeatMinutes;
   final bool reopenSubtasks;
   final bool showReopenSubtasks;
 
@@ -90,6 +110,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
       : {...widget.due!};
   late String _rule = widget.recurrence;
   late int? _reminderMinutes = widget.reminderMinutes;
+  late int? _repeatMinutes = widget.repeatMinutes;
   late bool _reopenSubtasks = widget.reopenSubtasks;
 
   String? get _date => _due?['date']?.toString();
@@ -130,19 +151,21 @@ class _RepeatSheetState extends State<_RepeatSheet> {
       useSafeArea: true,
       showDragHandle: true,
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final entry in _reminderChoices.entries)
-              ListTile(
-                title: Text(entry.value),
-                trailing: _reminderMinutes == entry.key
-                    ? const Icon(Icons.check_rounded)
-                    : null,
-                onTap: () => Navigator.of(context).pop(entry.key ?? -1),
-              ),
-            const SizedBox(height: 8),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final entry in _reminderChoices.entries)
+                ListTile(
+                  title: Text(entry.value),
+                  trailing: _reminderMinutes == entry.key
+                      ? const Icon(Icons.check_rounded)
+                      : null,
+                  onTap: () => Navigator.of(context).pop(entry.key ?? -1),
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
@@ -150,7 +173,49 @@ class _RepeatSheetState extends State<_RepeatSheet> {
     // `null` is both the value for "Default" and the sheet's dismissal result.
     // The list above sends -1 for Default so a dismissal stays a no-op.
     if (selected == null) return;
-    setState(() => _reminderMinutes = selected == -1 ? null : selected);
+    setState(() {
+      _reminderMinutes = selected == -1 ? null : selected;
+      if (_reminderMinutes == null) _repeatMinutes = null;
+    });
+  }
+
+  Future<void> _pickReminderRepeat() async {
+    final choices = [..._reminderRepeatChoices];
+    if (_repeatMinutes != null && !choices.contains(_repeatMinutes)) {
+      choices.add(_repeatMinutes!);
+    }
+    final selected = await showModalBottomSheet<int?>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                title: const Text('Off'),
+                trailing: _repeatMinutes == null
+                    ? const Icon(Icons.check_rounded)
+                    : null,
+                onTap: () => Navigator.of(context).pop(-1),
+              ),
+              for (final minutes in choices)
+                ListTile(
+                  title: Text(reminderRepeatLabel(minutes)),
+                  trailing: _repeatMinutes == minutes
+                      ? const Icon(Icons.check_rounded)
+                      : null,
+                  onTap: () => Navigator.of(context).pop(minutes),
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || selected == null) return;
+    setState(() => _repeatMinutes = selected == -1 ? null : selected);
   }
 
   Future<void> _pickRepeat() async {
@@ -316,6 +381,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
                       rule: _rule,
                       due: _due,
                       reminderMinutes: _reminderMinutes,
+                      repeatMinutes: _repeatMinutes,
                       reopenSubtasks: _reopenSubtasks,
                     ),
                   ),
@@ -337,6 +403,15 @@ class _RepeatSheetState extends State<_RepeatSheet> {
               value: _reminderChoices[_reminderMinutes] ?? 'Default',
               onTap: _pickReminder,
             ),
+            if (_reminderMinutes != null)
+              _SheetRow(
+                icon: Icons.repeat_one_rounded,
+                label: 'Remind again',
+                value: _repeatMinutes == null
+                    ? 'Off'
+                    : reminderRepeatLabel(_repeatMinutes!),
+                onTap: _pickReminderRepeat,
+              ),
             _SheetRow(
               icon: Icons.repeat_rounded,
               label: 'Repeat',

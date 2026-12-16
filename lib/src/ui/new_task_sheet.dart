@@ -70,6 +70,7 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
 
   /// The repeat sheet's per-task reminder choice, written once the task exists.
   int? _reminderMinutes;
+  int? _reminderRepeatMinutes;
 
   /// Held so the popup can focus the line and raise the keyboard itself: in the
   /// widget's translucent window the autofocus request can land before the window
@@ -406,7 +407,11 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
       extra: fields,
     );
     if (_reminderMinutes != null) {
-      await widget.repo.setTaskReminderOffset(created, _reminderMinutes);
+      await widget.repo.setTaskReminder(
+        created,
+        minutes: _reminderMinutes,
+        repeatMinutes: _reminderRepeatMinutes,
+      );
     }
     if (mounted) Navigator.of(context).pop(true);
   }
@@ -712,6 +717,7 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
       due: due,
       recurrence: _values.recurrence ?? '',
       reminderMinutes: _reminderMinutes,
+      repeatMinutes: _reminderRepeatMinutes,
     );
     if (result == null || !mounted) return;
     setState(() {
@@ -732,6 +738,7 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
         _values.claim('due');
       }
       _reminderMinutes = result.reminderMinutes;
+      _reminderRepeatMinutes = result.repeatMinutes;
     });
   }
 

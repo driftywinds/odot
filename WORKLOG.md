@@ -43,8 +43,8 @@ notes rewritten per release; IMPACT gaps list updated when the items land.
 - [x] dev7 release (`v1.9.11-dev7`) + notes; arm64-only APK + SHA256SUMS, the
       slim `-dev` build path proven.
 - [x] Start time + quick-add `start`; PR #33; merged.
-- [ ] dev8 release + notes
-- [ ] Repeating reminders; PR; merge
+- [x] dev8 release (`v1.9.11-dev8`) + notes; arm64-only APK + SHA256SUMS.
+- [x] Repeating reminders; PR #34; merged.
 - [ ] dev9 release + notes; IMPACT gaps final update
 
 **Observed:**
@@ -70,6 +70,20 @@ notes rewritten per release; IMPACT gaps list updated when the items land.
   and the start chip shows the time. `task_sheet_test`'s 50 ms series read can
   miss under concurrent load (failed once in a targeted multi-file run, passed
   alone and in the full suite).
+- Repeating reminders are a bounded local chain, not upstream's server push +
+  watcher: each fire is derived from the current occurrence's reminder time
+  (`due` plus the offset; a snooze restarts it), armed ahead within the 14-day
+  window and the 400-notification budget (60 on iOS) with occurrence reminders
+  placed first, and stopped by completion or deletion because re-arm drops the
+  task. Each repeat fire has its own alarm id but keeps the occurrence's
+  `taskId|day` payload, so Complete/Snooze act on the same occurrence; a
+  dismissal also cancels the other shade notifications for that occurrence.
+  The editor offers Off and every 15/30 minutes, hour, 2, 4 hours, keeping a
+  stored value outside that list as its own row. The reminder-choices sheet now
+  scrolls (it overflowed a short test screen once a repeat row was added).
+- Upstream `repeatReminder.ts` also contains missed-occurrence repeats and
+  absolute/location reminder kinds; neither is ported: Odot manages one
+  relative reminder per task and has no absolute reminder editor.
 
 **Validation:**
 - Slice 1: format clean, `flutter analyze` clean, `flutter test --exclude-tags
@@ -81,12 +95,16 @@ notes rewritten per release; IMPACT gaps list updated when the items land.
 - Slice 4: format clean, `flutter analyze` clean, full suite 866 passed / 1
   skipped (10 start vectors, `test/start_time_test.dart`, composer start-card
   test).
+- Slice 5: format clean, `flutter analyze` clean, full suite 879 passed / 1
+  skipped (8 planner chain tests, 3 sheet tests, reminder-entity and label
+  cases).
 
 **Release:** `v1.9.11-dev7` at
-https://github.com/driftywinds/odot/releases/tag/v1.9.11-dev7 — notes rewritten
-and read back, `isPrerelease` still true, assets only
-`odot-1.9.11-dev7-arm64-v8a.apk` and `SHA256SUMS` (the slim `-dev` path).
-dev8/dev9 pending.
+https://github.com/driftywinds/odot/releases/tag/v1.9.11-dev7 and
+`v1.9.11-dev8` at
+https://github.com/driftywinds/odot/releases/tag/v1.9.11-dev8 — both rewritten
+and read back with `isPrerelease` still true and only
+`odot-<tag>-arm64-v8a.apk` + `SHA256SUMS` (the slim `-dev` path). dev9 pending.
 
 ## 2026-12-16 17:10 — Impact of OpenTodo 1.21.1 and 1.22.1
 
