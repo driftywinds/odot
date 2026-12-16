@@ -69,6 +69,21 @@ class TimeMatch {
   final int to;
 }
 
+/// A start phrase: the day it names and the time after it, if any.
+class StartMatch {
+  const StartMatch({
+    required this.date,
+    this.time,
+    required this.from,
+    required this.to,
+  });
+
+  final String date;
+  final String? time;
+  final int from;
+  final int to;
+}
+
 // ---------- calendar helpers (local, string based, deterministic) ----------
 
 String _pad2(int n) => n.toString().padLeft(2, '0');
@@ -442,6 +457,41 @@ DateMatch? matchDeadlineAt(List<Token> tokens, int i, DateContext ctx) {
       if (best == null || dm.to > best.to)
         best = DateMatch(date: dm.date, from: i, to: dm.to);
     }
+  }
+  return best;
+}
+
+/// A start phrase at `i` (quick-add-start D1): a start word ("start", "Beginn",
+/// "inicio") directly followed by a date phrase and an optional time
+/// ("start friday 9am"), or by a time alone, which starts today ("start at 9am").
+StartMatch? matchStartAt(List<Token> tokens, int i, DateContext ctx) {
+  final t = _tok(tokens, i);
+  if (t == null || t.quoted) return null;
+  StartMatch? best;
+  for (final v in ctx.vocabs) {
+    final n = phraseAt(tokens, i, v.startOnWords, '${v.code}:starton');
+    if (n == 0) continue;
+    final dm = matchDateAt(tokens, i + n, ctx);
+    final tm = matchTimeAt(tokens, dm != null ? dm.to : i + n, ctx);
+    final StartMatch? m;
+    if (dm != null) {
+      m = StartMatch(
+        date: dm.date,
+        time: tm?.time,
+        from: i,
+        to: tm?.to ?? dm.to,
+      );
+    } else if (tm != null) {
+      m = StartMatch(
+        date: tm.date ?? ctx.today,
+        time: tm.time,
+        from: i,
+        to: tm.to,
+      );
+    } else {
+      m = null;
+    }
+    if (m != null && (best == null || m.to > best.to)) best = m;
   }
   return best;
 }

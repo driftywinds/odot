@@ -1,9 +1,11 @@
 // The shared quick-add vectors, the parity proof of the port: every case runs
 // through `parse` and is compared with the value web/src/lib/nlp/vectors.test.ts
 // compares (title, due, projectId, labels, priority, estimateMinutes,
-// spentMinutes, recurrence, reminders, plus dayPart/evening, energy, sector and
-// deadline when the case states them). The fixture is copied unchanged from
-// web/src/lib/nlp/quickadd.vectors.json (OpenTodo v1.5.0).
+// spentMinutes, recurrence, reminders, plus dayPart/evening, energy, sector,
+// deadline, startDate/startTime (quick-add-start) and someday when the case
+// states them). The fixture is copied from
+// web/src/lib/nlp/quickadd.vectors.json (OpenTodo v1.5.0, plus the v1.21/v1.22
+// start-keyword cases).
 import 'dart:convert';
 import 'dart:io';
 
@@ -66,6 +68,13 @@ void main() {
         if (expected.containsKey('sector')) actual['sector'] = r.sector ?? '';
         if (expected.containsKey('deadline'))
           actual['deadline'] = r.deadline ?? '';
+        if (expected.containsKey('startDate')) {
+          actual['startDate'] = r.startDate ?? '';
+          actual['startTime'] = r.startTime ?? '';
+        }
+        if (expected.containsKey('someday')) {
+          actual['someday'] = r.start == 'someday';
+        }
         expect(actual, expected, reason: c['name'] as String);
       });
     }

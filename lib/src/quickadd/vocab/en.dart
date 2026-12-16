@@ -36,6 +36,7 @@ const Vocabulary en = Vocabulary(
   before: ['on', 'by', 'due'],
   deadlineWords: ['deadline'],
   byWords: ['by'],
+  startOnWords: ['start', 'starts'],
   somedayWords: ['someday', 'some day'],
   // Time sectors (time-sectors D8), read only while the switch is on; "next week" alone stays a date.
   sectorPhrases: {

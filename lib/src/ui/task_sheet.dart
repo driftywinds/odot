@@ -64,6 +64,10 @@ class _TaskSheetState extends State<TaskSheet> {
     null || '' => null,
     final value => value,
   };
+  late String? _startTime = switch (widget.task.raw['start_time']?.toString()) {
+    null || '' => null,
+    final value => value,
+  };
   late int? _estimate = widget.task.estimateMinutes;
 
   /// `""`, `deep`, `medium` or `low`.
@@ -553,12 +557,36 @@ class _TaskSheetState extends State<TaskSheet> {
               ),
               onTap: () => Navigator.of(context).pop('__date'),
             ),
+            if (_start != null && _start != 'someday') ...[
+              ListTile(
+                leading: const Icon(Icons.schedule_rounded),
+                title: Text(
+                  _startTime == null ? 'Add a time…' : 'Change time…',
+                ),
+                trailing: _startTime == null ? null : Text(_startTime!),
+                onTap: () => Navigator.of(context).pop('__time'),
+              ),
+              if (_startTime != null)
+                ListTile(
+                  leading: const Icon(Icons.schedule_outlined),
+                  title: const Text('No start time'),
+                  onTap: () => Navigator.of(context).pop('__notime'),
+                ),
+            ],
             const SizedBox(height: 8),
           ],
         ),
       ),
     );
     if (choice == null || !mounted) return;
+    if (choice == '__time') {
+      await _pickStartTime();
+      return;
+    }
+    if (choice == '__notime') {
+      await _clearStartTime();
+      return;
+    }
     String? value;
     if (choice == '__date') {
       value = await _pickDay(_start != 'someday' ? _start : null);
@@ -566,8 +594,34 @@ class _TaskSheetState extends State<TaskSheet> {
     } else {
       value = choice == '__none' ? null : choice;
     }
-    await widget.repo.setField('task', widget.task.id, 'start', value);
-    if (mounted) setState(() => _start = value);
+    await widget.repo.setStart(widget.task, value);
+    if (mounted) {
+      setState(() {
+        _start = value;
+        if (value == null || value == 'someday') _startTime = null;
+      });
+    }
+  }
+
+  Future<void> _pickStartTime() async {
+    final parts = (_startTime ?? '09:00').split(':');
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: int.tryParse(parts.first) ?? 9,
+        minute: parts.length > 1 ? int.tryParse(parts.last) ?? 0 : 0,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    final time =
+        '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+    await widget.repo.setField('task', widget.task.id, 'start_time', time);
+    if (mounted) setState(() => _startTime = time);
+  }
+
+  Future<void> _clearStartTime() async {
+    await widget.repo.setField('task', widget.task.id, 'start_time', null);
+    if (mounted) setState(() => _startTime = null);
   }
 
   Future<void> _pickEstimate() async {
@@ -1046,8 +1100,13 @@ class _TaskSheetState extends State<TaskSheet> {
   }
 
   Future<void> _clearStart() async {
-    await widget.repo.setField('task', widget.task.id, 'start', null);
-    if (mounted) setState(() => _start = null);
+    await widget.repo.setStart(widget.task, null);
+    if (mounted) {
+      setState(() {
+        _start = null;
+        _startTime = null;
+      });
+    }
   }
 
   Future<void> _clearEstimate() async {
@@ -1174,7 +1233,8 @@ class _TaskSheetState extends State<TaskSheet> {
           icon: Icons.play_circle_outline,
           label: _start == 'someday'
               ? 'Someday'
-              : 'From ${friendlyDate(_start!, today)}',
+              : 'From ${friendlyDate(_start!, today)}'
+                    '${_startTime == null ? '' : ' $_startTime'}',
           color: detailColor(DetailKind.start),
           onTap: _pickStart,
           onClear: _clearStart,
