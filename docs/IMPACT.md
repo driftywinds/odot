@@ -9,10 +9,11 @@ Last checked: **16 December 2026** against OpenTodo **v1.22.1**.
 
 - **Odot target:** OpenTodo **v1.22.1** (`/api/v1`).
 - **Supported servers:** OpenTodo **v1.5.0 through v1.22.x**.
-- **Odot build:** sync needs no compatibility change; the follow-ups a v1.21+
-  account exposes are listed under 1.21.1 below (custom-field encryption, two
-  recurrence rule forms, the pre-sign-in version label, and four optional
-  behaviour items).
+- **Odot build:** sync needs no compatibility change. The v1.21.1/v1.22.1
+  follow-ups are met for testing in **v1.9.11-dev7/8/9** (E2EE content table,
+  the recurrence rule forms, reopened subtasks, start time with quick-add
+  `start`, repeating reminders); the pre-sign-in version label and the product
+  gaps below remain. See "Odot follow-ups" at the top of the version history.
 - **Server migrations:** `0084` (1.21.1, one side table for a calendar shared
   with a workspace) and `0085` (1.22.1, one side table for a task feed without
   habits). Both are additive, server-only and never synced; no new mandatory
@@ -52,6 +53,33 @@ guide. Odot is a **Path 3 (full offline)** client.
 No guide change is required for OpenTodo 1.20 compatibility.
 
 ## Version history
+
+### Odot follow-ups to 1.21.1 / 1.22.1 — 16 December 2026
+
+Shipped for testing in `v1.9.11-dev7`, `-dev8` and `-dev9` (PRs #30–#34; the
+work log has the details):
+
+- **E2EE** mirrors the 1.22.1 content table (entities `field`, `form`, `place`,
+  `frame`, `user_prefs`, …) and seals JSON object content (`task.origin`,
+  `task.location`, `task.requester`, `place.geo`, `form.fields`); a form follows
+  its project's scope. Fields already plaintext on an encrypted account are
+  sealed on their next edit, not retroactively.
+- **Recurrence** reads and rolls several days of the month and every N months on
+  an ordinal weekday; the 1.22.1 shared rule vectors pass.
+- **`reopen_subtasks`** reopens completed subtasks without a rule of their own
+  (not trashed ones) when a series rolls, with a repeat-sheet toggle.
+- **`start_time`** defers Today until that minute on the start day, is cleared
+  with the date or Someday and kept across date moves; the task sheet can edit
+  it. Quick add reads `start`/`starts` in all seven vocabularies.
+- **`repeat_minutes`** (15–1440) repeats a task's relative reminder every N
+  minutes while the task is open: the reminder editor's "Remind again" row,
+  armed ahead within the local notification budget.
+
+Still open: the cosmetically hidden pre-sign-in version (`v?`), the product
+gaps at the end (custom fields UI, habits, …), and the pre-existing reminder
+limits: Odot manages one relative reminder per task, so upstream's
+absolute/deadline/location reminder kinds and its derived repeat on later
+missed occurrence days are not ported.
 
 ### 1.22.1 — 16 December 2026
 
@@ -545,22 +573,16 @@ These are product gaps, not compatibility breaks:
 - **Habits** — no Habits screen, habit cards, check-in states, skips, targets,
   day notes, streaks or habit reminder form, and no "ask how much" (`habit_ask`).
 - **Custom fields** — definitions (`field`) and values (`fields.<id>`) sync into
-  the replica, but there is no field editor, so no defaults
-  (`field.default_value`) or per-field UI; Odot's content table also misses the
-  `field` entity (see 1.21.1).
-- **Start time** — start dates defer whole days; `task.start_time` is ignored
-  (see 1.21.1).
-- **Repeating reminders** — `reminder.repeat_minutes` is ignored; a reminder
-  fires once.
-- **Reopening subtasks on a repeating task** — `task.reopen_subtasks` is ignored.
-- **Recurrence rule forms after 1.5.0** — the monthly day-of-month fix,
-  several days of a month (`every 1st, 15th`) and every N months on an ordinal
-  weekday (`every 3 months on the 2nd tuesday`) do not parse.
+  the replica and encrypt with the rest of content, but there is no field
+  editor, so no default-value UI (`field.default_value`) or per-field UI.
+- **Reminder kinds and missed-occurrence repeats** — Odot manages one relative
+  reminder per task; upstream's absolute, deadline and location reminder kinds,
+  and the extra fire a relative reminder makes on each later missed occurrence
+  day, are not ported. (`repeat_minutes` is honoured; see "Odot follow-ups".)
 - **Calendars and calendar feeds** — no calendar view or iCal feed UI; shared
   workspace calendars are server-only state.
 - **Language catalogues** — Czech (1.18.0) and Swedish (1.22.1) are not ported.
-- **Quick-add words after 1.5.0** — `start <date> [time]`, `in 20 minutes`,
-  `remind me at due time` and the recurrence phrases above.
+- **Quick-add words after 1.5.0** — `in 20 minutes` and `remind me at due time`.
 - **Time entries** — the synced data is accepted by the replica but there is no
   time-entry UI or Statistics view.
 - **Locations map** — no map surface.
