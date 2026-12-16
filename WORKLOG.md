@@ -45,7 +45,9 @@ notes rewritten per release; IMPACT gaps list updated when the items land.
 - [x] Start time + quick-add `start`; PR #33; merged.
 - [x] dev8 release (`v1.9.11-dev8`) + notes; arm64-only APK + SHA256SUMS.
 - [x] Repeating reminders; PR #34; merged.
-- [ ] dev9 release + notes; IMPACT gaps final update
+- [x] dev9 release (`v1.9.11-dev9`) + notes; arm64-only APK + SHA256SUMS.
+- [x] IMPACT current-status, follow-up record and gaps list updated; PR #35;
+      merged.
 
 **Observed:**
 - The content table had also been wrong on entity names (`custom_field`,
@@ -98,13 +100,18 @@ notes rewritten per release; IMPACT gaps list updated when the items land.
 - Slice 5: format clean, `flutter analyze` clean, full suite 879 passed / 1
   skipped (8 planner chain tests, 3 sheet tests, reminder-entity and label
   cases).
+- Dev9 release run succeeded from `f049418` (PR #34 only since dev8); the
+  `v1.9.11-dev9` tag's assets and rewritten notes were read back.
 
 **Release:** `v1.9.11-dev7` at
 https://github.com/driftywinds/odot/releases/tag/v1.9.11-dev7 and
 `v1.9.11-dev8` at
-https://github.com/driftywinds/odot/releases/tag/v1.9.11-dev8 — both rewritten
-and read back with `isPrerelease` still true and only
-`odot-<tag>-arm64-v8a.apk` + `SHA256SUMS` (the slim `-dev` path). dev9 pending.
+https://github.com/driftywinds/odot/releases/tag/v1.9.11-dev8 and
+`v1.9.11-dev9` at
+https://github.com/driftywinds/odot/releases/tag/v1.9.11-dev9 — all three
+rewritten and read back with `isPrerelease` still true and only
+`odot-<tag>-arm64-v8a.apk` + `SHA256SUMS` (the slim `-dev` path). None promoted
+to latest; `v1.9.10` stays the latest full release.
 
 ## 2026-12-16 17:10 — Impact of OpenTodo 1.21.1 and 1.22.1
 
