@@ -878,6 +878,14 @@ class Repo {
       ts,
       engine.device,
     );
+    // A recurring checklist starts again (recurring-checklists D1): the
+    // completed subtasks reopen as the series moves on, except a deleted one or
+    // one with a rule of its own.
+    if (!skipped && task.raw['reopen_subtasks'] == true) {
+      for (final id in _reopenedSubtasks(task.id, all)) {
+        await db.putField('task', id, 'completed_at', null, ts, engine.device);
+      }
+    }
   }
 
   /// Completes one named occurrence of a repeating series, for a reminder that was for [date].
@@ -1016,6 +1024,27 @@ class Repo {
       }
     }
     return ids;
+  }
+
+  /// The subtasks a recurring checklist reopens as its series moves on: every
+  /// completed live descendant that has no rule of its own. Mirrors the web
+  /// client's `planReopenSubtasks`.
+  List<String> _reopenedSubtasks(
+    String seriesId,
+    List<Map<String, Object?>> rows,
+  ) {
+    final byId = {for (final row in rows) row['id']: row};
+    final out = <String>[];
+    for (final id in _descendantsOf(seriesId, rows)) {
+      if (id == seriesId) continue;
+      final row = byId[id];
+      if (row == null || row['deleted_at'] != null) continue;
+      if (row['completed_at'] == null) continue;
+      final rule = row['recurrence']?.toString() ?? '';
+      if (rule.isNotEmpty) continue;
+      out.add(id);
+    }
+    return out;
   }
 
   String _todayString() {
