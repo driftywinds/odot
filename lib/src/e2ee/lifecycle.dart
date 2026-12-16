@@ -144,10 +144,13 @@ class E2eeLifecycle {
             updateLocal = true;
             needsWrite = true;
           }
-        } else if (value is String && value.isNotEmpty && !isEnvelope(value)) {
-          wire = session.seal(entity, id, field, value, personal: true);
-          // The replica keeps the plaintext; only the outbox carries ciphertext.
-          needsWrite = true;
+        } else {
+          final text = contentToString(entity, field, value);
+          if (text != null && text.isNotEmpty && !isEnvelope(value)) {
+            wire = session.seal(entity, id, field, value, personal: true);
+            // The replica keeps the plaintext; only the outbox carries ciphertext.
+            needsWrite = true;
+          }
         }
       } else if (!personal) {
         if (value is String && isEnvelope(value)) {
@@ -156,9 +159,8 @@ class E2eeLifecycle {
           updateLocal = true;
           needsWrite = true;
         }
-      } else if (value is String &&
-          value.isNotEmpty &&
-          value != '[Cannot decrypt]') {
+      } else if (value != '[Cannot decrypt]' &&
+          contentToString(entity, field, value)?.isNotEmpty == true) {
         // The replica already shows plaintext, but the server may still hold
         // ciphertext: every personal content field gets a plaintext overwrite.
         wire = value;

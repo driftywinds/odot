@@ -5,10 +5,11 @@ import '../data/db.dart';
 /// Which entities live in the account's personal scope, the only scope that is
 /// ever encrypted.
 ///
-/// This mirrors the web client's resolver: a task follows its project, sections
-/// and fields follow their project, comments/attachments follow their task or
-/// their standalone note, time entries follow their task, and
-/// labels/views/preferences stay personal. A project is shared when the synced
+/// This mirrors the web client's resolver: a task follows its project, sections,
+/// fields, rules and forms follow their project, comments/attachments follow
+/// their task or their standalone note, time entries follow their task, and
+/// labels, views, preferences and the other personal kinds stay personal. A
+/// project is shared when the synced
 /// membership list has more than one member. Shared projects are never
 /// encrypted, even on an encrypted account.
 class E2eeScope {
@@ -64,6 +65,7 @@ class E2eeScope {
       case 'section':
       case 'field':
       case 'rule':
+      case 'form':
       case 'note':
         return !projectShared(await _ref(entity, id, 'project_id'));
       case 'comment':

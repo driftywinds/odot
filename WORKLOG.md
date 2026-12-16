@@ -1,5 +1,54 @@
 # Work log
 
+## 2026-12-16 21:25 — Odot follow-ups from OpenTodo 1.21.1 / 1.22.1
+
+**Goal:** Close the approved Odot-side items from the v1.21.1 and v1.22.1 impact
+report — E2EE content alignment, the new recurrence grammar and quick-add
+phrases, reopening subtasks on a repeating task, start time with the quick-add
+`start` keyword, and repeating reminders — without localization or custom fields.
+
+**Decisions:**
+- **Five PRs, three dev releases.** dev7 = E2EE + recurrence grammar + reopen
+  subtasks; dev8 = start time + quick-add `start`; dev9 = repeating reminders, so
+  each surface can be tested on its own.
+- **E2EE mirrors the server's generated table.** The table is copied from
+  `internal/e2ee/contentfields.go` at v1.22.1, including the entity names the old
+  list got wrong (`field`, `form`, `place`, `frame`, `user_prefs`) and the
+  object-valued content fields (`task.origin`, `task.location`, `task.requester`,
+  `place.geo`, `form.fields`) that encrypt as JSON. Rejected just adding
+  `default_value` to the old `custom_field` row: the table had drifted in names
+  and fields. A test pins the whole table so the next upstream field cannot be
+  forgotten; `E2eeScope` treats a form as project-scoped.
+- **Recurrence:** port the multi-day-of-month and every-N-months-on-an-ordinal-
+  weekday forms from upstream `web/src/lib/recurrence.ts` with shared vectors.
+- **Start time:** wall-minute deferral (upstream's `startClock`), clear
+  `start_time` when `start` is cleared/someday, keep it on occurrence records,
+  port `startOnWords` for quick add.
+- **Repeating reminders:** derived firings from `repeat_minutes`, bounded local
+  chain (Odot has no server push), editor option.
+- **Existing encrypted accounts** are a known limit of this alignment: fields
+  that were plaintext on the server before are sealed on their next edit, not
+  retroactively; a catch-up rewrite can be added if needed.
+- Localization and custom fields stay out of scope.
+
+**Workflow:** each slice on its own branch → PR → `analyze-and-test` gate →
+squash-merge → work-log update; a dev release after each approved group; release
+notes rewritten per release; IMPACT gaps list updated when the items land.
+
+**Trajectory:**
+- [ ] E2EE content-table alignment + test; PR; merge
+- [ ] Recurrence grammar (multi-monthday, N-months-on-weekday) + vectors; PR; merge
+- [ ] Reopen subtasks on repeat (completion + toggle); PR; merge
+- [ ] dev7 release + notes
+- [ ] Start time + quick-add `start`; PR; merge
+- [ ] dev8 release + notes
+- [ ] Repeating reminders; PR; merge
+- [ ] dev9 release + notes; IMPACT gaps final update
+
+**Validation:** not run yet.
+
+**Release:** not started.
+
 ## 2026-12-16 17:10 — Impact of OpenTodo 1.21.1 and 1.22.1
 
 **Goal:** Check the two new OpenTodo releases (13-14 and 16 December) against the

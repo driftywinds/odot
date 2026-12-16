@@ -480,12 +480,9 @@ class SyncEngine {
             final id = op['entityId']?.toString() ?? '';
             final field = op['field']?.toString() ?? '';
             final value = op['value'];
-            if (!isContentField(entity, field) ||
-                value is! String ||
-                value.isEmpty ||
-                isEnvelope(value)) {
-              continue;
-            }
+            if (!isContentField(entity, field) || isEnvelope(value)) continue;
+            final text = contentToString(entity, field, value);
+            if (text == null || text.isEmpty) continue;
             if (!await incomingScope.personal(entity, id)) continue;
             final sealed = E2eeSession.instance.seal(
               entity,
