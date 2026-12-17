@@ -1,5 +1,51 @@
 # Work log
 
+## 2026-12-17 09:38 — v1.9.11 tagged and released
+
+**Goal:** Cut the next patch semantic release after `v1.9.10`, carrying the
+OpenTodo v1.21.1/v1.22.1 follow-ups and the widget/app instant-sync fix.
+
+**Decisions:**
+- **Next patch is `v1.9.11`.** `pubspec.yaml` moves to `1.9.11+11`; the tag
+  supplies the version the workflow builds with.
+- **Full release path, not a dev build.** The tag has no `-dev`, so the workflow
+  built the universal and per-ABI APKs plus the Play bundle.
+- **Prerelease flag left on.** `docs/releasing.md` makes promotion a separate,
+  explicit decision; the user asked for the release, not for it to go
+  public/latest.
+- **No iOS IPA dispatched.** `release-ios.yml` is `workflow_dispatch` only and
+  was not requested.
+- Notes were rewritten from the generated PR list into user-facing sections:
+  recurring tasks, start time, reminders, home-screen widget, encryption and
+  compatibility notes.
+
+**Workflow:** bump → commit → annotated tag → push `master` then the tag →
+Release workflow on the tag → rewrite notes → record here.
+
+**Trajectory:**
+- [x] Bump `pubspec.yaml` to `1.9.11+11` and commit.
+- [x] Tag `v1.9.11` and push `master` and the tag.
+- [x] Watch Release run `49972086402`: tests green, full build green, six assets.
+- [x] Rewrite and read back the release notes.
+- [x] Verify assets, checksum list and the prerelease flag.
+
+**Observed:**
+- Release workflow run `49972086402` built from `96d0a98`; test step succeeded.
+- `SHA256SUMS` lists the universal, armeabi-v7a, arm64-v8a and x86_64 APKs and
+  the `.aab` (five digests).
+- The release body was read back after the PATCH; the generated PR list was
+  replaced, the title stayed `Odot v1.9.11`, `prerelease=true` and `draft=false`.
+
+**Result:** `v1.9.11` ships the E2EE content alignment, the new recurrence
+forms, reopened subtasks on repeat, start time, repeating reminders and the
+widget/app instant-sync fix.
+
+**Validation:** release run `49972086402` green; six assets present
+(four APKs, the AAB and `SHA256SUMS`); checksum list read back; notes read back.
+
+**Release:** https://github.com/driftywinds/odot/releases/tag/v1.9.11 — prerelease
+flag still on, promotion left to the maintainer.
+
 ## 2026-12-17 08:40 — Instant sync between the app and the home widget
 
 **Goal:** Make a task added or edited on the home-screen widget appear in the main
@@ -54,8 +100,7 @@ tool` clean; local `dart analyze lib test` clean. CI PR #36: `analyze-and-test`
 green (format, analyze, 881 tests passed / 1 skipped, including both new
 tests); `android-build` green.
 
-**Release:** none — merged on `master`; no version bump or release workflow
-dispatched.
+**Release:** shipped in `v1.9.11` — see the v1.9.11 entry above.
 
 ## 2026-12-16 21:25 — Odot follow-ups from OpenTodo 1.21.1 / 1.22.1
 
