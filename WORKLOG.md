@@ -1,5 +1,47 @@
 # Work log
 
+## 2026-12-17 10:15 — v1.9.12 tagged and released
+
+**Goal:** Cut the next patch release after `v1.9.11`, carrying the quick-add
+window release fix.
+
+**Decisions:**
+- **Next patch is `v1.9.12`.** `pubspec.yaml` moves to `1.9.12+12`; the tag
+  supplies the version the workflow builds with.
+- **Full release path.** The tag has no `-dev`, so the workflow built the
+  universal and per-ABI APKs plus the Play bundle.
+- **Prerelease flag left on.** `docs/releasing.md` makes promotion a separate,
+  explicit decision; this request was to cut the release, not to mark it
+  public/latest.
+- **No iOS IPA dispatched.** `release-ios.yml` is `workflow_dispatch` only and
+  was not requested.
+- Notes rewritten from the generated PR list to the one user-facing widget fix.
+
+**Workflow:** bump → commit → annotated tag → push `master` then the tag →
+Release workflow on the tag → rewrite notes → record here.
+
+**Trajectory:**
+- [x] Bump `pubspec.yaml` to `1.9.12+12` and commit.
+- [x] Tag `v1.9.12` and push `master` and the tag.
+- [x] Watch Release run `49976558508`: tests green, full build green, six assets.
+- [x] Rewrite and read back the release notes.
+- [x] Verify assets, checksum list and the prerelease flag.
+
+**Observed:**
+- Release workflow run `49976558508` built from `b3db152`; test step succeeded.
+- `SHA256SUMS` lists the universal, armeabi-v7a, arm64-v8a and x86_64 APKs and
+  the `.aab` (five digests).
+- The release body was read back after the PATCH; title stayed `Odot v1.9.12`,
+  `prerelease=true` and `draft=false`.
+
+**Result:** `v1.9.12` ships the quick-add window release fix from PR #37.
+
+**Validation:** release run `49976558508` green; six assets present (four APKs,
+the AAB and `SHA256SUMS`); checksum list read back; notes read back.
+
+**Release:** https://github.com/driftywinds/odot/releases/tag/v1.9.12 — prerelease
+flag still on, promotion left to the maintainer.
+
 ## 2026-12-17 09:50 — Widget arrow blocked after quick add
 
 **Goal:** Make the widget's top-right open-app arrow respond immediately after
@@ -51,8 +93,7 @@ widget push and reminder re-arm finish in the popup isolate.
 native UI test seam exists; on-device focus/tap-through check not run (no device
 or ADB).
 
-**Release:** none — merged to `master` after `v1.9.11` was tagged and released;
-the next release decision is open.
+**Release:** shipped in `v1.9.12` — see the v1.9.12 entry above.
 
 ## 2026-12-17 09:38 — v1.9.11 tagged and released
 
