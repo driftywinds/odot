@@ -1,6 +1,9 @@
 package com.dw.otda
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -21,6 +24,13 @@ import io.flutter.plugin.common.MethodChannel
  * focusable, so the popup arrived with a blinking caret and no keyboard.
  */
 class QuickAddActivity : FlutterActivity() {
+
+    private var channel: MethodChannel? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val finishWatchdog = Runnable {
+        Log.w("OdotPopup", "quickadd watchdog: removing a window that did not close")
+        finish()
+    }
 
     override fun getDartEntrypointFunctionName(): String = "quickAddMain"
 
@@ -63,21 +73,50 @@ class QuickAddActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         WidgetChannel.register(flutterEngine, this)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "project" -> result.success(intent.getStringExtra(EXTRA_PROJECT))
-                    "close" -> {
-                        result.success(true)
-                        finish()
-                    }
-                    else -> result.notImplemented()
+        val methods = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
+        methods.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "project" -> result.success(intent.getStringExtra(EXTRA_PROJECT))
+                "release" -> {
+                    // The composer sheet is gone but Dart is still pushing the
+                    // widget and re-arming reminders. Hand the foreground back
+                    // to the launcher at once so the widget's buttons receive
+                    // taps, and let the Dart work finish behind the home screen.
+                    window?.addFlags(
+                        WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                    )
+                    window?.setDimAmount(0f)
+                    window?.attributes = window?.attributes?.apply { alpha = 0f }
+                    val moved = moveTaskToBack(true)
+                    Log.i("OdotPopup", "quickadd release: movedBack=$moved finishing=$isFinishing")
+                    mainHandler.removeCallbacks(finishWatchdog)
+                    mainHandler.postDelayed(finishWatchdog, RELEASE_WATCHDOG_MS)
+                    result.success(true)
                 }
+                "close" -> {
+                    mainHandler.removeCallbacks(finishWatchdog)
+                    result.success(true)
+                    finish()
+                }
+                else -> result.notImplemented()
             }
+        }
+        channel = methods
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        mainHandler.removeCallbacks(finishWatchdog)
+        channel?.setMethodCallHandler(null)
+        channel = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     companion object {
         const val CHANNEL = "com.dw.odot/quickadd"
         const val EXTRA_PROJECT = "project"
+
+        /** The window is already out of the way; allow a slow re-arm to finish. */
+        private const val RELEASE_WATCHDOG_MS = 5_000L
     }
 }

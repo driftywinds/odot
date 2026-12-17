@@ -119,6 +119,16 @@ class SystemBridge {
     }
   }
 
+  /// Makes the popup window pass touches through to what is behind it, while it
+  /// finishes pushing the widget and re-arming reminders.
+  static Future<void> releaseQuickAdd() async {
+    try {
+      await _quick.invokeMethod<bool>('release');
+    } on Object {
+      // not running inside the popup
+    }
+  }
+
   /// The `odot://` action the CompleteActivity was started with.
   static Future<String?> completeUri() async {
     try {
