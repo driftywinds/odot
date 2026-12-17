@@ -1,5 +1,42 @@
 # Work log
 
+## 2026-12-17 15:20 — Impact of OpenTodo v1.22.2 and v1.23.0
+
+**Goal:** Check the new OpenTodo versions against Odot, update the target and
+supported range, and record whether any compatibility work is needed.
+
+**Decisions / findings from primary sources:**
+- **v1.22.2 — published 16 December 2026.** API surface stays at 336 paths /
+  483 operations; `docs/openapi.json`, `docs/sync.md`, `docs/api.md`,
+  `docs/quick-add.md`, `docs/build-a-client.md`, `docs/stability.md`,
+  `internal/sync/ops.go`, `internal/e2ee/contentfields.go` and the migration
+  directory are byte-identical to v1.22.1. The server change is the web app
+  banner carrying `?complete`; the rest is upstream client/CLI UI. No Odot
+  change.
+- **v1.23.0 — tagged 17 December 2026; GitHub release not published at check
+  time.** Same 336 paths / 483 operations and byte-identical protocol,
+  quick-add, sync schema, E2EE table and migration files. Changes are the
+  Calma phone/tablet redesign and Luce/Notte default themes in upstream
+  clients. No Odot change.
+- Move Odot's target to **v1.23.0**; keep supported servers **v1.5.0 through
+  v1.23.x**. `MinClientVersion` stays 1 and the latest server migration stays
+  `0085`; nothing is required from Odot's replica, E2EE or UI code.
+- Update the "Odot build" note to reflect that the v1.21.1/v1.22.1 follow-ups
+  shipped in v1.9.11.
+
+**Workflow:** branch → update `docs/IMPACT.md` and README target/range → verify
+Markdown links → PR → CI → merge → work log.
+
+**Trajectory:**
+- [ ] Record v1.22.2 and v1.23.0 in `docs/IMPACT.md`
+- [ ] Update the target in `docs/IMPACT.md` and `README.md`
+- [ ] Verify links, open PR, wait for CI, merge
+- [ ] Finish the work log with the proof
+
+**Validation:** not run yet.
+
+**Release:** not started.
+
 ## 2026-12-17 11:25 — Document OpenTodo features Odot will never support
 
 **Goal:** Add one authoritative page listing the OpenTodo product areas Odot
