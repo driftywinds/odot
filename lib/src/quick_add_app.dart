@@ -112,6 +112,13 @@ class _QuickAddHostState extends State<_QuickAddHost> {
         ),
       );
       if (created == true) {
+        // The composer is gone. Hand touches back to the launcher before the
+        // widget push and reminder re-arm; otherwise the transparent activity
+        // keeps swallowing the widget's buttons until the work is done.
+        await SystemBridge.releaseQuickAdd().timeout(
+          const Duration(seconds: 2),
+          onTimeout: () {},
+        );
         await DebugLog.add('quick add: task created', source: 'popup');
         // The widget goes first: it must never wait for the reminders.
         await pushWidgetsFromRepo(repo);

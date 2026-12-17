@@ -1,5 +1,38 @@
 # Work log
 
+## 2026-12-17 09:50 — Widget arrow blocked after quick add
+
+**Goal:** Make the widget's top-right open-app arrow respond immediately after
+a task is created with the widget's "+" popup.
+
+**Decisions:**
+- **Cause: the QuickAdd window stays on top after its sheet closes.** The
+  composer sheet pops after saving, but `QuickAddActivity` is transparent and
+  still focusable while Dart awaits the widget push and reminder re-arm. Every
+  launcher touch, including the arrow's `odot://upcoming` pending intent, lands
+  on that empty window until `closeQuickAdd` runs. `TaskSheetActivity` already
+  solves the same problem with a `release` step; the quick-add popup never had
+  one.
+- **Mirror the proven TaskSheet release protocol.** Add `release` to
+  `QuickAddActivity`: make the window non-touchable and transparent, move it
+  behind home, and keep a watchdog to finish it if Dart never closes it. Dart
+  calls release as soon as the composer returns a created task, before the
+  widget push and reminder re-arm; saves still complete in the popup isolate.
+- No widget snapshot, database or server-contract change.
+
+**Workflow:** branch → native/Dart change → format and analyze → PR →
+`analyze-and-test` → review → squash-merge → work log.
+
+**Trajectory:**
+- [ ] Add `release` to `QuickAddActivity` and its Dart bridge
+- [ ] Release the popup before the post-save widget/reminder work
+- [ ] Format, analyze, open PR and wait for CI
+- [ ] Review, merge and finish the work log
+
+**Validation:** not run yet.
+
+**Release:** not started.
+
 ## 2026-12-17 09:38 — v1.9.11 tagged and released
 
 **Goal:** Cut the next patch semantic release after `v1.9.10`, carrying the
