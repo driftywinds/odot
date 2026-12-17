@@ -35,17 +35,32 @@ consistent "Not planned" label → link from the roadmap/impact docs → format 
 link checks → PR → merge → work log.
 
 **Trajectory:**
-- [ ] Write the out-of-scope page with the supported/shared boundary and the
+- [x] Write the out-of-scope page with the supported/shared boundary and the
       never-planned OpenTodo areas
-- [ ] Add the README row below OpenTodo impact and align the README "Not yet"
+- [x] Add the README row below OpenTodo impact and align the README "Not yet"
       line
-- [ ] Link the page from the roadmap and impact-gaps sections
-- [ ] Run checks, open PR, wait for CI, review and merge
-- [ ] Finish the work log
+- [x] Link the page from the roadmap and impact-gaps sections
+- [x] Run checks, open PR, wait for CI, review and merge
+- [x] Finish the work log
 
-**Validation:** not run yet.
+**Observed:**
+- The page treats task-first roadmap items (for example Open Loops) as inside the
+  task boundary; it does not cancel them. Only OpenTodo product areas outside
+  tasks/organisation/notes, plus advanced collaboration and advanced note
+  surfaces, are declared never.
+- Assignment was assessed against the current collaboration state, not assumed
+  impossible: `assignee_id` already syncs, personal views already filter on it,
+  and project members are available to the app.
 
-**Release:** not started.
+**Result:** merged as `f809eb0` (PR #38). `docs/out-of-scope.md` is the standing
+scope page; the README docs table lists it directly below OpenTodo impact, and
+the README features line now says "Not planned" with the link.
+
+**Validation:** local Markdown link check over the changed docs passed; CI PR
+#38 run `49988525664` passed (`analyze-and-test` and `android-build`). No Dart
+or Kotlin behaviour changed.
+
+**Release:** none — documentation only; no version bump or release dispatch.
 
 ## 2026-12-17 10:15 — v1.9.12 tagged and released
 
