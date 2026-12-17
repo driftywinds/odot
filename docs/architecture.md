@@ -91,7 +91,16 @@ Three rules hold the design together:
 | `quickAddMain()` → `QuickAddActivity` | Only the composer, in its own transparent Flutter engine. | The widget's "+" opens fast over whatever app is in front and never touches the main UI. |
 | `onWidgetAction()` (background isolate) | Opens the replica headlessly (`openHeadlessRepo`), applies the action, rewrites snapshots. | Ticking a task in the widget works with the app closed. |
 
+Each engine keeps its own decoded-entity cache over the shared replica. sqflite
+reuses one connection per path inside the process, so a write made by another
+engine would otherwise stay invisible to that cache. Every field write bumps a
+`cache.epoch` row in the same transaction; a cache read that sees a new epoch
+clears itself, which is how a task added in a popup (or ticked in the
+background) appears in the main app immediately. Widget snapshots are pushed in
+one native `com.dw.odot/widget` call that commits them together and redraws
+directly; a background isolate without that activity channel falls back to
+`home_widget`.
+
 The widget talks to Dart through `Odot://` links (`task`, `new`, `complete`,
 `refresh`, `upcoming`). `MainActivity` hands them to `SystemBridge`, which routes
 them in `handleWidgetUri`.
-

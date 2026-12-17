@@ -26,6 +26,7 @@ import '../data/series.dart' show currentOccurrence, occurrenceDateOf;
 import '../data/sync_engine.dart';
 import '../e2ee/session.dart';
 import '../security/app_lock.dart';
+import '../system_bridge.dart';
 import '../widget/snapshot.dart';
 import 'debug_log.dart';
 import 'planner.dart';
@@ -1196,21 +1197,31 @@ Future<void> pushWidgets(
       ack: ack,
       pinned: pinned,
     );
-    for (final entry in snapshots.entries) {
-      await HomeWidget.saveWidgetData<String>(
-        'snapshot_${entry.key}',
-        jsonEncode(entry.value),
+    final strings = <String, String>{
+      for (final entry in snapshots.entries)
+        'snapshot_${entry.key}': jsonEncode(entry.value),
+      'projects_index': jsonEncode(projectsIndex(projects)),
+    };
+    // One platform call, one SharedPreferences commit and a direct redraw:
+    // awaiting one home_widget save per snapshot put a commit on the disk for
+    // every project and then waited for a broadcast, which is the second the
+    // widget lagged behind the app.
+    final batched = await SystemBridge.saveWidgetSnapshots(
+      strings: strings,
+      bools: {'refreshing': false},
+    );
+    if (!batched) {
+      // A background isolate has no activity channel: keep the old path so its
+      // snapshots still reach the widget.
+      for (final entry in strings.entries) {
+        await HomeWidget.saveWidgetData<String>(entry.key, entry.value);
+      }
+      await HomeWidget.saveWidgetData<bool>('refreshing', false);
+      await HomeWidget.updateWidget(
+        androidName: 'TasksWidgetReceiver',
+        qualifiedAndroidName: 'com.dw.otda.widget.TasksWidgetReceiver',
       );
     }
-    await HomeWidget.saveWidgetData<String>(
-      'projects_index',
-      jsonEncode(projectsIndex(projects)),
-    );
-    await HomeWidget.saveWidgetData<bool>('refreshing', false);
-    await HomeWidget.updateWidget(
-      androidName: 'TasksWidgetReceiver',
-      qualifiedAndroidName: 'com.dw.otda.widget.TasksWidgetReceiver',
-    );
     lastWidgetError = null;
     await DebugLog.add(
       'widget: pushed ${ids.length} project snapshot(s) + all, ${tasks.length} tasks, ack=$ack',
