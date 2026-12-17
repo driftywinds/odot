@@ -19,8 +19,10 @@ supported range, and record whether any compatibility work is needed.
   Calma phone/tablet redesign and Luce/Notte default themes in upstream
   clients. No Odot change.
 - Move Odot's target to **v1.23.0**; keep supported servers **v1.5.0 through
-  v1.23.x**. `MinClientVersion` stays 1 and the latest server migration stays
-  `0085`; nothing is required from Odot's replica, E2EE or UI code.
+  v1.23.0**. `MinClientVersion` stays 1 and the latest server migration stays
+  `0085`; nothing is required from Odot's replica, E2EE or UI code. v1.22.2 is
+  the latest published GitHub Release; v1.23.0 is tagged with its release page
+  still pending.
 - Update the "Odot build" note to reflect that the v1.21.1/v1.22.1 follow-ups
   shipped in v1.9.11.
 
@@ -28,14 +30,28 @@ supported range, and record whether any compatibility work is needed.
 Markdown links → PR → CI → merge → work log.
 
 **Trajectory:**
-- [ ] Record v1.22.2 and v1.23.0 in `docs/IMPACT.md`
-- [ ] Update the target in `docs/IMPACT.md` and `README.md`
-- [ ] Verify links, open PR, wait for CI, merge
-- [ ] Finish the work log with the proof
+- [x] Record v1.22.2 and v1.23.0 in `docs/IMPACT.md`
+- [x] Update the target in `docs/IMPACT.md` and `README.md`
+- [x] Verify links, open PR, wait for CI, merge
+- [x] Finish the work log with the proof
 
-**Validation:** not run yet.
+**Observed:**
+- Independent read-only verification confirmed the same result: OpenAPI
+  operation/schema sets are unchanged across all three tags, `internal/httpapi`
+  and `internal/web` are identical from v1.22.2 to v1.23.0, and no used route
+  changed contract.
+- No new Odot client gap is opened; the upstream changes are UI/theme, CLI,
+  Apple-platform and benchmark-fixture work already outside Odot's scope.
 
-**Release:** not started.
+**Result:** merged as `1bdd5d1` (PR #39). `docs/IMPACT.md` records v1.22.2 and
+v1.23.0 with no Odot change required; Odot's target moves to v1.23.0 and the
+README target lines move with it.
+
+**Validation:** primary-source git/API checks passed; local Markdown-link check
+passed; CI PR #39 run `50021104532` green (`analyze-and-test` and
+`android-build`). Documentation only.
+
+**Release:** none — documentation only; no version bump or release dispatch.
 
 ## 2026-12-17 11:25 — Document OpenTodo features Odot will never support
 
