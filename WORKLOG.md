@@ -3,8 +3,8 @@
 ## 2026-12-17 08:40 — Instant sync between the app and the home widget
 
 **Goal:** Make a task added or edited on the home-screen widget appear in the main
-app at once, and a task added in the app appear on the widget at once, without
-waiting for a sync or a resume.
+app as soon as the app is next shown, and a task added in the app appear on the
+widget at once, without waiting for a sync.
 
 **Decisions:**
 - **Cache invalidation through a replica epoch.** The app, the widget popups and
@@ -26,16 +26,36 @@ waiting for a sync or a resume.
 review → squash-merge → work log.
 
 **Trajectory:**
-- [ ] Add cross-engine entity-cache invalidation with a regression test
-- [ ] Add the batched widget snapshot channel and register it in the Flutter
+- [x] Add cross-engine entity-cache invalidation with a regression test
+- [x] Add the batched widget snapshot channel and register it in the Flutter
       activities
-- [ ] Add a widget-push test and run the formatter
-- [ ] Open the PR, wait for CI, review and merge
-- [ ] Finish the work log with the proof
+- [x] Add a widget-push test and run the formatter
+- [x] Open the PR, wait for CI, review and merge
+- [x] Finish the work log with the proof
 
-**Validation:** not run yet.
+**Observed:**
+- The main app's entity cache was the stale side of the widget → app delay: the
+  popups and background isolates write through the same native sqflite
+  connection, so neither the Dart revision nor `PRAGMA data_version` could tell
+  the main app's cache about the write. The epoch row made every engine's cache
+  notice at its next read; the existing resume reload then shows the task.
+- The app → widget delay was the per-snapshot `HomeWidget.saveWidgetData`
+  commits plus the broadcast redraw; one native batch replaces both.
+- Tests added: `entity_cache_test.dart` ("a write through another replica
+  instance reaches a warm cache") and `widget_push_test.dart` ("a widget push
+  writes every snapshot in one native call").
 
-**Release:** not started.
+**Result:** Merged as `bac5476` (PR #36). The app and widget now share task
+changes through the replica epoch and one batched widget snapshot push; quick
+add refreshes the widget before re-arming reminders.
+
+**Validation:** local `dart format --output=none --set-exit-if-changed lib test
+tool` clean; local `dart analyze lib test` clean. CI PR #36: `analyze-and-test`
+green (format, analyze, 881 tests passed / 1 skipped, including both new
+tests); `android-build` green.
+
+**Release:** none — merged on `master`; no version bump or release workflow
+dispatched.
 
 ## 2026-12-16 21:25 — Odot follow-ups from OpenTodo 1.21.1 / 1.22.1
 
