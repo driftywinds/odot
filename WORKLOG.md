@@ -1,5 +1,42 @@
 # Work log
 
+## 2026-12-17 08:40 — Instant sync between the app and the home widget
+
+**Goal:** Make a task added or edited on the home-screen widget appear in the main
+app at once, and a task added in the app appear on the widget at once, without
+waiting for a sync or a resume.
+
+**Decisions:**
+- **Cache invalidation through a replica epoch.** The app, the widget popups and
+  the background isolates are separate Flutter engines, and on Android they share
+  one sqflite single-instance connection, so `PRAGMA data_version` cannot see
+  their writes. Every field write now bumps a `meta` epoch in the same
+  transaction, and `OdotDb.entities` clears its Dart entity cache when the epoch
+  it reads changes. Rejected disabling the cache: it is what keeps large
+  accounts fast.
+- **One batched native snapshot write.** `HomeWidget.saveWidgetData` commits
+  SharedPreferences once per key and every project snapshot is written on every
+  change; that was the delay. A new `com.dw.odot/widget` channel writes every
+  snapshot in one commit and calls the widget renderer directly, with no
+  broadcast. Background isolates that have no channel keep the existing
+  `home_widget` path as a fallback.
+- No schema, wire or server-contract change.
+
+**Workflow:** branch → regression tests → format → PR → `analyze-and-test` →
+review → squash-merge → work log.
+
+**Trajectory:**
+- [ ] Add cross-engine entity-cache invalidation with a regression test
+- [ ] Add the batched widget snapshot channel and register it in the Flutter
+      activities
+- [ ] Add a widget-push test and run the formatter
+- [ ] Open the PR, wait for CI, review and merge
+- [ ] Finish the work log with the proof
+
+**Validation:** not run yet.
+
+**Release:** not started.
+
 ## 2026-12-16 21:25 — Odot follow-ups from OpenTodo 1.21.1 / 1.22.1
 
 **Goal:** Close the approved Odot-side items from the v1.21.1 and v1.22.1 impact

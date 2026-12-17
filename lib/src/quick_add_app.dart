@@ -113,8 +113,9 @@ class _QuickAddHostState extends State<_QuickAddHost> {
       );
       if (created == true) {
         await DebugLog.add('quick add: task created', source: 'popup');
-        await ReminderService.instance.rearmFrom(repo);
+        // The widget goes first: it must never wait for the reminders.
         await pushWidgetsFromRepo(repo);
+        await ReminderService.instance.rearmFrom(repo);
       }
     } on Object catch (e) {
       await DebugLog.add('quick add FAILED: $e', source: 'popup');

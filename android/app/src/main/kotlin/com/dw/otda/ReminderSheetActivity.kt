@@ -2,6 +2,7 @@ package com.dw.otda
 
 import android.content.Intent
 import android.net.Uri
+import com.dw.otda.widget.WidgetChannel
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.android.FlutterActivityLaunchConfigs
 import io.flutter.embedding.engine.FlutterEngine
@@ -30,6 +31,7 @@ class ReminderSheetActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        WidgetChannel.register(flutterEngine, this)
         val methods = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
         methods.setMethodCallHandler { call, result ->
             when (call.method) {

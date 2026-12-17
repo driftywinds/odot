@@ -12,6 +12,7 @@ class SystemBridge {
 
   static const _channel = MethodChannel('com.dw.odot/system');
   static const _complete = MethodChannel('com.dw.odot/complete');
+  static const _widget = MethodChannel('com.dw.odot/widget');
   static void Function(Uri uri)? _onLink;
 
   /// Delivers the link that launched the app (if any) and every later one.
@@ -71,6 +72,27 @@ class SystemBridge {
       });
     } on Object {
       // iOS/desktop/tests have no such flag
+    }
+  }
+
+  // ---- the home-screen widget's snapshots ---------------------------------
+
+  /// Writes every snapshot in one shared-preferences commit and redraws the
+  /// widgets in the same call. Returns false when this engine has no native
+  /// widget channel (a background isolate, iOS or a test), so the caller falls
+  /// back to home_widget's one-key-at-a-time saves.
+  static Future<bool> saveWidgetSnapshots({
+    required Map<String, String> strings,
+    Map<String, bool> bools = const {},
+  }) async {
+    try {
+      return await _widget.invokeMethod<bool>('saveSnapshots', {
+            'strings': strings,
+            'bools': bools,
+          }) ??
+          false;
+    } on Object {
+      return false;
     }
   }
 

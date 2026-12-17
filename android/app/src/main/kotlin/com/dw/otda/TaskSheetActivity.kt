@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.WindowManager
+import com.dw.otda.widget.WidgetChannel
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.android.FlutterActivityLaunchConfigs
 import io.flutter.embedding.engine.FlutterEngine
@@ -50,6 +51,7 @@ class TaskSheetActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        WidgetChannel.register(flutterEngine, this)
         val methods = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
         methods.setMethodCallHandler { call, result ->
             when (call.method) {

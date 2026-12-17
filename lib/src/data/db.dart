@@ -156,6 +156,7 @@ class OdotDb {
       'ts': ts,
       'device': device,
     }, conflictAlgorithm: ConflictAlgorithm.replace);
+    await _bumpCacheEpoch(_db);
     _invalidateEntities();
     return true;
   }
@@ -258,6 +259,7 @@ class OdotDb {
         written++;
       }
       await batch.commit(noResult: true);
+      if (written > 0) await _bumpCacheEpoch(txn);
     });
     if (written > 0) _invalidateEntities();
     return written;
@@ -389,6 +391,7 @@ class OdotDb {
     String entity, {
     bool includeDeleted = false,
   }) async {
+    await _noticeOtherWriters();
     if (_cacheRevision != _entityRevision) {
       _entityCache.clear();
       _entityLoads.clear();
@@ -433,6 +436,42 @@ class OdotDb {
 
   void _invalidateEntities() {
     _entityRevision++;
+  }
+
+  /// Bumped in the replica, not in Dart: the app and the widget popups are
+  /// separate Flutter engines, and on Android they share one sqflite
+  /// single-instance connection. A Dart-side revision therefore never sees
+  /// their writes, and `PRAGMA data_version` stays unchanged on a shared
+  /// connection too. The epoch row is what all engines can observe.
+  static const _cacheEpochKey = 'cache.epoch';
+
+  Future<void> _bumpCacheEpoch(DatabaseExecutor db) async {
+    await db.insert('meta', {
+      'k': _cacheEpochKey,
+      'v': '0',
+    }, conflictAlgorithm: ConflictAlgorithm.ignore);
+    await db.rawUpdate(
+      'UPDATE meta SET v = CAST(v AS INTEGER) + 1 WHERE k = ?',
+      [_cacheEpochKey],
+    );
+  }
+
+  int? _cacheEpoch;
+
+  Future<void> _noticeOtherWriters() async {
+    final rows = await _db.query(
+      'meta',
+      columns: ['v'],
+      where: 'k = ?',
+      whereArgs: [_cacheEpochKey],
+      limit: 1,
+    );
+    final current = rows.isEmpty
+        ? 0
+        : int.tryParse(rows.first['v']?.toString() ?? '') ?? 0;
+    final seen = _cacheEpoch;
+    _cacheEpoch = current;
+    if (seen != null && current != seen) _invalidateEntities();
   }
 
   Future<Map<String, Object?>?> entity(String entity, String id) async {
@@ -518,6 +557,7 @@ class OdotDb {
           'device': device,
         });
       }
+      await _bumpCacheEpoch(txn);
     });
     _invalidateEntities();
     onWrite?.call();
@@ -555,13 +595,16 @@ class OdotDb {
     String field,
     Object? value,
   ) async {
-    await _db.update(
+    final changed = await _db.update(
       'fields',
       {'value': jsonEncode(value)},
       where: 'entity = ? AND entity_id = ? AND field = ?',
       whereArgs: [entity, entityId, field],
     );
-    _invalidateEntities();
+    if (changed > 0) {
+      await _bumpCacheEpoch(_db);
+      _invalidateEntities();
+    }
   }
 
   Future<List<Map<String, Object?>>> pendingOps({int limit = 1000}) =>
@@ -636,6 +679,7 @@ class OdotDb {
         });
       }
       await batch.commit(noResult: true);
+      await _bumpCacheEpoch(txn);
     });
     _invalidateEntities();
     onWrite?.call();
@@ -663,6 +707,7 @@ class OdotDb {
         where: 'entity = ? AND entity_id = ?',
         whereArgs: [entity, id],
       );
+      await _bumpCacheEpoch(txn);
     });
     _invalidateEntities();
   }

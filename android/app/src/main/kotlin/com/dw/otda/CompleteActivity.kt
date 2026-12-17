@@ -7,6 +7,7 @@ import com.dw.otda.widget.enqueuePendingOp
 import com.dw.otda.widget.markRefreshing
 import com.dw.otda.widget.requestWidgetUpdate
 import com.dw.otda.widget.updateWidgets
+import com.dw.otda.widget.WidgetChannel
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.android.FlutterActivityLaunchConfigs
 import io.flutter.embedding.engine.FlutterEngine
@@ -48,6 +49,7 @@ class CompleteActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        WidgetChannel.register(flutterEngine, this)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
