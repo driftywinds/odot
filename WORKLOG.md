@@ -24,14 +24,35 @@ a task is created with the widget's "+" popup.
 `analyze-and-test` → review → squash-merge → work log.
 
 **Trajectory:**
-- [ ] Add `release` to `QuickAddActivity` and its Dart bridge
-- [ ] Release the popup before the post-save widget/reminder work
-- [ ] Format, analyze, open PR and wait for CI
-- [ ] Review, merge and finish the work log
+- [x] Add `release` to `QuickAddActivity` and its Dart bridge
+- [x] Release the popup before the post-save widget/reminder work
+- [x] Format, analyze, open PR and wait for CI
+- [x] Review, merge and finish the work log
 
-**Validation:** not run yet.
+**Observed:**
+- PR #37 CI run `49974707876`: `analyze-and-test` green (format, analyze,
+  881 tests passed / 1 skipped), `android-build` green.
+- The repository has no Android instrumentation test for Activity focus or the
+  transparent-window transition; the new code mirrors the `TaskSheetActivity`
+  release protocol that was validated on a device in v1.8.11. The on-device
+  gesture is the remaining manual check.
+- The quick-add watchdog is 5 s rather than TaskSheet's 2 s: the window is
+  already out of the way, and the longer bound lets a slow reminder re-arm
+  finish before the activity is removed.
 
-**Release:** not started.
+**Result:** merged as `9db20fb` (PR #37). After a task is created from the
+widget's "+", `QuickAddActivity` immediately becomes non-touchable, transparent
+and moves behind home; the widget's open-app arrow can be tapped while the
+widget push and reminder re-arm finish in the popup isolate.
+
+**Validation:** local `dart analyze lib test` clean; local `dart format
+--output=none --set-exit-if-changed lib test tool` clean; CI PR #37
+`analyze-and-test` green (881 passed / 1 skipped) and `android-build` green. No
+native UI test seam exists; on-device focus/tap-through check not run (no device
+or ADB).
+
+**Release:** none — merged to `master` after `v1.9.11` was tagged and released;
+the next release decision is open.
 
 ## 2026-12-17 09:38 — v1.9.11 tagged and released
 
