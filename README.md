@@ -68,7 +68,7 @@ and sign in later when you want to sync.
 - **Not planned** — comments, images inside notes, an in-app PDF viewer, note
   public pages, and the device relay; see [out of scope](docs/out-of-scope.md).
 
-`com.dw.otda` · OpenTodo **v1.22.1** (`/api/v1`), compatible with **v1.5.0+** ·
+`com.dw.otda` · OpenTodo **v1.23.0** (`/api/v1`), compatible with **v1.5.0+** ·
 Android and iOS (widget, quick-add popup and exact alarms are Android only).
 See [the impact history](docs/IMPACT.md) for the server range.
 
@@ -212,7 +212,7 @@ works](docs/quick-add-parser.md).
   production platform. No support is offered for Apple platforms — see
   [iOS (experimental)](docs/ios-experimental.md). The widget, quick-add popup and
   exact-alarm reminders are Android only.
-- **Server (optional):** OpenTodo **v1.5.0 or later**; Odot targets **v1.22.1**.
+- **Server (optional):** OpenTodo **v1.5.0 or later**; Odot targets **v1.23.0**.
   Without a server, the local replica is the whole app.
 
 ## Privacy

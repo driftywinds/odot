@@ -3,21 +3,24 @@
 One running compatibility record, kept up to date after each OpenTodo release.
 **Do not create a new `opentodo-x.y-impact.md`; add a new entry here.**
 
-Last checked: **16 December 2026** against OpenTodo **v1.22.1**.
+Last checked: **17 December 2026** against OpenTodo **v1.23.0**.
 
 ## Current status
 
-- **Odot target:** OpenTodo **v1.22.1** (`/api/v1`).
-- **Supported servers:** OpenTodo **v1.5.0 through v1.22.x**.
+- **Odot target:** OpenTodo **v1.23.0** (`/api/v1`).
+- **Supported servers:** OpenTodo **v1.5.0 through v1.23.0**. v1.22.2 is the
+  latest published GitHub Release; v1.23.0 is tagged with its changelog and its
+  GitHub Release is still pending.
 - **Odot build:** sync needs no compatibility change. The v1.21.1/v1.22.1
-  follow-ups are met for testing in **v1.9.11-dev7/8/9** (E2EE content table,
-  the recurrence rule forms, reopened subtasks, start time with quick-add
-  `start`, repeating reminders); the pre-sign-in version label and the product
-  gaps below remain. See "Odot follow-ups" at the top of the version history.
+  follow-ups shipped in **v1.9.11** (E2EE content table, the recurrence rule
+  forms, reopened subtasks, start time with quick-add `start`, repeating
+  reminders); the pre-sign-in version label and the product gaps below remain.
+  v1.22.2 and v1.23.0 change upstream clients only: no API, sync, quick-add,
+  E2EE or migration change reaches Odot.
 - **Server migrations:** `0084` (1.21.1, one side table for a calendar shared
   with a workspace) and `0085` (1.22.1, one side table for a task feed without
   habits). Both are additive, server-only and never synced; no new mandatory
-  setting.
+  setting. Neither v1.22.2 nor v1.23.0 adds a migration.
 
 The OpenTodo 1.x promise still holds: routes, task fields and error codes are
 added, not removed or changed. Odot keeps its field-level local replica and
@@ -53,6 +56,61 @@ guide. Odot is a **Path 3 (full offline)** client.
 No guide change is required for OpenTodo 1.20 compatibility.
 
 ## Version history
+
+### 1.23.0 — 17 December 2026
+
+Calma: a calmer phone and tablet OpenTodo — a four-icon phone tab bar, Projects
+as cards, Today's Habits row, Upcoming's pinned week, a simpler task page and a
+floating rail/task panel on touch tablets — plus the new default themes **Luce**
+(light) and **Notte** (dark) across the upstream clients. One right-click menu
+fix in lists.
+
+Checked against the tag: `docs/openapi.json`, `docs/sync.md`,
+`docs/quick-add.md`, `docs/api.md`, `docs/build-a-client.md`,
+`docs/stability.md`, `internal/sync/ops.go`, `internal/e2ee/contentfields.go`
+and `internal/store/migrations` are byte-identical to v1.22.2. The API surface
+remains **336 paths and 483 operations**, `MinClientVersion` is still **1**,
+and no migration was added.
+
+- **API and sync:** no added, removed or changed operation; no new op field,
+  quick-add grammar, E2EE content field or migration.
+- **Server:** no protocol change; the only `internal/` changes are test
+  fixtures (the upgrade fixture and theme templates) and the MCP block view.
+- **Clients:** the phone/tablet redesign and the Luce/Notte themes are upstream
+  UI; Odot's own Android UI and theme remain independent.
+- **Release state:** v1.23.0 is tagged (`be2eb55`, "Prepare 1.23.0") and its
+  changelog entry is dated today; the GitHub release page was not yet
+  published when this was checked.
+
+**Effect on Odot: none required.** Current builds sync against v1.23.0. The
+release opens no client gap and requires no UI or theme change.
+
+### 1.22.2 — 16 December 2026
+
+The upstream Apple Watch app gets its icon and reaches TestFlight/the App
+Store, the iPhone app asks about a complete link, the first visit becomes a
+full-page setup, Review can sit beside Inbox and Today, and the calendar gains
+a task right-click menu. The CLI gains sub-projects and a date-only task drop
+is fixed.
+
+Checked against the tag: `docs/openapi.json`, `docs/sync.md`,
+`docs/quick-add.md`, `docs/api.md`, `docs/build-a-client.md`,
+`docs/stability.md`, `internal/sync/ops.go`, `internal/e2ee/contentfields.go`
+and `internal/store/migrations` are byte-identical to v1.22.1. The API surface
+remains **336 paths and 483 operations**, `MinClientVersion` is still **1**,
+and no migration was added.
+
+- **Web banner:** `internal/httpapi/appbanner.go` and `internal/web/appbanner.go`
+  only add `?complete` to the web app banner for `/task/<id>?complete`; the CLI
+  `--parent` addition and the rest are client/CLI or test-fixture work, not a
+  server API change.
+- **Clients, CLI and Apple platforms:** the remaining work is upstream client
+  UI, onboarding, watch/iOS and calendar-UI work. No sync, E2EE, quick-add or
+  database shape changed.
+
+**Effect on Odot: none required.** Current builds sync against v1.22.2. The
+watch, iPhone native screens and CLI surfaces remain outside Odot's scope and
+open no task-first client gap.
 
 ### Odot follow-ups to 1.21.1 / 1.22.1 — 16 December 2026
 
@@ -541,7 +599,7 @@ opaque in the replica.
 
 ### API surface Odot relies on
 
-The v1.5-era `/api/v1` routes Odot calls remain present through v1.22.1. Unknown
+The v1.5-era `/api/v1` routes Odot calls remain present through v1.23.0. Unknown
 fields are preserved in `Task.raw`, `Project.raw` and the other decoded maps, so
 an upstream-only field does not require a client migration.
 
