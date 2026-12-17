@@ -568,7 +568,9 @@ still open. It does not need the upstream 1.12 notification fix.
 
 ## Remaining feature gaps
 
-These are product gaps, not compatibility breaks:
+These are product gaps, not compatibility breaks. The standing product-scope
+decision for the OpenTodo areas Odot will not support is in
+[Out of scope](out-of-scope.md).
 
 - **Habits** — no Habits screen, habit cards, check-in states, skips, targets,
   day notes, streaks or habit reminder form, and no "ask how much" (`habit_ask`).
