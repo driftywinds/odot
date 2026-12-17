@@ -7,6 +7,10 @@ not listed here is deliberately out of scope for now.
 Companion to `docs/parity-report.md`, which records the full diff; this file is the
 plan.
 
+The permanent product boundary — OpenTodo product areas Odot will never ship —
+is in [docs/out-of-scope.md](docs/out-of-scope.md). This roadmap only carries
+task-first work inside that boundary.
+
 Status values: **todo** · **doing** · **done**.
 
 **Current state:** Milestone 1 (Trash, task metadata, subtasks), Milestone 2

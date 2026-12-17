@@ -1,5 +1,52 @@
 # Work log
 
+## 2026-12-17 11:25 — Document OpenTodo features Odot will never support
+
+**Goal:** Add one authoritative page listing the OpenTodo product areas Odot
+will never ship, put it in the README docs table beside the impact history, and
+state the task-first boundary that decides what stays out.
+
+**Decisions:**
+- **The boundary is the product, not the protocol.** Odot is a local-first
+  tasks/todos app. Tasks — with workspaces, projects, sections and labels as
+  their organisation — are the product; notes remain a secondary surface.
+  OpenTodo product areas outside that boundary are permanently out of scope, no
+  matter what their data already syncs.
+- **Primitive sharing is supported; advanced collaboration is not.** Checked
+  against the app: workspaces, shared projects with owner/admin/editor/viewer
+  roles, invitations, public links, task pages, shared-project activity and
+  per-task history are present. Assignment is only read for personal-view
+  filtering (`assignee_id`, `today_assignees`); there is no assignee picker,
+  assignee row, Assigned-to-me view, assignment notification or take-turns
+  rotation. Comments, mention threads and presence have no UI.
+- **Assignment is a scope choice, not a protocol wall.** `assignee_id` is an
+  ordinary synced task field the server validates against project membership
+  and role, and project members are already available to the app. A minimal
+  assignee picker would therefore be a modest UI/sync change. The full upstream
+  workflow — notifications, Assigned-to-me, quick-add assignment, take-turns —
+  is the larger, unplanned product.
+- The page is a product boundary, not a parity report: it points to
+  `docs/parity-report.md` for code status and `docs/IMPACT.md` for upstream
+  compatibility. Task-first roadmap work (for example Open Loops) stays governed
+  by `ROADMAP.md` and is not cancelled by this page.
+
+**Workflow:** branch → `docs/out-of-scope.md` → README docs-table row and a
+consistent "Not planned" label → link from the roadmap/impact docs → format and
+link checks → PR → merge → work log.
+
+**Trajectory:**
+- [ ] Write the out-of-scope page with the supported/shared boundary and the
+      never-planned OpenTodo areas
+- [ ] Add the README row below OpenTodo impact and align the README "Not yet"
+      line
+- [ ] Link the page from the roadmap and impact-gaps sections
+- [ ] Run checks, open PR, wait for CI, review and merge
+- [ ] Finish the work log
+
+**Validation:** not run yet.
+
+**Release:** not started.
+
 ## 2026-12-17 10:15 — v1.9.12 tagged and released
 
 **Goal:** Cut the next patch release after `v1.9.11`, carrying the quick-add

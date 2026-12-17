@@ -65,8 +65,8 @@ and sign in later when you want to sync.
   history and JSON/ZIP export.
 - **Notes** — Markdown with headings, lists, quotes, code, tables, links and
   tappable checklists.
-- **Not yet** — comments, images inside notes, an in-app PDF viewer, note public
-  pages, and the device relay.
+- **Not planned** — comments, images inside notes, an in-app PDF viewer, note
+  public pages, and the device relay; see [out of scope](docs/out-of-scope.md).
 
 `com.dw.otda` · OpenTodo **v1.22.1** (`/api/v1`), compatible with **v1.5.0+** ·
 Android and iOS (widget, quick-add popup and exact alarms are Android only).
@@ -195,6 +195,7 @@ works](docs/quick-add-parser.md).
 | [iOS (experimental)](docs/ios-experimental.md) | The unsupported sideload IPA: workflow, version mapping and sideloading. |
 | [API spec](docs/api-spec.md) | Regenerating the API notes. |
 | [OpenTodo impact](docs/IMPACT.md) | Every upstream release and remaining gaps. |
+| [Out of scope](docs/out-of-scope.md) | OpenTodo features Odot will never ship — habits, goals, time tracking, calendars, automation, push, advanced collaboration and more. |
 | [Work log](WORKLOG.md) · [Roadmap](ROADMAP.md) | Decisions, validation and what comes next. |
 
 ## Install
