@@ -48,7 +48,7 @@ v1.23.0 with no Odot change required; Odot's target moves to v1.23.0 and the
 README target lines move with it.
 
 **Validation:** primary-source git/API checks passed; local Markdown-link check
-passed; CI PR #39 run `50021104532` green (`analyze-and-test` and
+passed; CI PR #39 run `50022357193` green (`analyze-and-test` and
 `android-build`). Documentation only.
 
 **Release:** none — documentation only; no version bump or release dispatch.
