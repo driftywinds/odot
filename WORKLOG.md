@@ -1,5 +1,17 @@
 # Work log
 
+## 2026-12-20 — Rapid widget entry after dev1
+
+The device recording shows repeated plus touches after saving around 3.2 s
+and a blank sheet around 8.3 s. The user reports a flash of the prior text.
+Dev1 isolated launches but left the old activity alive for up to five seconds.
+The timing suggests a connection without proving which layer delayed taps.
+
+Plan to remove the window on save while retaining only its refresh engine,
+version the widget intent, and accept input while the replica opens. Exercise
+Done and immediate re-entry with delayed refresh and database reads, then
+verify formatting, PR tests and Android build. Device verification is pending.
+
 ## 2026-12-20 18:26 — Odot v1.9.13-dev1
 
 Build the merged fixes for Android device testing. The dev tag supplies
