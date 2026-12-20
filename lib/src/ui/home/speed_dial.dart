@@ -78,18 +78,21 @@ class _Reveal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IgnorePointer(
-      ignoring: !open,
-      child: ExcludeSemantics(
-        excluding: !open,
-        child: AnimatedSlide(
-          offset: open ? Offset.zero : const Offset(0, 0.5),
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOut,
-          child: AnimatedOpacity(
-            opacity: open ? 1 : 0,
-            duration: const Duration(milliseconds: 150),
-            child: child,
+    return ExcludeFocus(
+      excluding: !open,
+      child: IgnorePointer(
+        ignoring: !open,
+        child: ExcludeSemantics(
+          excluding: !open,
+          child: AnimatedSlide(
+            offset: open ? Offset.zero : const Offset(0, 0.5),
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            child: AnimatedOpacity(
+              opacity: open ? 1 : 0,
+              duration: const Duration(milliseconds: 150),
+              child: child,
+            ),
           ),
         ),
       ),
