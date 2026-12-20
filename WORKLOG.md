@@ -1,5 +1,24 @@
 # Work log
 
+## 2026-12-20 18:53 — Odot v1.9.13-dev2
+
+Publish the widget follow-up for testing on an existing Android launcher
+widget. Keep the stable release unchanged and use the diagnostics-enabled
+ARM64 dev workflow.
+
+- [x] Dispatch [Release 50630766328](https://github.com/driftywinds/odot/actions/runs/50630766328)
+  and confirm master at 9d0a1e7 includes PR #50.
+- [x] Verify signing, tests, release notes, tag, prerelease flag and APK hash.
+
+**Result.** [Odot v1.9.13-dev2](https://github.com/driftywinds/odot/releases/tag/v1.9.13-dev2)
+published as a prerelease. The notes cover repeat entry, draft retry and
+the device test sequence. Stable remains v1.9.12.
+
+**Validation.** Signing configuration, tests and build succeeded. Confirmed
+the tag at 9d0a1e7, read back the notes and checked the release page. The
+downloaded APK matched SHA256SUMS and the GitHub asset digest. Launcher
+timing and the reported flash still require device verification.
+
 ## 2026-12-20 — Rapid widget entry after dev1
 
 The device recording shows repeated plus touches after saving around 3.2 s
@@ -21,7 +40,7 @@ checks dismissal before release, a fresh editable field during delayed refresh
 and startup, and one write per submitted draft. The Android launch check
 inspects source. Neither check reproduces the launcher or measures tap latency.
 Repeat the recorded sequence on a device with an existing widget and check
-that both tasks appear once and reminders still fire. Release decision pending.
+that both tasks appear once and reminders still fire. Dev2 approved for testing.
 
 ## 2026-12-20 18:26 — Odot v1.9.13-dev1
 
