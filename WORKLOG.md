@@ -1,5 +1,23 @@
 # Work log
 
+## 2026-12-20 18:26 — Odot v1.9.13-dev1
+
+Build the merged fixes for Android device testing. The dev tag supplies
+the build name and enables diagnostics for the ARM64 APK. Keep the stable
+version unchanged. Prioritize rapid widget entry in the testing notes.
+
+- [x] Dispatch [Release 50627967540](https://github.com/driftywinds/odot/actions/runs/50627967540)
+  from master at 6f8d851 and review the changes since v1.9.12.
+- [x] Verify the build, release notes, prerelease flag and checksum.
+
+**Result.** [Odot v1.9.13-dev1](https://github.com/driftywinds/odot/releases/tag/v1.9.13-dev1)
+is a prerelease. The notes cover quick entry, recurring tasks, sync and
+accessibility, omitting internal documentation changes. Stable stays v1.9.12.
+
+**Validation.** The release tests and ARM64 build passed. Verified the tag
+at 6f8d851, read back the edited notes, checked the release page and matched
+the downloaded APK against SHA256SUMS and GitHub's asset digest.
+
 ## 2026-12-20 — Android audit and fixes
 
 Lead owns integration and verification. Review 1.9.12+12 at 84a111e,
