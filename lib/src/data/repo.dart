@@ -715,11 +715,10 @@ class Repo {
           ts,
           engine.device,
         );
-        await db.putField(
+        await db.putFields(
           'task',
           seriesId,
-          'due',
-          movedDue(series, recordDate),
+          movedDates(series, recordDate, _todayString()),
           ts,
           engine.device,
         );
@@ -829,11 +828,10 @@ class Repo {
         ts,
         engine.device,
       );
-      await db.putField(
+      await db.putFields(
         'task',
         task.id,
-        'due',
-        movedDue(task, back),
+        movedDates(stored ?? task, back, today),
         ts,
         engine.device,
       );

@@ -113,6 +113,40 @@ void main() {
     );
   }
 
+  for (final viaRecord in [false, true]) {
+    test('undo reverses all date shifts (via record $viaRecord)', () async {
+      final (repo, db, clock) = await buildRepo();
+      addTearDown(db.close);
+      final due = {'date': today, 'time': '09:00', 'tz': 'Asia/Kolkata'};
+      final start = {
+        'date': shift(today, -1),
+        'time': '08:30',
+        'tz': 'Asia/Kolkata',
+      };
+      final id = await addTask(db, clock, 'dates', {
+        'title': 'Water',
+        'due': due,
+        'deadline': tomorrow,
+        'start': start,
+        'recurrence': 'every day',
+      });
+      final original = await taskById(repo, id);
+      await repo.setCompleted(original, true);
+      final record = await taskById(repo, occurrenceIdOf(id, today));
+      await repo.setCompleted(viaRecord ? record : original, false);
+      final restored = await taskById(repo, id);
+      expect(restored.raw['due'], due);
+      expect(restored.raw['start'], start);
+      expect(restored.raw['deadline'], tomorrow);
+
+      await repo.setCompleted(restored, true);
+      final next = await taskById(repo, id);
+      expect(next.raw['due'], {...due, 'date': tomorrow});
+      expect(next.raw['start'], {...start, 'date': today});
+      expect(next.raw['deadline'], shift(today, 2));
+    });
+  }
+
   test('a daily task rolls to tomorrow and leaves a finished record', () async {
     final (repo, db, clock) = await buildRepo();
     final id = await addTask(db, clock, 'series-1', {
