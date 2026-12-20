@@ -7,10 +7,21 @@ and a blank sheet around 8.3 s. The user reports a flash of the prior text.
 Dev1 isolated launches but left the old activity alive for up to five seconds.
 The timing suggests a connection without proving which layer delayed taps.
 
-Plan to remove the window on save while retaining only its refresh engine,
-version the widget intent, and accept input while the replica opens. Exercise
-Done and immediate re-entry with delayed refresh and database reads, then
-verify formatting, PR tests and Android build. Device verification is pending.
+**Result.** [PR #50](https://github.com/driftywinds/odot/pull/50) merged at
+b80215a. Remove the window after the local write while retaining only its
+refresh engine, version the widget intent and accept input while the replica
+opens. The widget sheet skips animations. A pending save blocks pickers so
+they cannot intercept dismissal. A failed replica open leaves the draft
+available for retry.
+
+**Validation.** The initial analysis flagged two constructor style issues.
+After correcting them, [CI](https://github.com/driftywinds/odot/actions/runs/50630061322)
+passed formatting, analysis, tests and the Android build. The Flutter test
+checks dismissal before release, a fresh editable field during delayed refresh
+and startup, and one write per submitted draft. The Android launch check
+inspects source. Neither check reproduces the launcher or measures tap latency.
+Repeat the recorded sequence on a device with an existing widget and check
+that both tasks appear once and reminders still fire. Release decision pending.
 
 ## 2026-12-20 18:26 — Odot v1.9.13-dev1
 
