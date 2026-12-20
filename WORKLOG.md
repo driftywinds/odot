@@ -9,6 +9,31 @@ branches cover sync, recurrence, statistics and accessibility. Each item
 gets a regression check and a reversible commit. Verify formatting locally,
 then PR analysis, tests and Android CI. Release pending user decision.
 
+**Outcome.** All 12 findings have individual fix commits and regression
+coverage in the PRs. Squash merges landed one at a time after both
+analyze-and-test and android-build passed on each PR.
+
+- [#47](https://github.com/driftywinds/odot/pull/47) · 159dc26 ·
+  [CI](https://github.com/driftywinds/odot/actions/runs/50626715034).
+  Separate Android tasks isolate rapid plus launches. Done parses the current
+  input and a previous drawer cannot close the next during refresh.
+- [#49](https://github.com/driftywinds/odot/pull/49) · 340330e ·
+  [CI](https://github.com/driftywinds/odot/actions/runs/50626983750).
+  Sync cleanup covers setup failures. Skips no longer inflate statistics
+  or bridge streaks. Calendar shifts use civil days. Undo preserves earlier
+  records and moves linked dates back with the occurrence.
+- [#48](https://github.com/driftywinds/odot/pull/48) · d32d4aa ·
+  [CI](https://github.com/driftywinds/odot/actions/runs/50627200024).
+  Hidden actions leave keyboard traversal, chip removal is named and
+  focusable, and calendar dates announce workload. The first run caught a
+  redundant semantics handle. The rerun passed using the test framework's
+  managed handle.
+
+Local checks covered formatting and diff whitespace. CI ran per PR and
+excluded integration tests. Device launcher timing, TalkBack, a DST-zone
+runtime and live-server behaviour remain unverified. Defensive controls
+were reviewed statically. No version bump or release.
+
 ## 2026-12-17 15:20 — Impact of OpenTodo v1.22.2 and v1.23.0
 
 **Goal:** Check the new OpenTodo versions against Odot, update the target and
