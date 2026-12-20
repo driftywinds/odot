@@ -8,6 +8,18 @@ int at(int year, int month, int day, [int hour = 12]) =>
     DateTime(year, month, day, hour).millisecondsSinceEpoch;
 
 void main() {
+  test('last week includes all seven dates across clock changes', () {
+    for (final (monday, start, end) in [
+      ('2026-03-09', '2026-03-02', '2026-03-08'),
+      ('2026-11-02', '2026-10-26', '2026-11-01'),
+    ]) {
+      final period = periodFor(StatsPeriodKind.lastWeek, monday);
+      expect(period.days, hasLength(7));
+      expect(period.start, start);
+      expect(period.end, end);
+    }
+  });
+
   test('periods resolve to local calendar days, with Monday as the default week start', () {
     final week = periodFor(StatsPeriodKind.thisWeek, '2026-11-21');
     expect(week.start, '2026-11-16');
@@ -48,6 +60,13 @@ void main() {
           'completed_at': at(2026, 11, 17),
           'project_id': 'p1',
           'labels': ['l1'],
+        }),
+        task('skip', {
+          'series_id': 'water',
+          'skipped': true,
+          'completed_at': at(2026, 11, 18),
+          'project_id': 'p1',
+          'labels': ['l1', 'l2'],
         }),
         task('c', {'title': 'C', 'completed_at': at(2026, 11, 19)}),
         task('d', {'title': 'D', 'completed_at': at(2026, 11, 10)}),
@@ -116,6 +135,15 @@ void main() {
     ], '2026-11-21');
     expect(brokenBySkip.single.count, 1);
 
+    expect(
+      seriesStreaks([
+        series,
+        record('2026-11-21', skipped: true),
+        record('2026-11-20'),
+      ], '2026-11-21'),
+      isEmpty,
+    );
+
     final stale = seriesStreaks([
       series,
       record('2026-11-18'),
@@ -148,6 +176,19 @@ void main() {
       record('2026-11-07'),
       record('2026-10-24'),
     ], '2026-11-21');
+    final interrupted = seriesStreaks([
+      series,
+      record('2026-11-21'),
+      task('skipped', {
+        'series_id': 's2',
+        'occurrence_date': '2026-11-18',
+        'completed_at': at(2026, 11, 18),
+        'skipped': true,
+      }),
+      record('2026-11-14'),
+    ], '2026-11-21');
+    expect(interrupted.single.count, 1);
+
     expect(streak.single.count, 3, reason: 'a missed week (14 days) ends it');
   });
 }

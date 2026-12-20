@@ -75,6 +75,78 @@ void main() {
   Future<Task> taskById(Repo repo, String id) async =>
       (await repo.tasks()).firstWhere((task) => task.id == id);
 
+  test('field shifts use calendar dates across clock changes', () {
+    for (final (from, to) in [
+      ('2026-03-08', '2026-03-09'),
+      ('2026-11-01', '2026-11-02'),
+    ]) {
+      expect(shiftDate('2026-02-28', from, to), '2026-03-01');
+      expect(shiftDate('2026-03-01', to, from), '2026-02-28');
+    }
+  });
+
+  for (final stale in [false, true]) {
+    test(
+      'reopening a finite series keeps the earlier record (stale $stale)',
+      () async {
+        final (repo, db, clock) = await buildRepo();
+        addTearDown(db.close);
+        final id = await addTask(db, clock, 'finite', {
+          'title': 'Two dates',
+          'due': {'date': today},
+          'recurrence': 'every day until $tomorrow',
+        });
+        await repo.setCompleted(await taskById(repo, id), true);
+        final last = await taskById(repo, id);
+        expect(last.dueDate, tomorrow);
+        await repo.setCompleted(last, true);
+        final done = await taskById(repo, id);
+        expect(done.isCompleted, isTrue);
+        await repo.setCompleted(stale ? last : done, false);
+        final reopened = await taskById(repo, id);
+        expect(reopened.isCompleted, isFalse);
+        expect(reopened.dueDate, tomorrow);
+        final record = await taskById(repo, occurrenceIdOf(id, today));
+        expect(record.isCompleted, isTrue);
+        expect(record.isDeleted, isFalse);
+      },
+    );
+  }
+
+  for (final viaRecord in [false, true]) {
+    test('undo reverses all date shifts (via record $viaRecord)', () async {
+      final (repo, db, clock) = await buildRepo();
+      addTearDown(db.close);
+      final due = {'date': today, 'time': '09:00', 'tz': 'Asia/Kolkata'};
+      final start = {
+        'date': shift(today, -1),
+        'time': '08:30',
+        'tz': 'Asia/Kolkata',
+      };
+      final id = await addTask(db, clock, 'dates', {
+        'title': 'Water',
+        'due': due,
+        'deadline': tomorrow,
+        'start': start,
+        'recurrence': 'every day',
+      });
+      final original = await taskById(repo, id);
+      await repo.setCompleted(original, true);
+      final record = await taskById(repo, occurrenceIdOf(id, today));
+      await repo.setCompleted(viaRecord ? record : original, false);
+      final restored = await taskById(repo, id);
+      expect(restored.raw['due'], due);
+      expect(restored.raw['start'], start);
+      expect(restored.raw['deadline'], tomorrow);
+
+      await repo.setCompleted(restored, true);
+      final next = await taskById(repo, id);
+      expect(next.raw['due'], {...due, 'date': tomorrow});
+      expect(next.raw['start'], {...start, 'date': today});
+      expect(next.raw['deadline'], shift(today, 2));
+    });
+  }
+
   test('a daily task rolls to tomorrow and leaves a finished record', () async {
     final (repo, db, clock) = await buildRepo();
     final id = await addTask(db, clock, 'series-1', {

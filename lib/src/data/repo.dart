@@ -715,11 +715,10 @@ class Repo {
           ts,
           engine.device,
         );
-        await db.putField(
+        await db.putFields(
           'task',
           seriesId,
-          'due',
-          movedDue(series, recordDate),
+          movedDates(series, recordDate, _todayString()),
           ts,
           engine.device,
         );
@@ -779,11 +778,25 @@ class Repo {
         currentOccurrence(task, tasks, today) ?? occurrenceDateOf(task, today);
 
     if (!completed) {
+      final stored = tasks.where((row) => row.id == task.id).firstOrNull;
+      // The final tick completed the series itself. Its most recent record
+      // belongs to a previous day, even if the caller still holds an open row.
+      if (stored != null && stored.isCompleted) {
+        await db.putField(
+          'task',
+          task.id,
+          'completed_at',
+          null,
+          await clock.next(),
+          engine.device,
+        );
+        return;
+      }
+
       // Undoing the last tick: the series has already moved on, so the occurrence
       // to go back to is the one its newest live record stands for.
-      final rows = await db.entities('task');
       Map<String, Object?>? record;
-      for (final row in rows) {
+      for (final row in all) {
         if (row['series_id']?.toString() == task.id &&
             row['deleted_at'] == null &&
             row['completed_at'] != null &&
@@ -815,11 +828,10 @@ class Repo {
         ts,
         engine.device,
       );
-      await db.putField(
+      await db.putFields(
         'task',
         task.id,
-        'due',
-        movedDue(task, back),
+        movedDates(stored ?? task, back, today),
         ts,
         engine.device,
       );

@@ -70,11 +70,11 @@ StatsPeriod periodFor(String kind, String today, {int weekStart = 1}) {
   String iso(DateTime d) => _iso(d);
   switch (kind) {
     case StatsPeriodKind.lastWeek:
-      final start = week.subtract(const Duration(days: 7));
+      final start = DateTime(week.year, week.month, week.day - 7);
       return StatsPeriod(
         kind,
         iso(start),
-        iso(week.subtract(const Duration(days: 1))),
+        iso(DateTime(week.year, week.month, week.day - 1)),
       );
     case StatsPeriodKind.thisMonth:
       return StatsPeriod(kind, iso(DateTime(date.year, date.month, 1)), today);
@@ -128,7 +128,7 @@ Stats computeStats({
   var completed = 0;
 
   for (final task in tasks) {
-    if (task.isDeleted || !task.isCompleted) continue;
+    if (task.isDeleted || !task.isCompleted || task.skipped) continue;
     final day = task.completedAt == null ? null : _dayOf(task.completedAt!);
     if (day == null || !counts.containsKey(day)) continue;
     completed++;
@@ -178,14 +178,20 @@ Stats computeStats({
 /// were completed without missing a scheduled gap. A skipped occurrence breaks
 /// the streak (it is not a completion), and so does an overdue series.
 List<SeriesStreak> seriesStreaks(List<Task> tasks, String today) {
-  final records = <String, List<Task>>{};
+  final records = <String, List<String>>{};
+  final latestSkip = <String, String>{};
   for (final task in tasks) {
     final series = task.raw['series_id']?.toString();
     if (series == null || series.isEmpty) continue;
-    if (task.isDeleted || !task.isCompleted || task.skipped) continue;
+    if (task.isDeleted || !task.isCompleted) continue;
     final date = (task.raw['occurrence_date'] ?? task.dueDate)?.toString();
     if (date == null || date.isEmpty) continue;
-    records.putIfAbsent(series, () => []).add(task);
+    if (task.skipped) {
+      if (date.compareTo(latestSkip[series] ?? '') > 0)
+        latestSkip[series] = date;
+      continue;
+    }
+    records.putIfAbsent(series, () => []).add(date);
   }
   final out = <SeriesStreak>[];
   for (final series in tasks) {
@@ -194,10 +200,11 @@ List<SeriesStreak> seriesStreaks(List<Task> tasks, String today) {
       continue;
     final own = records[series.id];
     if (own == null || own.isEmpty) continue;
-    final dates = [
-      for (final task in own)
-        (task.raw['occurrence_date'] ?? task.dueDate).toString(),
-    ]..sort((a, b) => b.compareTo(a));
+    final skip = latestSkip[series.id];
+    final dates =
+        own.where((date) => skip == null || date.compareTo(skip) > 0).toList()
+          ..sort((a, b) => b.compareTo(a));
+    if (dates.isEmpty) continue;
     final gap = _expectedGap(series.raw['recurrence']?.toString() ?? '');
     final latest = dates.first;
     if (dayDistance(latest, today) > gap) continue;

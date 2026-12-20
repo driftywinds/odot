@@ -12,6 +12,7 @@ import '../data/list_options.dart';
 import '../data/models.dart';
 import '../data/occurrences.dart';
 import '../data/recurrence.dart';
+import '../data/series.dart' show addDays;
 import '../data/start_clock.dart';
 import '../data/stats.dart';
 import '../data/views.dart';
@@ -788,15 +789,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       return;
     }
     final oldDue = task.raw['due'];
-    final tomorrow = DateTime.now().add(const Duration(days: 1));
-    final due =
-        <String, Object?>{
-            if (oldDue is Map) ...Map<String, Object?>.from(oldDue),
-          }
-          ..['date'] =
-              '${tomorrow.year.toString().padLeft(4, '0')}-'
-              '${tomorrow.month.toString().padLeft(2, '0')}-'
-              '${tomorrow.day.toString().padLeft(2, '0')}';
+    final due = <String, Object?>{
+      if (oldDue is Map) ...Map<String, Object?>.from(oldDue),
+      'date': addDays(_today, 1),
+    };
     await repo.setField('task', task.id, 'due', due);
     await refreshTaskSurfaces(repo);
     await _load();

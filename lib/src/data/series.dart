@@ -49,18 +49,12 @@ String addDays(String day, int days) {
 
 /// `date` moved by as many calendar days as [from] is from [to].
 String shiftDate(String date, String from, String to) {
-  final d = DateTime.tryParse(date);
   final f = DateTime.tryParse(from);
   final t = DateTime.tryParse(to);
-  if (d == null || f == null || t == null) return date;
-  final moved = DateTime.utc(
-    d.year,
-    d.month,
-    d.day,
-  ).add(Duration(days: t.difference(f).inDays));
-  return '${moved.year.toString().padLeft(4, '0')}-'
-      '${moved.month.toString().padLeft(2, '0')}-'
-      '${moved.day.toString().padLeft(2, '0')}';
+  if (f == null || t == null) return date;
+  final start = DateTime.utc(f.year, f.month, f.day);
+  final end = DateTime.utc(t.year, t.month, t.day);
+  return addDays(date, end.difference(start).inDays);
 }
 
 /// The due date on another occurrence, keeping the time and zone it had.

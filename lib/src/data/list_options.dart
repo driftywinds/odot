@@ -1,4 +1,5 @@
 import 'models.dart';
+import 'series.dart' show addDays;
 
 /// One duration quick filter, matching OpenTodo's ids and predicates.
 enum QuickFilterKind { quick, under30, over60, unestimated }
@@ -101,13 +102,7 @@ String deadlineBucket(Task task, String today) {
   if (deadline == null || deadline.isEmpty) return 'No deadline';
   if (deadline.compareTo(today) < 0) return 'Earlier';
   if (deadline == today) return 'Today';
-  final tomorrow = DateTime.tryParse(today)?.add(const Duration(days: 1));
-  final tomorrowKey = tomorrow == null
-      ? ''
-      : '${tomorrow.year.toString().padLeft(4, '0')}-'
-            '${tomorrow.month.toString().padLeft(2, '0')}-'
-            '${tomorrow.day.toString().padLeft(2, '0')}';
-  if (deadline == tomorrowKey) return 'Tomorrow';
+  if (deadline == addDays(today, 1)) return 'Tomorrow';
   return deadline;
 }
 

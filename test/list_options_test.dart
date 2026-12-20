@@ -64,6 +64,15 @@ void main() {
     );
   });
 
+  test('tomorrow follows the calendar at clock changes', () {
+    for (final (today, next) in [
+      ('2026-03-08', '2026-03-09'),
+      ('2026-11-01', '2026-11-02'),
+    ]) {
+      expect(deadlineBucket(task('t', {'deadline': next}), today), 'Tomorrow');
+    }
+  });
+
   test(
     'deadline buckets order Earlier, Today, Tomorrow, dates and No deadline',
     () {
