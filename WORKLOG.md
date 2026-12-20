@@ -1,5 +1,26 @@
 # Work log
 
+## 2026-12-20 19:08 — Odot v1.9.13
+
+The maintainer tested rapid widget entry in dev2 and confirmed it works
+well. Release the tested Android changes with diagnostics off. Only the
+work log changed between dev2 and the version bump.
+
+- [x] Compare dev2 to master and bump the package to 1.9.13+13.
+- [x] Build the full Android release and verify notes, assets and checksums.
+- [x] Promote to Latest with explicit maintainer approval.
+
+**Result.** [Odot v1.9.13](https://github.com/driftywinds/odot/releases/tag/v1.9.13)
+is the latest stable GitHub release. The published notes cover rapid widget
+entry, recurrence, statistics, sync, accessibility and choosing an APK.
+The Play bundle is attached to GitHub. No store rollout was requested.
+
+**Validation.** [Release 50632375433](https://github.com/driftywinds/odot/actions/runs/50632375433)
+ran from annotated tag v1.9.13 at 70a80a9. Signing setup, non-integration
+tests and builds succeeded. Downloaded all four APKs and the AAB, matched
+each against SHA256SUMS and GitHub digests, then verified the final notes,
+six assets, public page, cleared prerelease flag and Latest designation.
+
 ## 2026-12-20 18:53 — Odot v1.9.13-dev2
 
 Publish the widget follow-up for testing on an existing Android launcher
