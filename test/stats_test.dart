@@ -123,6 +123,15 @@ void main() {
     ], '2026-11-21');
     expect(brokenBySkip.single.count, 1);
 
+    expect(
+      seriesStreaks([
+        series,
+        record('2026-11-21', skipped: true),
+        record('2026-11-20'),
+      ], '2026-11-21'),
+      isEmpty,
+    );
+
     final stale = seriesStreaks([
       series,
       record('2026-11-18'),
@@ -155,6 +164,19 @@ void main() {
       record('2026-11-07'),
       record('2026-10-24'),
     ], '2026-11-21');
+    final interrupted = seriesStreaks([
+      series,
+      record('2026-11-21'),
+      task('skipped', {
+        'series_id': 's2',
+        'occurrence_date': '2026-11-18',
+        'completed_at': at(2026, 11, 18),
+        'skipped': true,
+      }),
+      record('2026-11-14'),
+    ], '2026-11-21');
+    expect(interrupted.single.count, 1);
+
     expect(streak.single.count, 3, reason: 'a missed week (14 days) ends it');
   });
 }
