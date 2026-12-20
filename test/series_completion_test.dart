@@ -85,6 +85,34 @@ void main() {
     }
   });
 
+  for (final stale in [false, true]) {
+    test(
+      'reopening a finite series keeps the earlier record (stale $stale)',
+      () async {
+        final (repo, db, clock) = await buildRepo();
+        addTearDown(db.close);
+        final id = await addTask(db, clock, 'finite', {
+          'title': 'Two dates',
+          'due': {'date': today},
+          'recurrence': 'every day until $tomorrow',
+        });
+        await repo.setCompleted(await taskById(repo, id), true);
+        final last = await taskById(repo, id);
+        expect(last.dueDate, tomorrow);
+        await repo.setCompleted(last, true);
+        final done = await taskById(repo, id);
+        expect(done.isCompleted, isTrue);
+        await repo.setCompleted(stale ? last : done, false);
+        final reopened = await taskById(repo, id);
+        expect(reopened.isCompleted, isFalse);
+        expect(reopened.dueDate, tomorrow);
+        final record = await taskById(repo, occurrenceIdOf(id, today));
+        expect(record.isCompleted, isTrue);
+        expect(record.isDeleted, isFalse);
+      },
+    );
+  }
+
   test('a daily task rolls to tomorrow and leaves a finished record', () async {
     final (repo, db, clock) = await buildRepo();
     final id = await addTask(db, clock, 'series-1', {
