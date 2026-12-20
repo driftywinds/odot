@@ -249,13 +249,18 @@ class _MonthCalendarState extends State<MonthCalendar>
     final markColor = (pending > 0 ? scheme.primary : scheme.outline)
         .withValues(alpha: fade);
 
+    final summary = count == 0
+        ? 'no tasks'
+        : '$count ${count == 1 ? 'task' : 'tasks'}, $pending open';
     return Semantics(
       container: true,
       button: true,
       selected: selected,
+      excludeSemantics: true,
+      onTap: () => _tap(day),
       label:
           '${_monthNames[day.month - 1]} ${day.day}, ${day.year}'
-          '${isToday ? ', today' : ''}',
+          '${isToday ? ', today' : ''}, $summary',
       child: GestureDetector(
         key: ValueKey('day-${day.year}-${day.month}-${day.day}'),
         behavior: HitTestBehavior.opaque,
