@@ -28,13 +28,25 @@ import 'widgets.dart';
 class NewTaskSheet extends StatefulWidget {
   const NewTaskSheet({
     super.key,
-    required this.repo,
+    required Repo repo,
     required this.projects,
     this.initialProjectId,
     this.initialParent,
-  });
+  }) : repo = repo,
+       openRepo = null;
 
-  final Repo repo;
+  /// The widget can take input immediately, even while SQLite is busy.
+  const NewTaskSheet.quickAdd({
+    super.key,
+    required Future<Repo> Function() openRepo,
+    this.initialProjectId,
+  }) : openRepo = openRepo,
+       repo = null,
+       projects = const [],
+       initialParent = null;
+
+  final Repo? repo;
+  final Future<Repo> Function()? openRepo;
   final List<Project> projects;
   final String? initialProjectId;
 
@@ -54,6 +66,11 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
   Task? _parent;
   List<Task> _allTasks = const [];
   bool _loadingParents = true;
+  Repo? _opened;
+  List<Project>? _loadedProjects;
+  List<Project> get _projects => _loadedProjects ?? widget.projects;
+  Future<void>? _opening;
+  bool _openFailed = false;
   ParsedLine _parsed = const ParsedLine(title: '');
   bool _saving = false;
   String? _lastParsedText;
@@ -86,7 +103,11 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
     );
     _input.addListener(_onChanged);
     _rail.addListener(_updateRailEdges);
-    unawaited(_loadParentCandidates());
+    if (widget.openRepo != null) {
+      _opening = _prepareQuickAdd();
+    } else {
+      unawaited(_loadParentCandidates(widget.repo!));
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       _titleFocus.requestFocus();
@@ -114,9 +135,34 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
     super.dispose();
   }
 
-  Future<void> _loadParentCandidates() async {
+  Future<void> _prepareQuickAdd() async {
+    final Repo repo;
+    final List<Project> projects;
     try {
-      final tasks = await widget.repo.tasks();
+      repo = await widget.openRepo!();
+      if (!mounted) return;
+      projects = await repo.projects();
+    } on Object {
+      if (mounted) setState(() => _openFailed = true);
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _opened = repo;
+      _loadedProjects = projects;
+      _openFailed = false;
+    });
+    // Revisit any project phrases typed before the project list arrived.
+    if (_input.text.isNotEmpty) {
+      _debounce?.cancel();
+      _parse(reveal: false);
+    }
+    unawaited(_loadParentCandidates(repo));
+  }
+
+  Future<void> _loadParentCandidates(Repo repo) async {
+    try {
+      final tasks = await repo.tasks();
       if (!mounted) return;
       setState(() {
         _allTasks = [
@@ -139,7 +185,7 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
       showDragHandle: true,
       builder: (context) => _ParentPicker(
         tasks: _allTasks,
-        projects: widget.projects,
+        projects: _projects,
         selectedId: _parent?.id,
       ),
     );
@@ -176,7 +222,7 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
       line,
       today: todayString(),
       now: nowString(),
-      projects: widget.projects,
+      projects: _projects,
       dismissed: _dismissed,
     );
     if (!mounted) return;
@@ -377,13 +423,22 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
   }
 
   Future<void> _save() async {
-    if (_saving) return;
+    if (_saving || _input.text.trim().isEmpty) return;
+    setState(() => _saving = true);
+    if (widget.repo == null && _opened == null) {
+      if (_openFailed) _opening = _prepareQuickAdd();
+      await _opening;
+      if (!mounted) return;
+      if (_opened == null) {
+        setState(() => _saving = false);
+        return;
+      }
+    }
+    final repo = widget.repo ?? _opened!;
     // Done can arrive before the preview debounce has parsed the last edit.
     _debounce?.cancel();
     if (_input.text != _lastParsedText) _parse(reveal: false);
     final title = _parsed.title.isNotEmpty ? _parsed.title : _input.text.trim();
-    if (title.isEmpty) return;
-    setState(() => _saving = true);
     final fields = composeTaskFields(
       parsed: _parsed,
       dueDate: _values.dueDate,
@@ -396,22 +451,22 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
     // A quick-add line names labels; a task stores ids.
     final named = fields.remove('labels');
     if (named is List && named.isNotEmpty) {
-      final ids = await widget.repo.resolveLabelNames(named);
+      final ids = await repo.resolveLabelNames(named);
       if (ids.isNotEmpty) fields['labels'] = ids;
     }
     final parent = _parent;
     if (parent != null) {
       fields['parent_id'] = parent.id;
-      fields['position'] = await widget.repo.nextChildPosition(parent.id);
+      fields['position'] = await repo.nextChildPosition(parent.id);
     }
     if (!mounted) return;
-    final created = await widget.repo.createTask(
+    final created = await repo.createTask(
       title,
       projectId: parent?.projectId ?? _values.projectId,
       extra: fields,
     );
     if (_reminderMinutes != null) {
-      await widget.repo.setTaskReminder(
+      await repo.setTaskReminder(
         created,
         minutes: _reminderMinutes,
         repeatMinutes: _reminderRepeatMinutes,
@@ -432,13 +487,13 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
   String get _projectName {
     if (_parent != null) {
       if (_parent!.projectId == null) return 'Inbox';
-      for (final project in widget.projects) {
+      for (final project in _projects) {
         if (project.id == _parent!.projectId) return project.name;
       }
       return 'Parent project';
     }
     if (_values.projectId == null) return 'Inbox';
-    for (final project in widget.projects) {
+    for (final project in _projects) {
       if (project.id == _values.projectId) return project.name;
     }
     return 'Project';
@@ -555,7 +610,9 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
           muted: _values.projectId == null,
           color: _values.projectId == null ? null : tint('project'),
           dropdown: _parent == null,
-          onTap: _parent == null ? () => _showProjectMenu() : null,
+          onTap: _parent == null && (widget.repo != null || _opened != null)
+              ? () => _showProjectMenu()
+              : null,
         ),
         ...cards,
       ]),
@@ -594,6 +651,7 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
                   Expanded(
                     child: TextField(
                       controller: _input,
+                      readOnly: _saving,
                       focusNode: _titleFocus,
                       autofocus: true,
                       textInputAction: TextInputAction.done,
@@ -629,6 +687,8 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
                   ),
                 ],
               ),
+              if (_openFailed)
+                const Text('Could not open your tasks. Press Add to retry.'),
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Column(
@@ -774,7 +834,7 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
       selected: _values.projectId ?? '',
       items: [
         const ChoiceItem('', 'Inbox', icon: Icons.inbox_outlined),
-        for (final project in widget.projects)
+        for (final project in _projects)
           if (!project.isDeleted && !project.isArchived)
             ChoiceItem(project.id, project.name, icon: Icons.folder_outlined),
       ],

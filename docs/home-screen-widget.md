@@ -24,8 +24,10 @@ flowchart LR
   works with the Flutter engine dead; it reads `projects_index` from the same
   preferences.
 - **Fresh composer per tap.** Each plus launch starts a separate Android task
-  outside Recents. A previous popup can finish refreshing the widget and
-  reminders without taking focus or closing the next composer.
+  outside Recents. The field accepts typing while the replica opens. After
+  the local write, the sheet disappears without an exit animation and the
+  activity finishes. Only its engine stays alive to refresh the widget and
+  reminders, with a 15-second cleanup limit. It cannot reclaim keyboard focus.
 - **Priority colour.** Each task row carries its `priority` (4 when unset); the
   native ring uses the same fixed hues as the app — P1 red, P2 amber, P3 blue, P4
   the theme's secondary grey. The completed dot uses the same colour.

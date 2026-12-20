@@ -119,8 +119,7 @@ class SystemBridge {
     }
   }
 
-  /// Makes the popup window pass touches through to what is behind it, while it
-  /// finishes pushing the widget and re-arming reminders.
+  /// Removes the popup task, keeping its engine alive for widget and reminder work.
   static Future<void> releaseQuickAdd() async {
     try {
       await _quick.invokeMethod<bool>('release');
