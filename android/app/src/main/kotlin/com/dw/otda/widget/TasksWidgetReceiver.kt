@@ -199,6 +199,9 @@ internal object WidgetRenderer {
     /** The popup composer over the current app; `project` pre-selects the widget's project. */
     private fun quickAdd(context: Context, appWidgetId: Int, projectId: String?): PendingIntent {
         val intent = Intent(context, QuickAddActivity::class.java)
+            // A previous composer can still be refreshing in the background.
+            // Give each tap its own window, engine and finish watchdog.
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
             .setData(Uri.parse("odot-widget://add/$appWidgetId"))
         if (!projectId.isNullOrBlank() && projectId != "all") intent.putExtra(QuickAddActivity.EXTRA_PROJECT, projectId)
         return PendingIntent.getActivity(context, appWidgetId * 10 + 6, intent, WidgetIntents.flags(mutable = false))

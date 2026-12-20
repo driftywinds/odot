@@ -1,5 +1,14 @@
 # Work log
 
+## 2026-12-20 — Android audit and fixes
+
+Lead owns integration and verification. Review 1.9.12+12 at 84a111e,
+record findings in docs/audit-2026-12-20.md before code edits, then isolate
+widget launches, flush composer edits and guard drawer ownership. Separate
+branches cover sync, recurrence, statistics and accessibility. Each item
+gets a regression check and a reversible commit. Verify formatting locally,
+then PR analysis, tests and Android CI. Release pending user decision.
+
 ## 2026-12-17 15:20 — Impact of OpenTodo v1.22.2 and v1.23.0
 
 **Goal:** Check the new OpenTodo versions against Odot, update the target and

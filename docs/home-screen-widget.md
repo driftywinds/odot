@@ -23,6 +23,9 @@ flowchart LR
 - **Project per widget.** The picker (`TasksWidgetConfigActivity`, plain Views)
   works with the Flutter engine dead; it reads `projects_index` from the same
   preferences.
+- **Fresh composer per tap.** Each plus launch starts a separate Android task
+  outside Recents. A previous popup can finish refreshing the widget and
+  reminders without taking focus or closing the next composer.
 - **Priority colour.** Each task row carries its `priority` (4 when unset); the
   native ring uses the same fixed hues as the app — P1 red, P2 amber, P3 blue, P4
   the theme's secondary grey. The completed dot uses the same colour.
