@@ -377,8 +377,12 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
+    // Done can arrive before the preview debounce has parsed the last edit.
+    _debounce?.cancel();
+    if (_input.text != _lastParsedText) _parse(reveal: false);
     final title = _parsed.title.isNotEmpty ? _parsed.title : _input.text.trim();
-    if (title.isEmpty || _saving) return;
+    if (title.isEmpty) return;
     setState(() => _saving = true);
     final fields = composeTaskFields(
       parsed: _parsed,

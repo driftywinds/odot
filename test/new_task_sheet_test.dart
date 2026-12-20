@@ -1,9 +1,8 @@
 // The composer's preview line: typing parses on the device with the app's own
 // grammar and shows what was recognised, with no network involved.
 //
-// The save path is tested in compose_task_test.dart as a pure function: real
-// SQLite inside `testWidgets`' fake-async zone turns into a harness fight, and
-// the merge is the part that can actually break.
+// A recording repo keeps save timing independent of SQLite. Field merging
+// is tested separately in compose_task_test.dart.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:odot/src/api/api_client.dart';
@@ -17,6 +16,24 @@ import 'package:odot/src/ui/new_task_sheet.dart';
 import 'package:odot/src/ui/parse_style.dart';
 import 'package:odot/src/ui/widgets.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+class _RecordingRepo extends Fake implements Repo {
+  final saved = <Task>[];
+
+  @override
+  Future<List<Task>> tasks() async => const [];
+
+  @override
+  Future<Task> createTask(
+    String title, {
+    String? projectId,
+    Map<String, Object?> extra = const {},
+  }) async {
+    final task = Task('created', {'title': title, ...extra});
+    saved.add(task);
+    return task;
+  }
+}
 
 void main() {
   setUpAll(() {
@@ -46,6 +63,38 @@ void main() {
     await tester.enterText(find.byType(TextField).first, line);
     await tester.pump(const Duration(milliseconds: 300));
   }
+
+  testWidgets('Done saves the last edit before the preview catches up', (
+    tester,
+  ) async {
+    final repo = _RecordingRepo();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showModalBottomSheet<bool>(
+                context: context,
+                isScrollControlled: true,
+                builder: (_) => NewTaskSheet(repo: repo, projects: const []),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await type(tester, 'call Pat');
+    await tester.enterText(find.byType(TextField).first, 'call Sam p1');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(repo.saved.single.title, 'call Sam');
+    expect(repo.saved.single.priority, 1);
+    expect(find.byType(NewTaskSheet), findsNothing);
+  });
 
   testWidgets('the line under the input explains what was understood', (
     tester,
