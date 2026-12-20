@@ -90,6 +90,37 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('day labels announce exact totals and open tasks once', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    addTearDown(handle.dispose);
+    final selected = <DateTime>[];
+    await tester.pumpWidget(
+      app(
+        [
+          task('done', '2026-03-02', done: true),
+          task('one', '2026-03-03'),
+          task('two', '2026-03-03', done: true),
+          for (var i = 0; i < 11; i++) task('many-$i', '2026-03-04'),
+        ],
+        initialMonth: DateTime(2026, 3),
+        onDaySelected: selected.add,
+      ),
+    );
+
+    Finder cell(int day, String summary) => find.bySemanticsLabel(
+      RegExp('^March $day, 2026(, today)?, $summary\$'),
+    );
+    expect(cell(1, 'no tasks'), findsOneWidget);
+    expect(cell(2, '1 task, 0 open'), findsOneWidget);
+    expect(cell(3, '2 tasks, 1 open'), findsOneWidget);
+    final busy = cell(4, '11 tasks, 11 open');
+    expect(busy, findsOneWidget);
+    await tester.tap(busy);
+    expect(selected, [DateTime(2026, 3, 4)]);
+  });
+
   testWidgets('the arrows step one month and the six rows keep their height', (
     tester,
   ) async {
