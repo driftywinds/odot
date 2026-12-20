@@ -160,6 +160,9 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pump();
       expect(repo.saved, ['null/First']);
+      await tester.tap(find.byTooltip('Date'), warnIfMissed: false);
+      await tester.pump();
+      expect(ModalRoute.of(tester.element(field))!.isCurrent, isTrue);
       opening.complete(repo);
       await tester.pumpAndSettle();
       await Future.wait(sessions);

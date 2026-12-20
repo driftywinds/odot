@@ -28,20 +28,18 @@ import 'widgets.dart';
 class NewTaskSheet extends StatefulWidget {
   const NewTaskSheet({
     super.key,
-    required Repo repo,
+    required Repo this.repo,
     required this.projects,
     this.initialProjectId,
     this.initialParent,
-  }) : repo = repo,
-       openRepo = null;
+  }) : openRepo = null;
 
   /// The widget can take input immediately, even while SQLite is busy.
   const NewTaskSheet.quickAdd({
     super.key,
-    required Future<Repo> Function() openRepo,
+    required Future<Repo> Function() this.openRepo,
     this.initialProjectId,
-  }) : openRepo = openRepo,
-       repo = null,
+  }) : repo = null,
        projects = const [],
        initialParent = null;
 
@@ -633,6 +631,14 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
 
   @override
   Widget build(BuildContext context) {
+    // A picker opened during a pending save would intercept the sheet's pop.
+    return ExcludeFocus(
+      excluding: _saving,
+      child: AbsorbPointer(absorbing: _saving, child: _editor(context)),
+    );
+  }
+
+  Widget _editor(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
       padding: EdgeInsets.only(
