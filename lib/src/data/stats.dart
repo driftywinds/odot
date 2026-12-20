@@ -128,7 +128,7 @@ Stats computeStats({
   var completed = 0;
 
   for (final task in tasks) {
-    if (task.isDeleted || !task.isCompleted) continue;
+    if (task.isDeleted || !task.isCompleted || task.skipped) continue;
     final day = task.completedAt == null ? null : _dayOf(task.completedAt!);
     if (day == null || !counts.containsKey(day)) continue;
     completed++;

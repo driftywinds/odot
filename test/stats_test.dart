@@ -49,6 +49,13 @@ void main() {
           'project_id': 'p1',
           'labels': ['l1'],
         }),
+        task('skip', {
+          'series_id': 'water',
+          'skipped': true,
+          'completed_at': at(2026, 11, 18),
+          'project_id': 'p1',
+          'labels': ['l1', 'l2'],
+        }),
         task('c', {'title': 'C', 'completed_at': at(2026, 11, 19)}),
         task('d', {'title': 'D', 'completed_at': at(2026, 11, 10)}),
         task('e', {
