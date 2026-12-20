@@ -70,11 +70,11 @@ StatsPeriod periodFor(String kind, String today, {int weekStart = 1}) {
   String iso(DateTime d) => _iso(d);
   switch (kind) {
     case StatsPeriodKind.lastWeek:
-      final start = week.subtract(const Duration(days: 7));
+      final start = DateTime(week.year, week.month, week.day - 7);
       return StatsPeriod(
         kind,
         iso(start),
-        iso(week.subtract(const Duration(days: 1))),
+        iso(DateTime(week.year, week.month, week.day - 1)),
       );
     case StatsPeriodKind.thisMonth:
       return StatsPeriod(kind, iso(DateTime(date.year, date.month, 1)), today);

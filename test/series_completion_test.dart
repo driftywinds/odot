@@ -75,6 +75,16 @@ void main() {
   Future<Task> taskById(Repo repo, String id) async =>
       (await repo.tasks()).firstWhere((task) => task.id == id);
 
+  test('field shifts use calendar dates across clock changes', () {
+    for (final (from, to) in [
+      ('2026-03-08', '2026-03-09'),
+      ('2026-11-01', '2026-11-02'),
+    ]) {
+      expect(shiftDate('2026-02-28', from, to), '2026-03-01');
+      expect(shiftDate('2026-03-01', to, from), '2026-02-28');
+    }
+  });
+
   test('a daily task rolls to tomorrow and leaves a finished record', () async {
     final (repo, db, clock) = await buildRepo();
     final id = await addTask(db, clock, 'series-1', {

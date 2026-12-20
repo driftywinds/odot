@@ -8,6 +8,18 @@ int at(int year, int month, int day, [int hour = 12]) =>
     DateTime(year, month, day, hour).millisecondsSinceEpoch;
 
 void main() {
+  test('last week includes all seven dates across clock changes', () {
+    for (final (monday, start, end) in [
+      ('2026-03-09', '2026-03-02', '2026-03-08'),
+      ('2026-11-02', '2026-10-26', '2026-11-01'),
+    ]) {
+      final period = periodFor(StatsPeriodKind.lastWeek, monday);
+      expect(period.days, hasLength(7));
+      expect(period.start, start);
+      expect(period.end, end);
+    }
+  });
+
   test('periods resolve to local calendar days, with Monday as the default week start', () {
     final week = periodFor(StatsPeriodKind.thisWeek, '2026-11-21');
     expect(week.start, '2026-11-16');
