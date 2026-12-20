@@ -4,10 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:odot/src/api/api_client.dart';
+import 'package:odot/src/api/api_exception.dart';
 import 'package:odot/src/api/cookie_jar.dart';
 import 'package:odot/src/data/clock.dart';
 import 'package:odot/src/data/db.dart';
 import 'package:odot/src/data/sync_engine.dart';
+import 'package:odot/src/e2ee/keys.dart';
+import 'package:odot/src/e2ee/session.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// A fake sync endpoint: [total] one-field task ops, [pageSize] per response.
@@ -86,6 +89,22 @@ class _FakeSync {
   });
 }
 
+class _TransientReadFailure extends Fake implements OdotDb {
+  int reads = 0;
+
+  @override
+  Future<String?> meta(String key) async {
+    if (key == 'device.id') return 'test-device';
+    if (key == 'sync.memberships' && ++reads == 1) {
+      throw StateError('metadata unavailable');
+    }
+    return null;
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> pendingOps({int limit = 1000}) async => [];
+}
+
 void main() {
   setUpAll(() {
     sqfliteFfiInit();
@@ -106,6 +125,34 @@ void main() {
     await engine.open();
     return (engine, db, fake, client);
   }
+
+  test('a metadata read failure releases sync for a real retry', () async {
+    final fake = _FakeSync(total: 0, pageSize: 1, failAtCall: 1);
+    final (_, db, _, client) = await engineFor(fake);
+    addTearDown(db.close);
+    addTearDown(client.close);
+    final session = E2eeSession.instance;
+    final old = session.record;
+    addTearDown(() {
+      session.record = old;
+    });
+    session.record = KeyRecord.fromJson({});
+    final flaky = _TransientReadFailure();
+    final engine = SyncEngine(
+      db: flaky,
+      client: client,
+      clock: await HybridClock.load(db),
+    );
+
+    await expectLater(engine.exchange(), throwsStateError);
+    expect(engine.isRunning, isFalse);
+    expect(fake.calls, 0);
+    // The retry must reach the endpoint and report its 503, never an empty success.
+    await expectLater(engine.exchange(), throwsA(isA<ApiException>()));
+    expect(flaky.reads, 2);
+    expect(fake.calls, 1);
+    expect(engine.isRunning, isFalse);
+  });
 
   test(
     'fullSync pulls every page in one exchange and marks the copy complete',
