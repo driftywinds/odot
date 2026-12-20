@@ -93,8 +93,6 @@ void main() {
   testWidgets('day labels announce exact totals and open tasks once', (
     tester,
   ) async {
-    final handle = tester.ensureSemantics();
-    addTearDown(handle.dispose);
     final selected = <DateTime>[];
     await tester.pumpWidget(
       app(
