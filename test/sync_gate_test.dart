@@ -126,6 +126,39 @@ void main() {
     return (engine, db, fake, client);
   }
 
+  test(
+    'a page boundary keeps a new task creator with its creation time',
+    () async {
+      final (engine, db, fake, client) = await engineFor(
+        _FakeSync(total: 0, pageSize: 1),
+      );
+      addTearDown(db.close);
+      addTearDown(client.close);
+      await db.putFields(
+        'task',
+        'earlier',
+        {for (var i = 0; i < 499; i++) 'fields.$i': i},
+        100,
+        engine.device,
+      );
+      await db.putFields(
+        'task',
+        'new',
+        {'created_by': 'alex', 'created_at': 123},
+        101,
+        engine.device,
+      );
+      await engine.exchange();
+      final pages = fake.requests
+          .map((r) => r['ops'] as List)
+          .where((ops) => ops.isNotEmpty)
+          .toList();
+      expect(pages.first, hasLength(499));
+      expect(pages.last.map((op) => op['field']), ['created_by', 'created_at']);
+      expect(await db.outboxCount(), 0);
+    },
+  );
+
   test('a metadata read failure releases sync for a real retry', () async {
     final fake = _FakeSync(total: 0, pageSize: 1, failAtCall: 1);
     final (_, db, _, client) = await engineFor(fake);
