@@ -6,6 +6,22 @@ void main() {
   Task task(String id, Map<String, Object?> raw) =>
       Task(id, {'id': id, ...raw});
 
+  test('only existing archived sections fold, and only in their project', () {
+    final archived = archivedSections([
+      {'id': 'a', 'project_id': 'p', 'archived_at': 123},
+      {'id': 'b', 'project_id': 'p', 'archived_at': null},
+      {'id': 'c', 'project_id': 'p', 'archived_at': 123, 'deleted_at': 456},
+    ]);
+    final live = task('live', {'project_id': 'p', 'section_id': 'b'});
+    final moved = task('moved', {'project_id': 'q', 'section_id': 'a'});
+    final old = task('old', {'project_id': 'p', 'section_id': 'a'});
+    final rows = splitArchivedSections([live, old, moved], archived);
+    expect(archived, {('p', 'a')});
+    expect(rows.active, [live, moved]);
+    expect(rows.archived, [old]);
+    expect(old.isDeleted, isFalse);
+  });
+
   test(
     'an empty quick-filter preference reads as every filter in default order',
     () {

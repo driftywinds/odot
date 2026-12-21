@@ -78,6 +78,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// The project whose list is showing, for [TaskView.project].
   String? _projectId;
+  Set<(String, String)> _archivedSections = const {};
+  bool _showArchivedSections = false;
   final _searchField = TextEditingController();
   String _query = '';
   List<Workspace> _workspaces = const [];
@@ -372,6 +374,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // the visible delay after every tick on a large account.
     final tasksFuture = repo.tasks();
     final projectsFuture = repo.projects();
+    final sectionsFuture = repo.db.entities('section');
     final workspacesFuture = repo.workspaces();
     final membershipsFuture = repo.memberships();
     final prefsFuture = repo.userPrefs();
@@ -383,6 +386,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // A timed start that passed while the app was not ticking is due now.
     advanceStartClock(tasks.map((task) => task.raw), DateTime.now());
     final projects = await projectsFuture;
+    final sections = archivedSections(await sectionsFuture);
     final workspaces = await workspacesFuture;
     final memberships = await membershipsFuture;
     final prefs = await prefsFuture;
@@ -421,6 +425,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     setState(() {
       _tasks = tasks;
+      _archivedSections = sections;
       _collapsed = (collapsedRaw ?? '')
           .split(',')
           .where((id) => id.isNotEmpty)
@@ -1335,6 +1340,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (target != TaskView.project ||
           (projectId != null && projectId != _projectId)) {
         _projectNotesTab = false;
+        _showArchivedSections = false;
       }
       _view = target;
       _projectId = projectId ?? _projectId;
@@ -1612,7 +1618,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final tasks = _quickFilter == null
         ? visible
         : visible.where((task) => _quickFilter!.matches(task)).toList();
-    final entries = _entries(tasks);
+    final split = _view == TaskView.project && _archivedSections.isNotEmpty
+        ? splitArchivedSections(tasks, _archivedSections)
+        : null;
+    final entries = _entries(split?.active ?? tasks);
+    final archived = split?.archived ?? const <Task>[];
+    if (archived.isNotEmpty) {
+      entries.add(
+        ListTile(
+          title: Text('Archived sections (${archived.length})'),
+          trailing: Icon(
+            _showArchivedSections ? Icons.expand_less : Icons.expand_more,
+          ),
+          onTap: () =>
+              setState(() => _showArchivedSections = !_showArchivedSections),
+        ),
+      );
+      if (_showArchivedSections) entries.addAll(_nest(archived));
+    }
 
     return PopScope(
       // Back goes to Today from anywhere and only leaves the app from Today; a
@@ -1868,6 +1891,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     SliverList(
                       delegate: SliverChildBuilderDelegate((context, index) {
                         final entry = entries[index];
+                        if (entry is Widget) return entry;
                         if (entry is String) {
                           return SectionLabel(
                             entry,

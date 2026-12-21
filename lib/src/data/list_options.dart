@@ -1,6 +1,31 @@
 import 'models.dart';
 import 'series.dart' show addDays;
 
+/// Key by project as well as section so a moved task never inherits a stale
+/// archive flag from its previous project.
+Set<(String, String)> archivedSections(List<Map<String, Object?>> rows) => {
+  for (final row in rows)
+    if (row['deleted_at'] == null &&
+        row['archived_at'] is num &&
+        row['project_id'] is String &&
+        row['id'] is String)
+      (row['project_id'] as String, row['id'] as String),
+};
+
+({List<Task> active, List<Task> archived}) splitArchivedSections(
+  List<Task> tasks,
+  Set<(String, String)> archived,
+) {
+  final active = <Task>[];
+  final folded = <Task>[];
+  for (final task in tasks) {
+    (archived.contains((task.projectId, task.sectionId)) ? folded : active).add(
+      task,
+    );
+  }
+  return (active: active, archived: folded);
+}
+
 /// One duration quick filter, matching OpenTodo's ids and predicates.
 enum QuickFilterKind { quick, under30, over60, unestimated }
 
