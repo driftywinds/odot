@@ -11,6 +11,7 @@ import 'sectors.dart' show resolvePhrase;
 import 'tokenize.dart';
 import 'types.dart';
 import 'vocab/index.dart';
+import 'zh.dart';
 
 /// One recognised attribute; drives a preview chip. `spans` are removed from the title.
 typedef AttributeKind = String;
@@ -274,7 +275,10 @@ ParseResult parse(String line, ParseContext ctx) {
   final bareHourIsTime = vocabs.any((v) => v.hourSuffixH);
   final dismissed = liveDismissals(line, ctx.dismissed);
   final tokenized = tokenize(line);
-  final tokens = tokenized.tokens;
+  final chinese = activeLanguages(ctx.languages).contains('zh');
+  final tokens = chinese
+      ? segmentChinese(tokenized.tokens, ctx.today)
+      : tokenized.tokens;
 
   // A bare month ("September") is replaced by a later complete date phrase.
   ({String value, Span span, bool bare})? date;
@@ -588,9 +592,12 @@ ParseResult parse(String line, ParseContext ctx) {
   final sortedChips = _sortedByStart(chips);
 
   return ParseResult(
-    title: stripSpans(line, [
-      for (final c in sortedChips) ...c.spans,
-    ], tokenized.quoteSpans),
+    title: stripSpans(
+      line,
+      [for (final c in sortedChips) ...c.spans],
+      tokenized.quoteSpans,
+      chinese,
+    ),
     due: due,
     deadline: deadline?.value,
     startDate: startPhrase?.date,
@@ -641,7 +648,10 @@ List<Span> rebaseDismissed(String prev, String next, List<Span> dismissed) {
   }
   // The span must still be the same whole words: "may" → "mayo" is a new word.
   bool boundary(String? ch) =>
-      ch == null || ch == ' ' || ch == '"' || RegExp(r'\s').hasMatch(ch);
+      ch == null ||
+      ch == ' ' ||
+      ch == '"' ||
+      RegExp(r'[\s\u3400-\u9fff\uf900-\ufaff]').hasMatch(ch);
   return out
       .where(
         (d) =>

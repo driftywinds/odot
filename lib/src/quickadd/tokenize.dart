@@ -128,6 +128,7 @@ String stripSpans(
   String line,
   List<Span> remove, [
   List<Span> drop = const [],
+  bool chinese = false,
 ]) {
   final cut = List<int>.filled(line.length, 0);
   void mark(List<Span> spans, int value) {
@@ -148,7 +149,10 @@ String stripSpans(
   for (var i = 0; i < line.length; i++) {
     // A removed token acts as a word boundary so "milk tomorrow p2" never glues words.
     if (cut[i] == 1) {
-      out.write(' ');
+      // A phrase inside a Chinese word leaves no artificial space.
+      if (!chinese ||
+          !RegExp(r'[\u3400-\u9fff\uf900-\ufaff]').hasMatch(line[i]))
+        out.write(' ');
     } else if (cut[i] == 0) {
       out.write(line[i]);
     }
