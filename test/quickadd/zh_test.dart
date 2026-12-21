@@ -25,6 +25,8 @@ void main() {
       const Span(2, 6, '下午3点'),
     ]);
     expect(read('买明天牛奶').title, '买牛奶');
+    expect(read('买下午3点牛奶').title, '买牛奶');
+    expect(read('Buy明天milk').title, 'Buy milk');
     expect(read('明天开会', dismissed: const [Span(0, 2, '明天')]).title, '明天开会');
     expect(read('买牛奶p1').fields['priority'], 1);
   });

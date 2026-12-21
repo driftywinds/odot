@@ -120,6 +120,7 @@ Set<int> _balancedQuotes(String line) {
 }
 
 final RegExp _spaces = RegExp(r'\s+');
+final RegExp _cjk = RegExp(r'[\u3400-\u9fff\uf900-\ufaff]');
 
 /// Build the saved title: replace every `remove` span by a word break, delete every
 /// `drop` span outright (quote characters), then collapse whitespace and trim.
@@ -133,12 +134,21 @@ String stripSpans(
   final cut = List<int>.filled(line.length, 0);
   void mark(List<Span> spans, int value) {
     for (final s in spans) {
+      // Drop the whole phrase, including any digits, only when its two
+      // neighbours form one Chinese run. Latin words still need a separator.
+      final join =
+          chinese &&
+          value == 1 &&
+          s.start > 0 &&
+          s.end < line.length &&
+          _cjk.hasMatch(line[s.start - 1]) &&
+          _cjk.hasMatch(line[s.end]);
       for (
         var i = s.start < 0 ? 0 : s.start;
         i < (s.end > line.length ? line.length : s.end);
         i++
       ) {
-        if (i >= 0 && i < cut.length) cut[i] = value;
+        if (i >= 0 && i < cut.length) cut[i] = join ? 2 : value;
       }
     }
   }
@@ -149,10 +159,7 @@ String stripSpans(
   for (var i = 0; i < line.length; i++) {
     // A removed token acts as a word boundary so "milk tomorrow p2" never glues words.
     if (cut[i] == 1) {
-      // A phrase inside a Chinese word leaves no artificial space.
-      if (!chinese ||
-          !RegExp(r'[\u3400-\u9fff\uf900-\ufaff]').hasMatch(line[i]))
-        out.write(' ');
+      out.write(' ');
     } else if (cut[i] == 0) {
       out.write(line[i]);
     }
