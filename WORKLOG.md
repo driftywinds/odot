@@ -2,10 +2,18 @@
 
 ## 2026-12-21 — Your data and Russian
 
-Odot code lane. Cover local and connected backup, restore and export labels
-in every catalog. Add Russian from OpenTodo with Odot-specific translations.
-Check real assets, language switching, formatting and PR CI before dev2.
-Keep translation experimental and leave backup and sync behaviour unchanged.
+Filled the missing Your data subtitles for both account modes across ten
+target languages. Translated backup warnings and export progress, fixed
+mixed-language recovery and reply counts and corrected German settings copy.
+Russian combines matching OpenTodo v1.25.1 messages with Odot translations
+covering 1,005 IDs. Keep Experimental pending native review and device tests.
+
+Merged [#60](https://github.com/driftywinds/odot/pull/60) after [CI](https://github.com/driftywinds/odot/actions/runs/50811717586)
+passed analysis, 942 tests and Android build with one skipped test. The
+merged tree matched CI. Published [v1.9.16-dev2](https://github.com/driftywinds/odot/releases/tag/v1.9.16-dev2)
+from 0ffa52f via the [workflow](https://github.com/driftywinds/odot/actions/runs/50812881112).
+Verified the tag, notes, prerelease flag and ARM64 download against SHA256SUMS.
+Latest remains v1.9.15.
 
 ## 2026-12-21 — Experimental interface translations
 
