@@ -29,6 +29,7 @@ import 'font_variations.dart';
 import 'format.dart';
 import 'home/speed_dial.dart';
 import 'home/sync_chip.dart';
+import 'home/task_undo.dart';
 import 'invitations_screen.dart';
 import 'list_options_sheet.dart';
 import 'new_task_sheet.dart';
@@ -841,18 +842,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(
-            content: Text(
-              wasDone
-                  ? 'Marked “${task.title}” not done'
-                  : 'Completed “${task.title}”',
-            ),
-            action: SnackBarAction(
-              label: 'Undo',
-              onPressed: () async {
-                await _changeCompletion(task, wasDone);
-              },
-            ),
+          taskUndoBar(
+            wasDone
+                ? 'Marked “${task.title}” not done'
+                : 'Completed “${task.title}”',
+            () async {
+              await _changeCompletion(task, wasDone);
+            },
           ),
         );
       return;
@@ -880,17 +876,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(
-          content: Text('“${task.title}” moved to tomorrow'),
-          action: SnackBarAction(
-            label: 'Undo',
-            onPressed: () async {
-              await repo.setField('task', task.id, 'due', oldDue);
-              await refreshTaskSurfaces(repo);
-              await _load();
-            },
-          ),
-        ),
+        taskUndoBar('“${task.title}” moved to tomorrow', () async {
+          await repo.setField('task', task.id, 'due', oldDue);
+          await refreshTaskSurfaces(repo);
+          await _load();
+        }),
       );
   }
 
