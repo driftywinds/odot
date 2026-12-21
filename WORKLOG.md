@@ -1,5 +1,19 @@
 # Work log
 
+## 2026-12-21 — Odot 1.9.15 dependency update
+
+Verified both action pins against upstream tags. Squash-merged Dependabot
+PRs #40 through #46 individually after green checks. Updated #46 against
+master for [combined CI](https://github.com/driftywinds/odot/actions/runs/50723607319).
+Analysis, 933 tests and Android build passed. The live pull skipped without
+credentials. The merged tree matched CI. No Dependabot PRs remained open.
+
+As requested, shipped one full [release](https://github.com/driftywinds/odot/actions/runs/50724427048)
+from 2a6fedd with diagnostics off. Verified all four APKs and the Play bundle
+against SHA256SUMS, published the dependency notes and confirmed GitHub
+returned [v1.9.15](https://github.com/driftywinds/odot/releases/tag/v1.9.15)
+as Latest stable.
+
 ## 2026-12-21 — Odot 1.9.14 stable
 
 After device confirmation on dev3 and approval to promote, bumped only
