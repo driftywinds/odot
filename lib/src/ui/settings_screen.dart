@@ -2048,16 +2048,16 @@ class _AccentRow extends StatelessWidget {
 
   final AppState state;
 
-  static const _accents = <String?, String>{
-    null: 'Instance',
-    '#5B5BD6': 'Indigo',
-    '#3E8BE0': 'Blue',
-    '#14B8A6': 'Teal',
-    '#22C55E': 'Green',
-    '#F59E0B': 'Amber',
-    '#EF4444': 'Red',
-    '#EC4899': 'Pink',
-    '#8B5CF6': 'Violet',
+  static Map<String?, String> get _accents => {
+    null: l10n.t('Instance'),
+    '#5B5BD6': l10n.t('Indigo'),
+    '#3E8BE0': l10n.t('Blue'),
+    '#14B8A6': l10n.t('Teal'),
+    '#22C55E': l10n.t('Green'),
+    '#F59E0B': l10n.t('Amber'),
+    '#EF4444': l10n.t('Red'),
+    '#EC4899': l10n.t('Pink'),
+    '#8B5CF6': l10n.t('Violet'),
   };
 
   @override

@@ -45,8 +45,15 @@ def read(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Fail on stale catalogs")
+    parser.add_argument("--missing", metavar="CODE", help="Print untranslated English entries as JSON")
     args = parser.parse_args()
     source = messages()
+    if args.missing:
+        if not re.fullmatch("[a-z]{2}", args.missing):
+            parser.error("Use a two-letter language code")
+        entries = read(APP / f"{args.missing}.json")
+        print(json.dumps({k: k for k in source if k not in entries}, ensure_ascii=False, indent=2))
+        return
     if args.check:
         if read(SOURCE) != source:
             raise SystemExit("Regenerate English messages with python tool/localize.py")
@@ -65,4 +72,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

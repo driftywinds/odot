@@ -122,9 +122,9 @@ Future<void> openNewNote(
 /// one for the day) or start a new blank note. Chosen in Settings and kept on
 /// this device with the other view preferences.
 const newNoteModeKey = 'ui.new_note_mode';
-const newNoteModes = {
-  'daily': "Today's daily note (the same one all day)",
-  'blank': 'A new blank note each time',
+Map<String, String> get newNoteModes => {
+  'daily': l10n.t("Today's daily note (the same one all day)"),
+  'blank': l10n.t('A new blank note each time'),
 };
 
 Future<String> loadNewNoteMode(Repo repo) async {

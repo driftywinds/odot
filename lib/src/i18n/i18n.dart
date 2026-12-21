@@ -1,7 +1,7 @@
 // The message layer. Everything here is a port of the OpenTodo web app's
 // localization (`web/src/lib/i18n`, OpenTodo v1.17.2) and of its language
-// catalogues (`web/src/locales/<code>.json`): Odot carries no localization
-// suite of its own, it reuses upstream's runtime and translations.
+// catalogues (`web/src/locales/<code>.json`). Odot-specific messages live
+// separately in odot/ and take precedence over the upstream text.
 //
 // See docs/localization.md.
 library;

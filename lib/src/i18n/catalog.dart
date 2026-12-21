@@ -2,8 +2,8 @@
 // v1.17.2.
 //
 // The English source text is the message id: `t('Snooze 10 min')`. English needs
-// no catalog; every other shipped language is one JSON file in `locales/`,
-// copied from the OpenTodo web app, that is loaded only when chosen. One
+// no runtime catalog. Each other language combines OpenTodo's messages
+// in `locales/` with Odot's translations in `odot/` when chosen. One
 // catalog is kept in memory; an entry that is missing falls back to the English
 // source text.
 //
@@ -47,8 +47,7 @@ String get currentLocale => _locale;
 /// Bumped on every language change.
 final ValueNotifier<int> languageVersion = ValueNotifier<int>(0);
 
-/// The device's preferred languages, most preferred first. Set once at
-/// start-up from the platform, and again by a widget test.
+/// The platform's preferred languages at boot and after locale changes.
 List<String> deviceLanguages = const <String>['en'];
 
 /// System follows Android's language list even while a manual override is active.
