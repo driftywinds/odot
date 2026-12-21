@@ -2,9 +2,20 @@
 
 ## 2026-12-21 — Experimental interface translations
 
-Separate system resolution from the explicit selection, expose English,
-route UI copy through replaceable messages and prepare an offline catalog
-workflow for translators. Verify switching, fallback, placeholders and CI.
+Separated device language resolution from the app selection, added explicit
+English and routed interface copy through 1,000 replaceable messages.
+Documented offline editing and optional Crowdin setup. Native-speaker review
+and physical device testing remain open. Keep translations Experimental.
+
+Merged [#59](https://github.com/driftywinds/odot/pull/59) after green
+[CI](https://github.com/driftywinds/odot/actions/runs/50798265669).
+Analysis, 939 tests and the Android build passed. The live server test
+skipped without credentials. Verified the merged tree matched CI.
+
+Published [v1.9.16-dev1](https://github.com/driftywinds/odot/releases/tag/v1.9.16-dev1)
+from fed895e via the [release workflow](https://github.com/driftywinds/odot/actions/runs/50799532543).
+Verified the ARM64 APK against SHA256SUMS, confirmed the tag and prerelease
+status, added testing notes and checked that v1.9.15 remained Latest.
 
 ## 2026-12-21 — Odot 1.9.15 dependency update
 
