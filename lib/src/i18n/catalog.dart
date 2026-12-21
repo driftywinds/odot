@@ -31,6 +31,7 @@ String _language = 'en';
 String _locale = 'en';
 Catalog _catalog = const <String, String>{};
 Future<void>? _pending;
+int _request = 0;
 
 /// The stored preference last applied on this device: 'system' or a shipped
 /// code.
@@ -49,6 +50,14 @@ final ValueNotifier<int> languageVersion = ValueNotifier<int>(0);
 /// The device's preferred languages, most preferred first. Set once at
 /// start-up from the platform, and again by a widget test.
 List<String> deviceLanguages = const <String>['en'];
+
+/// System follows Android's language list even while a manual override is active.
+Map<String, String> languageOptions() => {
+  'system': t('System ({language})', {
+    'language': nativeName(resolveLanguage('system', deviceLanguages)),
+  }),
+  for (final language in shipped) language.code: language.name,
+};
 
 /// The preference the last run applied, read from the device store before the
 /// first frame so the booting language is the one that was chosen.
@@ -73,14 +82,16 @@ void applyCatalog(String code, String intlLocale, Catalog entries) {
 /// Loads and applies a language. Keeps the current language when the catalog
 /// cannot be loaded.
 Future<void> loadLanguage(String code, [String? intlLocaleValue]) async {
+  final request = ++_request;
   final wanted = intlLocaleValue ?? code;
   if (code == _language &&
       wanted == _locale &&
       (code == 'en' || _catalog.isNotEmpty)) {
     return;
   }
-  final load = fetchCatalog(code)
-      .then((entries) => applyCatalog(code, wanted, entries));
+  final load = fetchCatalog(code).then((entries) {
+    if (request == _request) applyCatalog(code, wanted, entries);
+  });
   _pending = load;
   await load;
 }

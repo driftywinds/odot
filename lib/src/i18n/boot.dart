@@ -42,6 +42,14 @@ Future<void> bootInterfaceLanguage() async {
 
 final Set<String> _datesReady = <String>{};
 
+Future<void> updateDeviceLanguages(List<String> tags) async {
+  deviceLanguages = tags.isEmpty ? const ['en'] : List.unmodifiable(tags);
+  final version = languageVersion.value;
+  await applyLanguagePreference(currentPreference);
+  await applyInterfaceLocale();
+  if (languageVersion.value == version) languageVersion.value++;
+}
+
 /// Loads `intl`'s date symbols for [locale] once, so a `DateFormat` in that
 /// locale does not throw `LocaleDataException`.
 Future<void> initializeDateFormattingIn(String locale) async {

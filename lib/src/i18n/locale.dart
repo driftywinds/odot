@@ -66,7 +66,7 @@ String intlLocale(String? pref, [List<String> device = const []]) {
     for (final tag in device) {
       if (isSimplifiedChineseTag(tag)) return usable(tag) ?? 'zh';
     }
-    return usable(first) ?? 'en';
+    return 'zh';
   }
   if (pref == null || pref == 'system' || !isShipped(pref)) {
     return usable(first) ?? 'en';

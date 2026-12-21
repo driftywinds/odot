@@ -1,5 +1,11 @@
 # Work log
 
+## 2026-12-21 — Experimental interface translations
+
+Separate system resolution from the explicit selection, expose English,
+route UI copy through replaceable messages and prepare an offline catalog
+workflow for translators. Verify switching, fallback, placeholders and CI.
+
 ## 2026-12-21 — Odot 1.9.15 dependency update
 
 Verified both action pins against upstream tags. Squash-merged Dependabot
