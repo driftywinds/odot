@@ -30,7 +30,7 @@ class _LocalBackupCardState extends State<LocalBackupCard> {
       await SharePlus.instance.share(
         ShareParams(
           files: [XFile(file.path, mimeType: 'application/json')],
-          subject: 'Odot local backup',
+          subject: l10n.t('Odot local backup'),
           text: l10n.t(
             'Keep this file somewhere safe. It is not encrypted by Odot.',
           ),

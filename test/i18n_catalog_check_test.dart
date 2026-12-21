@@ -19,6 +19,7 @@ void main() {
     'nl',
     'pl',
     'pt',
+    'ru',
     'tr',
     'zh',
   ];

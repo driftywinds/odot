@@ -61,7 +61,7 @@ void main() {
     expect(opsz.$3, 14);
   });
 
-  test('Allo 1.2.4 covers Cyrillic, so Russian can be offered later', () {
+  test('Allo 1.2.4 covers Cyrillic, including Russian', () {
     final codes = _codepoints('assets/fonts/AlloVariable.ttf');
     for (var c = 0x410; c <= 0x44F; c++) {
       expect(

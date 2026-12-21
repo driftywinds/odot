@@ -250,9 +250,8 @@ class _TaskPageScreenState extends State<TaskPageScreen> {
                             ),
                           if (_page!.pendingReplies > 0)
                             Text(
-                              l10n.t('{v0} repl{v1} waiting', {
-                                'v0': _page!.pendingReplies,
-                                'v1': _page!.pendingReplies == 1 ? 'y' : 'ies',
+                              l10n.t('Pending replies: {count}', {
+                                'count': _page!.pendingReplies,
                               }),
                             ),
                           const SizedBox(height: 4),

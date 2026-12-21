@@ -44,6 +44,38 @@ void main() {
   });
 
   test(
+    'Your data has translated local and connected copy in every language',
+    () async {
+      for (final language in shipped.where((l) => l.code != 'en')) {
+        final messages = await fetchCatalog(language.code);
+        for (final key in [
+          'Your data',
+          'Back up local data',
+          'Back up this device',
+          'No server copy exists. Keep this file somewhere safe.',
+          'A local JSON copy, separate from the server export',
+          'Restore from backup',
+          'Replaces the local replica with a backup file',
+          'Export your account',
+          'ZIP with attachments, or a JSON document',
+          'Odot local backup',
+          'Keep this file somewhere safe. It is not encrypted by Odot.',
+          'Everything currently on this device will be replaced by the backup.',
+          'Restore this backup?',
+          'Backup created. Store it somewhere safe.',
+          'Backup failed: {v0}',
+          'Restore failed: {v0}',
+          'Restored {v0} fields from the backup.',
+          '{received} KB of {total} KB',
+        ]) {
+          expect(messages[key], isNotEmpty, reason: '${language.code}: $key');
+          expect(messages[key], isNot(key), reason: '${language.code}: $key');
+        }
+      }
+    },
+  );
+
+  test(
     'every language loads settings, task and navigation strings from assets',
     () async {
       for (final language in shipped.where((l) => l.code != 'en')) {
@@ -80,6 +112,44 @@ void main() {
     await updateDeviceLanguages(['de-DE']);
     expect(currentLanguage, 'de');
     expect(t('Settings'), 'Einstellungen');
+  });
+
+  test(
+    'Russian follows the device and can also be selected explicitly',
+    () async {
+      expect(shippedCodes, contains('ru'));
+      expect(nativeName('ru'), 'Русский');
+      deviceLanguages = ['ru-RU'];
+      await applyLanguagePreference('system');
+      expect(currentLanguage, 'ru');
+      expect(t('Settings'), 'Настройки');
+      expect(t('Your data'), 'Ваши данные');
+      await updateDeviceLanguages(['en-US']);
+      expect(t('Settings'), 'Settings');
+      await applyLanguagePreference('ru');
+      expect(t('Experimental'), 'Экспериментально');
+      expect(
+        t('{received} KB of {total} KB', {'received': 2, 'total': 5}),
+        '2 КБ из 5 КБ',
+      );
+      expect(languageOptions()['system'], contains('English'));
+    },
+  );
+
+  test('recovery and reply counts use complete translated messages', () async {
+    for (final language in shipped.where((l) => l.code != 'en')) {
+      await applyLanguagePreference(language.code);
+      for (final key in [
+        'Recovery codes remaining: {count}.',
+        'Pending replies: {count}',
+      ]) {
+        for (final count in [0, 1, 2, 11, 21]) {
+          final text = t(key, {'count': count});
+          expect(text, contains('$count'));
+          expect(text, isNot(contains(key.split(':').first)));
+        }
+      }
+    }
   });
 
   testWidgets(

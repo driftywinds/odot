@@ -82,7 +82,7 @@ class _ExportScreenState extends State<ExportScreen> {
     await SharePlus.instance.share(
       ShareParams(
         files: [XFile(file.path, mimeType: file.mime)],
-        subject: 'OpenTodo export',
+        subject: l10n.t('OpenTodo export'),
         text: encrypted
             ? l10n.t(
                 'OpenTodo export (encrypted account: content is ciphertext; the wrapped key is in the file).',
@@ -184,8 +184,13 @@ class _ExportScreenState extends State<ExportScreen> {
                 Expanded(
                   child: Text(
                     progress != null
-                        ? '${(_received / 1024).round()} KB of ${(_total / 1024).round()} KB'
-                        : '${(_received / 1024).round()} KB',
+                        ? l10n.t('{received} KB of {total} KB', {
+                            'received': (_received / 1024).round(),
+                            'total': (_total / 1024).round(),
+                          })
+                        : l10n.t('{received} KB', {
+                            'received': (_received / 1024).round(),
+                          }),
                     style: theme.textTheme.bodySmall,
                   ),
                 ),
