@@ -10,7 +10,13 @@ Docs only. No app change, server operation or release.
   minimum, migrations and parser changes against v1.23.0 and Odot sources.
 - [x] Record the unchanged core sync contract, workspace token limitation,
   missing encryption coverage and task display differences.
-- [ ] Check links, formatting and PR CI. No live-server test planned.
+- [x] Verify 18 links, formatting and diff whitespace. Both PR jobs passed.
+
+**Result.** [PR #51](https://github.com/driftywinds/odot/pull/51) merged at
+434728d. [CI](https://github.com/driftywinds/odot/actions/runs/50709443838)
+passed analysis, non-integration tests and Android build. Read back the
+merged docs. Of 55 upstream named content fields, three are absent in Odot.
+The support assessment is based on source comparison without a live sync.
 
 ## 2026-12-20 19:08 — Odot v1.9.13
 
