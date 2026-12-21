@@ -2,10 +2,18 @@
 
 ## 2026-12-21 — Crowdin translation PRs
 
-Prepare the native GitHub integration on master. Keep English generation and
-OpenTodo imports separate. Check a simulated translation export, reject lost
-messages and out-of-scope changes, and run PR CI. Account connection and
-the first live sync remain with the owner.
+Prepared native GitHub integration for the flat Odot JSON catalogs. Kept
+English generation and OpenTodo imports separate. Added checks for unexpected
+files, lost drafts and English filler on l10n_ PRs. Account connection and
+first live sync remain with the owner.
+
+Merged [#61](https://github.com/driftywinds/odot/pull/61) after [CI](https://github.com/driftywinds/odot/actions/runs/50826464934)
+passed six temporary Git tests, analysis, 942 app tests and Android build.
+One app test skipped. Verified the merged tree against CI and published
+[v1.9.17-dev1](https://github.com/driftywinds/odot/releases/tag/v1.9.17-dev1)
+from 2f80216 via the [workflow](https://github.com/driftywinds/odot/actions/runs/50827780676).
+Verified the ARM64 checksum, tag, notes and prerelease status. Latest is
+still v1.9.16. No app code or catalog content changed.
 
 ## 2026-12-21 — Odot 1.9.16 stable
 
