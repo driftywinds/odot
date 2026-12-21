@@ -13,6 +13,9 @@ class FailureMeter {
   String? add(ApiException failure) {
     if (failure.code != 'network' && failure.code != 'timeout') {
       _unreachable = 0;
+      if (failure.code == 'token_restricted') {
+        return ApiException.workspaceSyncMessage;
+      }
       return failure.message;
     }
     _unreachable++;

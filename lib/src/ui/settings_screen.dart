@@ -887,6 +887,7 @@ class _NotificationsCardState extends State<_NotificationsCard>
   bool? _battery;
   bool? _vibration;
   bool? _sound;
+  bool _reminderSound = true;
   bool _enabled = true;
   bool _alarmClock = true;
   String _time = '09:00';
@@ -927,7 +928,10 @@ class _NotificationsCardState extends State<_NotificationsCard>
     final time = await service.reminderTime();
     final priorities = await service.reminderPriorities();
     final maker = await SystemBridge.manufacturer();
-    final channel = await service.reminderChannel();
+    final sound = ReminderService.soundEnabled(
+      await widget.state.repo?.userPrefs() ?? const {},
+    );
+    final channel = await service.reminderChannel(sound: sound);
     if (!mounted) return;
     setState(() {
       _allowed = allowed;
@@ -935,6 +939,7 @@ class _NotificationsCardState extends State<_NotificationsCard>
       _battery = battery;
       _vibration = channel?.enableVibration;
       _sound = channel?.playSound;
+      _reminderSound = sound;
       _enabled = enabled;
       _alarmClock = alarmClock;
       _time = time;
@@ -1178,11 +1183,13 @@ class _NotificationsCardState extends State<_NotificationsCard>
         status(
           Icons.volume_up_outlined,
           'Sound and pop-up',
-          _sound == null
+          !_reminderSound
+              ? 'Quiet reminders · sound off in OpenTodo'
+              : _sound == null
               ? 'Reminders channel'
               : (_sound! ? 'Reminders channel' : 'Off in Android settings'),
           onTap: () => SystemBridge.openChannelSettings(
-            ReminderService.channelReminders,
+            ReminderService.channelFor(_reminderSound),
           ),
         ),
         divider,
@@ -1194,7 +1201,7 @@ class _NotificationsCardState extends State<_NotificationsCard>
               : (_vibration! ? 'On' : 'Off in Android settings'),
           good: _vibration ?? true,
           onTap: () => SystemBridge.openChannelSettings(
-            ReminderService.channelReminders,
+            ReminderService.channelFor(_reminderSound),
           ),
         ),
         divider,
@@ -1334,12 +1341,17 @@ class _NotificationsCardState extends State<_NotificationsCard>
             'Show a test notification now',
             'Proves the permission and the sound',
             () async {
-              _say(await service.sendTestNow());
+              _say(await service.sendTestNow(sound: _reminderSound));
               await _refresh();
             },
           ),
           action(Icons.alarm_outlined, 'Test in 1 minute', 'Goes through the alarm clock. Lock the phone and swipe the app away', () async {
-            _say(await service.scheduleTest(const Duration(minutes: 1)));
+            _say(
+              await service.scheduleTest(
+                const Duration(minutes: 1),
+                sound: _reminderSound,
+              ),
+            );
             await _refresh();
           }),
           action(

@@ -248,6 +248,12 @@ class SyncEngine {
         final ops = <Map<String, dynamic>>[];
         final batchIds = <String>[];
         for (final row in queued) {
+          // Keep the adjacent created_by and created_at writes in one batch.
+          // The server refuses a late creator once a task already exists.
+          if (ops.length == 499 &&
+              row['entity'] == 'task' &&
+              row['field'] == 'created_by')
+            break;
           if (!sent.add(row['id'] as String))
             continue; // already pushed, not yet acknowledged
           final requestEntity = row['entity'] as String;

@@ -317,7 +317,9 @@ void main() {
     test('active languages follow the browser list, filtered to bundled ones, with English always on', () {
       expect(activeLanguages(['de-CH', 'fr', 'en-US']), ['de', 'fr', 'en']);
       expect(activeLanguages(['it']), ['it', 'en']);
-      expect(activeLanguages(['ja', 'zh-CN']), ['en']);
+      expect(activeLanguages(['ja', 'zh-CN']), ['zh', 'en']);
+      expect(activeLanguages(['zh-TW', 'zh-Hant']), ['en']);
+      expect(vocabulariesFor(['zh-CN']).map((v) => v.code), ['en']);
       expect(activeLanguages([]), ['en']);
       expect(activeLanguages(['pt-BR', 'pt-PT']), ['pt', 'en']);
     });

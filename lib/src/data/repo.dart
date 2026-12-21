@@ -12,6 +12,7 @@ import 'models.dart';
 import 'note_appends.dart';
 import 'rich_notes.dart';
 import 'series.dart';
+import 'server_version.dart';
 import 'sync_engine.dart';
 
 /// Reads the replica and writes through it: every change is a field write plus
@@ -302,17 +303,20 @@ class Repo {
     Map<String, Object?> extra = const {},
   }) async {
     final id = newId();
+    final creator = engine.localOnly ? null : await taskCreator(db);
     final ts = await clock.next();
     final now = DateTime.now().millisecondsSinceEpoch;
     final fields = <String, Object?>{
       'title': title.trim(),
+      'created_by': ?creator,
       'created_at': now,
       'position': now.toDouble(),
       'priority': 4,
       'labels': const <String>[],
       'blocked_by': const <String>[],
       'project_id': projectId,
-      ...extra,
+      for (final entry in extra.entries)
+        if (entry.key != 'created_by') entry.key: entry.value,
     };
     await db.putFields('task', id, fields, ts, engine.device);
     return Task(id, {'id': id, ...fields});
@@ -886,7 +890,13 @@ class Repo {
 
     final ts = await clock.next();
     final recordId = occurrenceIdOf(task.id, date);
-    final fields = occurrenceFields(task, date, now, today);
+    final fields = occurrenceFields(
+      task,
+      date,
+      now,
+      today,
+      includeCreator: !engine.localOnly && await taskCreator(db) != null,
+    );
     odotLog(
       'complete: series ${task.id} date=$date record=$recordId next=$next '
       'due=${fields['due']} completed_at=${fields['completed_at']}',
@@ -949,6 +959,7 @@ class Repo {
       date,
       DateTime.now().millisecondsSinceEpoch,
       today,
+      includeCreator: !engine.localOnly && await taskCreator(db) != null,
     );
     // The id is derived from series and date, so an earlier undo may have tombstoned this very row.
     fields['deleted_at'] = null;

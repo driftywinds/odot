@@ -120,6 +120,30 @@
     return '';
   }
 
+  // OpenTodo stores an embed as a full paragraph's link mark. An empty
+  // embed string means the whole note, while an absent key is a normal link.
+  function renderEmbed(node) {
+    var href = '';
+    var label = '';
+    for (var i = 0; i < node.length; i++) {
+      var child = node.get(i);
+      if (!(child instanceof Y.XmlText)) return null;
+      var runs = child.toDelta();
+      for (var j = 0; j < runs.length; j++) {
+        var run = runs[j];
+        var link = run.attributes && run.attributes.link;
+        if (!link || typeof run.insert !== 'string') return null;
+        if (!href) {
+          if (typeof link.embed !== 'string' || !/^\?note=[\w-]+$/.test(link.href)) return null;
+          href = link.href;
+        }
+        if (link.href !== href) return null;
+        label += run.insert;
+      }
+    }
+    return href ? '![' + label.replace(/\n/g, ' ').replace(/[\\[\]]/g, '\\$&') + '](' + href + ')' : null;
+  }
+
   function renderBlock(node, indent) {
     if (node instanceof Y.XmlText) return markdownOfText(node);
     if (!(node instanceof Y.XmlElement)) return '';
@@ -131,7 +155,7 @@
         var level = Number(node.getAttribute('level') || 1);
         return new Array(level + 1).join('#') + ' ' + text;
       case 'paragraph':
-        return text;
+        return text.indexOf('](?note=') >= 0 ? renderEmbed(node) || text : text;
       case 'bullet_list':
       case 'ordered_list':
         var lines = [];
@@ -245,6 +269,8 @@
     return p;
   }
 
+  var EMBED_LINE = /^ {0,3}!\[((?:\\.|[^\]\\])+)\]\((\?note=[\w-]+)\)[ \t]*$/;
+
   function parseBlocks(markdown) {
     var lines = String(markdown || '').replace(/\r\n/g, '\n').split('\n');
     var blocks = [];
@@ -252,6 +278,16 @@
     while (i < lines.length) {
       var line = lines[i];
       if (/^\s*$/.test(line)) { i++; continue; }
+      var embed = EMBED_LINE.exec(line);
+      if (embed) {
+        var label = embed[1].replace(/\\(.)/g, '$1');
+        var section = /#([^#\s][^#]*)$/.exec(label);
+        var reference = new Y.XmlElement('paragraph');
+        addText(reference, label, { link: { href: embed[2], embed: section ? section[1].trim() : '' } });
+        blocks.push(reference);
+        i++;
+        continue;
+      }
       if (/^```/.test(line)) {
         var lang = line.slice(3).trim();
         var code = [];
@@ -306,7 +342,7 @@
         continue;
       }
       var para = [];
-      while (i < lines.length && !/^\s*$/.test(lines[i]) && !/^(#{1,6})\s|^```|^>\s?|^(\s*)([-*+]|\d+[.)])\s+/.test(lines[i])) {
+      while (i < lines.length && !/^\s*$/.test(lines[i]) && !EMBED_LINE.test(lines[i]) && !/^(#{1,6})\s|^```|^>\s?|^(\s*)([-*+]|\d+[.)])\s+/.test(lines[i])) {
         para.push(lines[i++]);
       }
       blocks.push(paragraph(para.join('\n')));
