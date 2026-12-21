@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
 
+import '../i18n/catalog.dart' as l10n;
 import 'font_variations.dart';
 
 /// Markdown notes with tappable checklists.
@@ -220,7 +221,7 @@ class _NotesFieldState extends State<NotesField> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Notes',
+                  l10n.t('Notes'),
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                     fontVariations: alloWeightOrNull(FontWeight.w700),
@@ -229,7 +230,9 @@ class _NotesFieldState extends State<NotesField> {
                 const SizedBox(width: 10),
                 if (_save != _SaveState.idle)
                   Text(
-                    _save == _SaveState.saving ? 'Saving…' : 'Saved',
+                    _save == _SaveState.saving
+                        ? l10n.t('Saving…')
+                        : l10n.t('Saved'),
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
@@ -237,10 +240,10 @@ class _NotesFieldState extends State<NotesField> {
                 const Spacer(),
                 if (_editing)
                   // Not "Done": the task sheet already has a Done button that closes it.
-                  TextButton(onPressed: _done, child: const Text('Preview'))
+                  TextButton(onPressed: _done, child: Text(l10n.t('Preview')))
                 else
                   IconButton(
-                    tooltip: 'Edit notes',
+                    tooltip: l10n.t('Edit notes'),
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.edit_outlined, size: 19),
                     onPressed: _startEditing,
@@ -273,7 +276,7 @@ class _NotesFieldState extends State<NotesField> {
                 inputFormatters: const [MarkdownListFormatter()],
                 decoration: InputDecoration(
                   hintText: _empty
-                      ? 'Write notes — Markdown and checklists work.'
+                      ? l10n.t('Write notes — Markdown and checklists work.')
                       : null,
                   hintStyle: theme.textTheme.bodyLarge?.copyWith(
                     color: scheme.onSurfaceVariant.withValues(alpha: 0.75),
@@ -306,7 +309,9 @@ class _NotesFieldState extends State<NotesField> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Add notes — Markdown and checklists supported',
+                              l10n.t(
+                                'Add notes — Markdown and checklists supported',
+                              ),
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 color: scheme.onSurfaceVariant,
                               ),
@@ -493,63 +498,67 @@ class NotesToolbar extends StatelessWidget {
     final buttons = <Widget>[
       _button(
         Icons.check_box_outlined,
-        'Checklist',
+        l10n.t('Checklist'),
         () => _after(() => MarkdownEdit.linePrefix(controller, '- [ ] ')),
       ),
       _button(
         Icons.format_list_bulleted_rounded,
-        'Bullet list',
+        l10n.t('Bullet list'),
         () => _after(() => MarkdownEdit.linePrefix(controller, '- ')),
       ),
       _button(
         Icons.format_list_numbered_rounded,
-        'Numbered list',
+        l10n.t('Numbered list'),
         () => _after(() => MarkdownEdit.linePrefix(controller, '1. ')),
       ),
       _button(
         Icons.format_indent_increase_rounded,
-        'Indent',
+        l10n.t('Indent'),
         () => _after(() => MarkdownEdit.indent(controller)),
       ),
       _button(
         Icons.format_indent_decrease_rounded,
-        'Outdent',
+        l10n.t('Outdent'),
         () => _after(() => MarkdownEdit.indent(controller, outdent: true)),
       ),
       _button(
         Icons.title_rounded,
-        'Heading',
+        l10n.t('Heading'),
         () => _after(() => MarkdownEdit.linePrefix(controller, '## ')),
       ),
       _button(
         Icons.format_bold_rounded,
-        'Bold',
+        l10n.t('Bold'),
         () => _after(() => MarkdownEdit.wrap(controller, '**', '**')),
       ),
       _button(
         Icons.format_italic_rounded,
-        'Italic',
+        l10n.t('Italic'),
         () => _after(() => MarkdownEdit.wrap(controller, '_', '_')),
       ),
       _button(
         Icons.format_quote_rounded,
-        'Quote',
+        l10n.t('Quote'),
         () => _after(() => MarkdownEdit.linePrefix(controller, '> ')),
       ),
       _button(
         Icons.code_rounded,
-        'Code',
+        l10n.t('Code'),
         () => _after(() => MarkdownEdit.wrap(controller, '`', '`')),
       ),
       if (onLink != null)
-        _button(Icons.link_rounded, 'Link note, task or project', () async {
-          await onLink();
-          focusNode?.requestFocus();
-        })
+        _button(
+          Icons.link_rounded,
+          l10n.t('Link note, task or project'),
+          () async {
+            await onLink();
+            focusNode?.requestFocus();
+          },
+        )
       else
         _button(
           Icons.link_rounded,
-          'Link',
+          l10n.t('Link'),
           () => _after(() => MarkdownEdit.wrap(controller, '[', '](https://)')),
         ),
     ];
@@ -898,7 +907,9 @@ class _Renderer {
     return Semantics(
       button: true,
       checked: checked,
-      label: checked ? 'Checked checklist item' : 'Unchecked checklist item',
+      label: checked
+          ? l10n.t('Checked checklist item')
+          : l10n.t('Unchecked checklist item'),
       child: InkResponse(
         onTap: () => unawaited(onToggleChecklist(index)),
         radius: 16,

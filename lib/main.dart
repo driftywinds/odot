@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:material_ui/material_ui.dart';
@@ -84,6 +86,19 @@ class OdotApp extends StatefulWidget {
 }
 
 class _OdotAppState extends State<OdotApp> with WidgetsBindingObserver {
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    unawaited(
+      updateDeviceLanguages([
+        for (final locale in locales ?? const <Locale>[])
+          locale.toLanguageTag(),
+      ]).then((_) async {
+        if (mounted && currentPreference == 'system')
+          await _state.afterDataChanged();
+      }),
+    );
+  }
+
   final _state = AppState();
 
   /// A short app switch does not immediately demand authentication. Encryption

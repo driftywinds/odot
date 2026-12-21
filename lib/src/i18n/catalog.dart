@@ -2,8 +2,8 @@
 // v1.17.2.
 //
 // The English source text is the message id: `t('Snooze 10 min')`. English needs
-// no catalog; every other shipped language is one JSON file in `locales/`,
-// copied from the OpenTodo web app, that is loaded only when chosen. One
+// no runtime catalog. Each other language combines OpenTodo's messages
+// in `locales/` with Odot's translations in `odot/` when chosen. One
 // catalog is kept in memory; an entry that is missing falls back to the English
 // source text.
 //
@@ -31,6 +31,7 @@ String _language = 'en';
 String _locale = 'en';
 Catalog _catalog = const <String, String>{};
 Future<void>? _pending;
+int _request = 0;
 
 /// The stored preference last applied on this device: 'system' or a shipped
 /// code.
@@ -46,9 +47,16 @@ String get currentLocale => _locale;
 /// Bumped on every language change.
 final ValueNotifier<int> languageVersion = ValueNotifier<int>(0);
 
-/// The device's preferred languages, most preferred first. Set once at
-/// start-up from the platform, and again by a widget test.
+/// The platform's preferred languages at boot and after locale changes.
 List<String> deviceLanguages = const <String>['en'];
+
+/// System follows Android's language list even while a manual override is active.
+Map<String, String> languageOptions() => {
+  'system': t('System ({language})', {
+    'language': nativeName(resolveLanguage('system', deviceLanguages)),
+  }),
+  for (final language in shipped) language.code: language.name,
+};
 
 /// The preference the last run applied, read from the device store before the
 /// first frame so the booting language is the one that was chosen.
@@ -58,8 +66,14 @@ String? mirroredLanguagePreference;
 Future<Catalog> fetchCatalog(String code) async {
   if (code == 'en') return const <String, String>{};
   if (!isShipped(code)) throw StateError('no catalog for $code');
-  final raw = await rootBundle.loadString('lib/src/i18n/locales/$code.json');
-  return (jsonDecode(raw) as Map).cast<String, String>();
+  final files = await Future.wait([
+    for (final folder in ['locales', 'odot'])
+      rootBundle.loadString('lib/src/i18n/$folder/$code.json'),
+  ]);
+  // Keep upstream imports independent. A contributor's Odot wording wins.
+  return {
+    for (final raw in files) ...(jsonDecode(raw) as Map).cast<String, String>(),
+  };
 }
 
 /// Makes a catalog active and notifies listeners.
@@ -73,14 +87,16 @@ void applyCatalog(String code, String intlLocale, Catalog entries) {
 /// Loads and applies a language. Keeps the current language when the catalog
 /// cannot be loaded.
 Future<void> loadLanguage(String code, [String? intlLocaleValue]) async {
+  final request = ++_request;
   final wanted = intlLocaleValue ?? code;
   if (code == _language &&
       wanted == _locale &&
       (code == 'en' || _catalog.isNotEmpty)) {
     return;
   }
-  final load = fetchCatalog(code)
-      .then((entries) => applyCatalog(code, wanted, entries));
+  final load = fetchCatalog(code).then((entries) {
+    if (request == _request) applyCatalog(code, wanted, entries);
+  });
   _pending = load;
   await load;
 }

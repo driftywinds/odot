@@ -5,6 +5,7 @@ import '../data/activity_feed.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
 import '../e2ee/session.dart';
+import '../i18n/catalog.dart' as l10n;
 import 'font_variations.dart';
 
 /// One task's change history, read from the server's op-log route and decrypted
@@ -56,7 +57,7 @@ class _TaskHistoryScreenState extends State<TaskHistoryScreen> {
       if (mounted)
         setState(
           () => _error = e.status == 404
-              ? 'This task has no history yet.'
+              ? l10n.t('This task has no history yet.')
               : e.message,
         );
     } finally {
@@ -91,7 +92,7 @@ class _TaskHistoryScreenState extends State<TaskHistoryScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('History'),
+        title: Text(l10n.t('History')),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(24),
           child: Padding(
@@ -122,7 +123,7 @@ class _TaskHistoryScreenState extends State<TaskHistoryScreen> {
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
               children: [
-                if (_sets.isEmpty) const Text('No changes recorded yet.'),
+                if (_sets.isEmpty) Text(l10n.t('No changes recorded yet.')),
                 for (final set in _sets)
                   _ChangeSetCard(
                     set: set,
@@ -133,7 +134,11 @@ class _TaskHistoryScreenState extends State<TaskHistoryScreen> {
                   Center(
                     child: TextButton(
                       onPressed: _loadingMore ? null : _loadOlder,
-                      child: Text(_loadingMore ? 'Loading…' : 'Older changes'),
+                      child: Text(
+                        _loadingMore
+                            ? l10n.t('Loading…')
+                            : l10n.t('Older changes'),
+                      ),
                     ),
                   ),
               ],
@@ -161,9 +166,9 @@ class _ChangeSetCard extends StatelessWidget {
     final device = set.deviceLabel.isNotEmpty
         ? set.deviceLabel
         : set.device == 'server'
-        ? 'Server'
+        ? l10n.t('Server')
         : set.device.startsWith('otda:')
-        ? 'This device'
+        ? l10n.t('This device')
         : set.device;
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -208,21 +213,21 @@ class _ChangeSetCard extends StatelessWidget {
   }
 
   String _field(String field) => switch (field) {
-    'title' => 'Title',
-    'description' => 'Notes',
-    'due' => 'Due',
-    'deadline' => 'Deadline',
-    'start' => 'Start',
-    'priority' => 'Priority',
-    'labels' => 'Labels',
-    'project_id' => 'Project',
-    'section_id' => 'Section',
-    'estimate_minutes' => 'Estimate',
-    'energy' => 'Energy',
-    'completed_at' => 'Completed',
-    'deleted_at' => 'Trash',
-    'recurrence' => 'Repeat',
-    'parent_id' => 'Parent',
+    'title' => l10n.t('Title'),
+    'description' => l10n.t('Notes'),
+    'due' => l10n.t('Due'),
+    'deadline' => l10n.t('Deadline'),
+    'start' => l10n.t('Start'),
+    'priority' => l10n.t('Priority'),
+    'labels' => l10n.t('Labels'),
+    'project_id' => l10n.t('Project'),
+    'section_id' => l10n.t('Section'),
+    'estimate_minutes' => l10n.t('Estimate'),
+    'energy' => l10n.t('Energy'),
+    'completed_at' => l10n.t('Completed'),
+    'deleted_at' => l10n.t('Trash'),
+    'recurrence' => l10n.t('Repeat'),
+    'parent_id' => l10n.t('Parent'),
     _ => field,
   };
 

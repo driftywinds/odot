@@ -612,7 +612,10 @@ class AppState extends ChangeNotifier {
   /// and the switch are OpenTodo's runtime (lib/src/i18n).
   String get languageChoice => appearance.language;
 
-  Future<void> setLanguage(String value) => appearance.setLanguage(value);
+  Future<void> setLanguage(String value) async {
+    await appearance.setLanguage(value);
+    unawaited(afterDataChanged());
+  }
 
   StoredAccount _localAccount({
     required String dbName,

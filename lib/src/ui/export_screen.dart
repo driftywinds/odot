@@ -5,6 +5,7 @@ import '../api/api_exception.dart';
 import '../app_state.dart';
 import '../data/export_service.dart';
 import '../e2ee/session.dart';
+import '../i18n/catalog.dart' as l10n;
 
 /// Downloads the account's export and hands it to the system share sheet.
 class ExportScreen extends StatefulWidget {
@@ -55,20 +56,22 @@ class _ExportScreenState extends State<ExportScreen> {
       setState(() => _done = file);
       await _share(file);
     } on ExportCancelled {
-      if (mounted) setState(() => _error = 'Export cancelled.');
+      if (mounted) setState(() => _error = l10n.t('Export cancelled.'));
     } on ApiException catch (e) {
       if (mounted) {
         setState(
           () => _error = switch (e.code) {
-            'network' || 'timeout' => 'Could not reach the server.',
-            'insufficient_scope' =>
+            'network' || 'timeout' => l10n.t('Could not reach the server.'),
+            'insufficient_scope' => l10n.t(
               'This token is not allowed to export the account.',
-            _ => e.message.isEmpty ? 'The export failed.' : e.message,
+            ),
+            _ => e.message.isEmpty ? l10n.t('The export failed.') : e.message,
           },
         );
       }
     } on Object catch (e) {
-      if (mounted) setState(() => _error = 'The export failed: $e');
+      if (mounted)
+        setState(() => _error = l10n.t('The export failed: {v0}', {'v0': e}));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -81,8 +84,10 @@ class _ExportScreenState extends State<ExportScreen> {
         files: [XFile(file.path, mimeType: file.mime)],
         subject: 'OpenTodo export',
         text: encrypted
-            ? 'OpenTodo export (encrypted account: content is ciphertext; the wrapped key is in the file).'
-            : 'OpenTodo export',
+            ? l10n.t(
+                'OpenTodo export (encrypted account: content is ciphertext; the wrapped key is in the file).',
+              )
+            : l10n.t('OpenTodo export'),
       ),
     );
   }
@@ -95,12 +100,14 @@ class _ExportScreenState extends State<ExportScreen> {
     final progress = _total > 0 ? (_received / _total).clamp(0.0, 1.0) : null;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Export')),
+      appBar: AppBar(title: Text(l10n.t('Export'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
           Text(
-            'Download everything this account holds, then share the file with another app.',
+            l10n.t(
+              'Download everything this account holds, then share the file with another app.',
+            ),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
@@ -118,8 +125,10 @@ class _ExportScreenState extends State<ExportScreen> {
                   onChanged: _busy
                       ? null
                       : (value) => setState(() => _format = value!),
-                  title: const Text('ZIP archive'),
-                  subtitle: const Text('Tasks, projects and attachment files'),
+                  title: Text(l10n.t('ZIP archive')),
+                  subtitle: Text(
+                    l10n.t('Tasks, projects and attachment files'),
+                  ),
                 ),
                 RadioListTile<ExportFormat>(
                   value: ExportFormat.json,
@@ -130,7 +139,7 @@ class _ExportScreenState extends State<ExportScreen> {
                       ? null
                       : (value) => setState(() => _format = value!),
                   title: const Text('JSON'),
-                  subtitle: const Text('One document, no files'),
+                  subtitle: Text(l10n.t('One document, no files')),
                 ),
               ],
             ),
@@ -153,8 +162,9 @@ class _ExportScreenState extends State<ExportScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'This account is end-to-end encrypted: the export holds ciphertext and the '
-                      'wrapped key record. Keep the passphrase safe; without it the file cannot be read.',
+                      l10n.t(
+                        'This account is end-to-end encrypted: the export holds ciphertext and the wrapped key record. Keep the passphrase safe; without it the file cannot be read.',
+                      ),
                       style: TextStyle(
                         color: scheme.onErrorContainer,
                         fontSize: 13,
@@ -181,7 +191,7 @@ class _ExportScreenState extends State<ExportScreen> {
                 ),
                 TextButton(
                   onPressed: () => setState(() => _cancelled = true),
-                  child: const Text('Cancel'),
+                  child: Text(l10n.t('Cancel')),
                 ),
               ],
             ),
@@ -189,11 +199,14 @@ class _ExportScreenState extends State<ExportScreen> {
             FilledButton.icon(
               onPressed: _run,
               icon: const Icon(Icons.download_rounded, size: 18),
-              label: const Text('Download and share'),
+              label: Text(l10n.t('Download and share')),
             ),
           if (_done != null) ...[
             const SizedBox(height: 14),
-            Text('Saved as ${_done!.name}', style: theme.textTheme.bodySmall),
+            Text(
+              l10n.t('Saved as {v0}', {'v0': _done!.name}),
+              style: theme.textTheme.bodySmall,
+            ),
             const SizedBox(height: 4),
             Text(
               _done!.path,
@@ -204,7 +217,7 @@ class _ExportScreenState extends State<ExportScreen> {
             TextButton.icon(
               onPressed: () => _share(_done!),
               icon: const Icon(Icons.share_rounded, size: 16),
-              label: const Text('Share again'),
+              label: Text(l10n.t('Share again')),
             ),
           ],
           if (_error != null) ...[

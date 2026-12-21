@@ -4,6 +4,7 @@ import '../api/api_exception.dart';
 import '../app_state.dart';
 import '../data/invitation_service.dart';
 import '../data/models.dart';
+import '../i18n/catalog.dart' as l10n;
 
 /// Invitations addressed to this account: accept or decline.
 class InvitationsScreen extends StatefulWidget {
@@ -57,19 +58,29 @@ class _InvitationsScreenState extends State<InvitationsScreen> {
       await _load();
       if (mounted && accept) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Joined ${invitation.targetName}.')),
+          SnackBar(
+            content: Text(
+              l10n.t('Joined {v0}.', {'v0': invitation.targetName}),
+            ),
+          ),
         );
       }
     } on ApiException catch (e) {
       if (!mounted) return;
       final message = switch (e.code) {
-        'invitation_stale' =>
-          'This invitation can no longer be accepted. Ask ${invitation.inviterName.isEmpty ? 'the person who invited you' : invitation.inviterName} to add you again.',
-        'already_member' => 'You are already a member.',
-        'not_found' => 'That invitation no longer exists.',
+        'invitation_stale' => l10n.t(
+          'This invitation can no longer be accepted. Ask {v0} to add you again.',
+          {
+            'v0': invitation.inviterName.isEmpty
+                ? 'the person who invited you'
+                : invitation.inviterName,
+          },
+        ),
+        'already_member' => l10n.t('You are already a member.'),
+        'not_found' => l10n.t('That invitation no longer exists.'),
         _ =>
           e.message.isEmpty
-              ? 'That invitation could not be answered.'
+              ? l10n.t('That invitation could not be answered.')
               : e.message,
       };
       ScaffoldMessenger.of(context)
@@ -84,7 +95,7 @@ class _InvitationsScreenState extends State<InvitationsScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Invitations')),
+      appBar: AppBar(title: Text(l10n.t('Invitations'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _invitations.isEmpty
@@ -92,7 +103,7 @@ class _InvitationsScreenState extends State<InvitationsScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(32),
                 child: Text(
-                  'No invitations are waiting.',
+                  l10n.t('No invitations are waiting.'),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -103,7 +114,9 @@ class _InvitationsScreenState extends State<InvitationsScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
               children: [
                 Text(
-                  'Accepting adds the project or workspace to this account on the next sync.',
+                  l10n.t(
+                    'Accepting adds the project or workspace to this account on the next sync.',
+                  ),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -145,13 +158,20 @@ class _InvitationsScreenState extends State<InvitationsScreen> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '${invitation.inviterName.isEmpty ? 'Someone' : invitation.inviterName} invited '
+                            '${invitation.inviterName.isEmpty ? l10n.t('Someone') : invitation.inviterName} invited '
                             'you as ${invitation.role}.',
                             style: theme.textTheme.bodySmall,
                           ),
                           if (invitation.expiresAt > 0)
                             Text(
-                              'Expires ${MaterialLocalizations.of(context).formatShortDate(DateTime.fromMillisecondsSinceEpoch(invitation.expiresAt))}',
+                              l10n.t('Expires {v0}', {
+                                'v0': MaterialLocalizations.of(context)
+                                    .formatShortDate(
+                                      DateTime.fromMillisecondsSinceEpoch(
+                                        invitation.expiresAt,
+                                      ),
+                                    ),
+                              }),
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),
@@ -163,7 +183,7 @@ class _InvitationsScreenState extends State<InvitationsScreen> {
                                 onPressed: _working.contains(invitation.id)
                                     ? null
                                     : () => _answer(invitation, false),
-                                child: const Text('Decline'),
+                                child: Text(l10n.t('Decline')),
                               ),
                               const SizedBox(width: 4),
                               FilledButton(
@@ -178,7 +198,7 @@ class _InvitationsScreenState extends State<InvitationsScreen> {
                                           strokeWidth: 2,
                                         ),
                                       )
-                                    : const Text('Accept'),
+                                    : Text(l10n.t('Accept')),
                               ),
                             ],
                           ),

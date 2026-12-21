@@ -1,6 +1,7 @@
 import '../data/models.dart';
 import '../data/recurrence.dart';
 import '../data/views.dart';
+import '../i18n/catalog.dart' as l10n;
 
 /// The widget's JSON, built here so the native side never decides what is due.
 ///
@@ -198,7 +199,7 @@ Map<String, Object?> _assemble(
       't': 'task',
       'id': task.id,
       'day': day,
-      'title': task.title.isEmpty ? 'Task' : task.title,
+      'title': task.title.isEmpty ? l10n.t('Task') : task.title,
       'right': _right(day, today, task.dueTime),
       'priority': task.priority,
       'overdue': label == 'Overdue',
@@ -227,6 +228,18 @@ Map<String, Object?> _assemble(
             'color': project.color ?? '#64748b',
           },
     'refreshing': false,
+    // Android also creates sections for pending taps. Keep the wire keys
+    // stable and translate only the text it paints, including empty groups.
+    'sectionLabels': {
+      'Pinned': l10n.t('Pinned'),
+      'Today': l10n.t('Today'),
+      'Overdue': l10n.t('Overdue'),
+      'Tomorrow': l10n.t('Tomorrow'),
+      'This week': l10n.t('This week'),
+      'Later': l10n.t('Later'),
+      'Anytime': l10n.t('Anytime'),
+      'Done today': l10n.t('Done today'),
+    },
     'rows': entries,
     'more': more,
   };

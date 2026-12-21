@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/models.dart';
 import '../data/recurrence.dart';
 import '../data/repo.dart';
+import '../i18n/catalog.dart' as l10n;
 import '../quickadd/parse.dart' show rebaseDismissed;
 import '../quickadd/quickadd.dart' show dismissSpans;
 import '../quickadd/tokenize.dart' show Span;
@@ -475,7 +476,7 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
 
   String get _estimateText {
     final minutes = _values.estimate;
-    if (minutes == null) return 'Duration';
+    if (minutes == null) return l10n.t('Duration');
     if (minutes < 60) return '${minutes}m';
     final hours = minutes ~/ 60;
     final rest = minutes % 60;
@@ -484,22 +485,22 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
 
   String get _projectName {
     if (_parent != null) {
-      if (_parent!.projectId == null) return 'Inbox';
+      if (_parent!.projectId == null) return l10n.t('Inbox');
       for (final project in _projects) {
         if (project.id == _parent!.projectId) return project.name;
       }
-      return 'Parent project';
+      return l10n.t('Parent project');
     }
-    if (_values.projectId == null) return 'Inbox';
+    if (_values.projectId == null) return l10n.t('Inbox');
     for (final project in _projects) {
       if (project.id == _values.projectId) return project.name;
     }
-    return 'Project';
+    return l10n.t('Project');
   }
 
   String get _parentLabel {
     final parent = _parent;
-    if (parent == null) return 'Parent';
+    if (parent == null) return l10n.t('Parent');
     final title = parent.title;
     return title.length > 28 ? '${title.substring(0, 27)}…' : title;
   }
@@ -535,7 +536,7 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
       for (final miss in _parsed.unmatched)
         ValueChip(
           icon: Icons.help_outline,
-          label: '$miss — no match',
+          label: l10n.t('{v0} — no match', {'v0': miss}),
           muted: true,
         ),
     ];
@@ -619,8 +620,8 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
           padding: const EdgeInsets.only(top: 8),
           child: Text(
             _input.text.trim().isEmpty
-                ? 'Type a task — "call Sam tomorrow 3pm p1 +#work 30m"'
-                : 'No date, repeat or project understood yet',
+                ? l10n.t('Type a task — "call Sam tomorrow 3pm p1 +#work 30m"')
+                : l10n.t('No date, repeat or project understood yet'),
             style: theme.textTheme.labelMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -662,13 +663,15 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
                       autofocus: true,
                       textInputAction: TextInputAction.done,
                       textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
-                        hintText: 'What needs doing?',
+                      decoration: InputDecoration(
+                        hintText: l10n.t('What needs doing?'),
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
                         filled: false,
-                        contentPadding: EdgeInsets.symmetric(vertical: 12),
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 12,
+                        ),
                       ),
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w600,
@@ -689,12 +692,12 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.arrow_upward),
-                    tooltip: 'Add task',
+                    tooltip: l10n.t('Add task'),
                   ),
                 ],
               ),
               if (_openFailed)
-                const Text('Could not open your tasks. Press Add to retry.'),
+                Text(l10n.t('Could not open your tasks. Press Add to retry.')),
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Column(
@@ -709,38 +712,38 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
                 children: [
                   PropIconButton(
                     icon: Icons.event_rounded,
-                    tooltip: 'Date',
+                    tooltip: l10n.t('Date'),
                     active: _values.dueDate != null,
                     onTap: _pickDate,
                   ),
                   PropIconButton(
                     icon: Icons.schedule_rounded,
-                    tooltip: 'Time',
+                    tooltip: l10n.t('Time'),
                     active: _values.dueTime != null,
                     onTap: _pickTime,
                   ),
                   PropIconButton(
                     icon: Icons.timelapse_rounded,
-                    tooltip: 'Duration',
+                    tooltip: l10n.t('Duration'),
                     active: _values.estimate != null,
                     onTap: () => _showDurationMenu(),
                   ),
                   PropIconButton(
                     icon: Icons.repeat_rounded,
-                    tooltip: 'Repeat',
+                    tooltip: l10n.t('Repeat'),
                     active: _values.recurrence != null,
                     onTap: _showRepeatSheet,
                   ),
                   PropIconButton(
                     icon: Icons.flag_rounded,
-                    tooltip: 'Priority',
+                    tooltip: l10n.t('Priority'),
                     active: _values.priority < 4,
                     color: priorityColor(_values.priority, theme.colorScheme),
                     onTap: () => _showPriorityMenu(),
                   ),
                   PropIconButton(
                     icon: Icons.account_tree_outlined,
-                    tooltip: 'Parent',
+                    tooltip: l10n.t('Parent'),
                     active: _parent != null,
                     onTap: _loadingParents ? null : _pickParent,
                   ),
@@ -757,7 +760,7 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
     const presets = [15, 30, 45, 60, 90, 120, 180, 240];
     final choice = await showChoiceSheet<int>(
       context,
-      title: 'Duration',
+      title: l10n.t('Duration'),
       selected: _values.estimate,
       items: [
         for (final minutes in presets)
@@ -815,13 +818,17 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
   Future<void> _showPriorityMenu() async {
     final choice = await showChoiceSheet<int>(
       context,
-      title: 'Priority',
+      title: l10n.t('Priority'),
       selected: _values.priority,
-      items: const [
-        ChoiceItem(1, 'P1 — highest', icon: Icons.flag_rounded),
-        ChoiceItem(2, 'P2', icon: Icons.flag_rounded),
-        ChoiceItem(3, 'P3', icon: Icons.flag_rounded),
-        ChoiceItem(4, 'P4 — default', icon: Icons.outlined_flag_rounded),
+      items: [
+        ChoiceItem(1, l10n.t('P1 — highest'), icon: Icons.flag_rounded),
+        ChoiceItem(2, l10n.t('P2'), icon: Icons.flag_rounded),
+        ChoiceItem(3, l10n.t('P3'), icon: Icons.flag_rounded),
+        ChoiceItem(
+          4,
+          l10n.t('P4 — default'),
+          icon: Icons.outlined_flag_rounded,
+        ),
       ],
     );
     if (choice == null || !mounted) return;
@@ -836,10 +843,10 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
     // from choosing it.
     final choice = await showChoiceSheet<String>(
       context,
-      title: 'Project',
+      title: l10n.t('Project'),
       selected: _values.projectId ?? '',
       items: [
-        const ChoiceItem('', 'Inbox', icon: Icons.inbox_outlined),
+        ChoiceItem('', l10n.t('Inbox'), icon: Icons.inbox_outlined),
         for (final project in _projects)
           if (!project.isDeleted && !project.isArchived)
             ChoiceItem(project.id, project.name, icon: Icons.folder_outlined),
@@ -903,16 +910,16 @@ class _ParentPickerState extends State<_ParentPicker> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Make it a subtask of…',
+                  l10n.t('Make it a subtask of…'),
                   style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: _search,
                   autofocus: false,
-                  decoration: const InputDecoration(
-                    hintText: 'Search tasks or projects',
-                    prefixIcon: Icon(Icons.search_rounded),
+                  decoration: InputDecoration(
+                    hintText: l10n.t('Search tasks or projects'),
+                    prefixIcon: const Icon(Icons.search_rounded),
                     isDense: true,
                   ),
                   onChanged: (_) => setState(() {}),
@@ -925,7 +932,7 @@ class _ParentPickerState extends State<_ParentPicker> {
             child: widget.tasks.isEmpty
                 ? Center(
                     child: Text(
-                      'No tasks to nest under yet.',
+                      l10n.t('No tasks to nest under yet.'),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -934,7 +941,9 @@ class _ParentPickerState extends State<_ParentPicker> {
                 : shown.isEmpty
                 ? Center(
                     child: Text(
-                      'No task matches “${_search.text.trim()}”.',
+                      l10n.t('No task matches “{v0}”.', {
+                        'v0': _search.text.trim(),
+                      }),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -959,7 +968,7 @@ class _ParentPickerState extends State<_ParentPicker> {
                         ),
                         subtitle: Text(
                           [
-                            projectNames[task.projectId] ?? 'Inbox',
+                            projectNames[task.projectId] ?? l10n.t('Inbox'),
                             if (task.parentId != null) 'already a subtask',
                             if (task.isCompleted) 'completed',
                           ].join(' · '),

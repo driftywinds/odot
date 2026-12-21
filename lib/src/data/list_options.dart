@@ -1,3 +1,4 @@
+import '../i18n/catalog.dart' as l10n;
 import 'models.dart';
 import 'series.dart' show addDays;
 
@@ -58,17 +59,17 @@ extension QuickFilterKindInfo on QuickFilterKind {
   String get id => name;
 
   String get label => switch (this) {
-    QuickFilterKind.quick => 'Quick wins',
-    QuickFilterKind.under30 => 'Under 30 min',
-    QuickFilterKind.over60 => 'Over 1 h',
-    QuickFilterKind.unestimated => 'Unestimated',
+    QuickFilterKind.quick => l10n.t('Quick wins'),
+    QuickFilterKind.under30 => l10n.t('Under 30 min'),
+    QuickFilterKind.over60 => l10n.t('Over 1 h'),
+    QuickFilterKind.unestimated => l10n.t('Unestimated'),
   };
 
   String get description => switch (this) {
-    QuickFilterKind.quick => 'Estimated at 15 minutes or less',
-    QuickFilterKind.under30 => 'Estimated at less than 30 minutes',
-    QuickFilterKind.over60 => 'Estimated at more than one hour',
-    QuickFilterKind.unestimated => 'No estimate yet',
+    QuickFilterKind.quick => l10n.t('Estimated at 15 minutes or less'),
+    QuickFilterKind.under30 => l10n.t('Estimated at less than 30 minutes'),
+    QuickFilterKind.over60 => l10n.t('Estimated at more than one hour'),
+    QuickFilterKind.unestimated => l10n.t('No estimate yet'),
   };
 
   bool matches(Task task) {

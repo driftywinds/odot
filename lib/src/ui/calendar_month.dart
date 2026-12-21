@@ -1,25 +1,10 @@
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
+import '../i18n/catalog.dart' as l10n;
 import 'font_variations.dart';
 import 'theme.dart';
-
-const _monthNames = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
-const _weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 /// A month grid, Monday first and always six rows so changing month keeps the
 /// height. Reads only [Task.dueDate], [Task.isCompleted] and [Task.isDeleted].
@@ -147,7 +132,7 @@ class _MonthCalendarState extends State<MonthCalendar>
             children: [
               IconButton(
                 onPressed: () => _move(-1),
-                tooltip: 'Previous month',
+                tooltip: l10n.t('Previous month'),
                 style: IconButton.styleFrom(backgroundColor: scheme.field),
                 icon: const Icon(Icons.chevron_left),
               ),
@@ -155,7 +140,7 @@ class _MonthCalendarState extends State<MonthCalendar>
                 child: TextButton(
                   onPressed: _showThisMonth,
                   child: Text(
-                    '${_monthNames[_month.month - 1]} ${_month.year}',
+                    DateFormat.yMMMM().format(_month),
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                       fontVariations: alloWeightOrNull(FontWeight.w800),
@@ -165,7 +150,7 @@ class _MonthCalendarState extends State<MonthCalendar>
               ),
               IconButton(
                 onPressed: () => _move(1),
-                tooltip: 'Next month',
+                tooltip: l10n.t('Next month'),
                 style: IconButton.styleFrom(backgroundColor: scheme.field),
                 icon: const Icon(Icons.chevron_right),
               ),
@@ -178,7 +163,14 @@ class _MonthCalendarState extends State<MonthCalendar>
               children: [
                 Row(
                   children: [
-                    for (final label in _weekdays)
+                    for (final label
+                        in MaterialLocalizations.of(context).narrowWeekdays
+                            .followedBy([
+                              MaterialLocalizations.of(context)
+                                  .narrowWeekdays
+                                  .first,
+                            ])
+                            .skip(1))
                       Expanded(
                         child: Center(
                           child: Text(
@@ -250,8 +242,12 @@ class _MonthCalendarState extends State<MonthCalendar>
         .withValues(alpha: fade);
 
     final summary = count == 0
-        ? 'no tasks'
-        : '$count ${count == 1 ? 'task' : 'tasks'}, $pending open';
+        ? l10n.t('no tasks')
+        : l10n.t('{v0} {v1}, {v2} open', {
+            'v0': count,
+            'v1': count == 1 ? 'task' : 'tasks',
+            'v2': pending,
+          });
     return Semantics(
       container: true,
       button: true,
@@ -259,8 +255,8 @@ class _MonthCalendarState extends State<MonthCalendar>
       excludeSemantics: true,
       onTap: () => _tap(day),
       label:
-          '${_monthNames[day.month - 1]} ${day.day}, ${day.year}'
-          '${isToday ? ', today' : ''}, $summary',
+          '${DateFormat.yMMMMd().format(day)}'
+          '${isToday ? ', ${l10n.t('today')}' : ''}, $summary',
       child: GestureDetector(
         key: ValueKey('day-${day.year}-${day.month}-${day.day}'),
         behavior: HitTestBehavior.opaque,

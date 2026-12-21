@@ -4,6 +4,7 @@ import '../api/api_exception.dart';
 import '../app_state.dart';
 import '../data/activity_feed.dart';
 import '../e2ee/session.dart';
+import '../i18n/catalog.dart' as l10n;
 import 'font_variations.dart';
 
 /// The account's activity across shared projects, newest first.
@@ -71,7 +72,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
       if (mounted) setState(() => _error = _explain(e));
     } on Object {
       if (mounted)
-        setState(() => _error = 'The activity feed could not be read.');
+        setState(() => _error = l10n.t('The activity feed could not be read.'));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -97,16 +98,19 @@ class _ActivityScreenState extends State<ActivityScreen> {
   }
 
   String _explain(ApiException e) => switch (e.code) {
-    'network' || 'timeout' => 'Connect to the server to read activity.',
-    'unauthorized' => 'Sign in again to read activity.',
-    _ => e.message.isEmpty ? 'The activity feed could not be read.' : e.message,
+    'network' || 'timeout' => l10n.t('Connect to the server to read activity.'),
+    'unauthorized' => l10n.t('Sign in again to read activity.'),
+    _ =>
+      e.message.isEmpty
+          ? l10n.t('The activity feed could not be read.')
+          : e.message,
   };
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Activity')),
+      appBar: AppBar(title: Text(l10n.t('Activity'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -120,7 +124,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
                     const SizedBox(height: 12),
                     FilledButton(
                       onPressed: _load,
-                      child: const Text('Try again'),
+                      child: Text(l10n.t('Try again')),
                     ),
                   ],
                 ),
@@ -139,7 +143,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'No activity yet',
+                          l10n.t('No activity yet'),
                           textAlign: TextAlign.center,
                           style: theme.textTheme.titleMedium,
                         ),
@@ -147,7 +151,9 @@ class _ActivityScreenState extends State<ActivityScreen> {
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 32),
                           child: Text(
-                            'The feed covers shared projects. Personal tasks keep their history in the task sheet.',
+                            l10n.t(
+                              'The feed covers shared projects. Personal tasks keep their history in the task sheet.',
+                            ),
                             textAlign: TextAlign.center,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
@@ -199,8 +205,8 @@ class _EventRow extends StatelessWidget {
     final (icon, label) = _kind(event.kind);
     final title = _text('title', event.taskTitle);
     final actor = event.actor == me
-        ? 'You'
-        : (event.actorName.isEmpty ? 'Someone' : event.actorName);
+        ? l10n.t('You')
+        : (event.actorName.isEmpty ? l10n.t('Someone') : event.actorName);
     final changes = [
       for (final change in event.changes.take(2)) _changeText(change),
     ].where((text) => text.isNotEmpty).join(' · ');
@@ -291,35 +297,35 @@ class _EventRow extends StatelessWidget {
   }
 
   String _field(String field) => switch (field) {
-    'completed_at' => 'Completed',
-    'deleted_at' => 'Deleted',
-    'due' => 'Due',
-    'priority' => 'Priority',
-    'project_id' => 'Project',
-    'title' => 'Title',
-    'description' => 'Notes',
+    'completed_at' => l10n.t('Completed'),
+    'deleted_at' => l10n.t('Deleted'),
+    'due' => l10n.t('Due'),
+    'priority' => l10n.t('Priority'),
+    'project_id' => l10n.t('Project'),
+    'title' => l10n.t('Title'),
+    'description' => l10n.t('Notes'),
     _ => field,
   };
 
   (IconData, String) _kind(String kind) => switch (kind) {
-    'completed' => (Icons.check_circle_outline, 'Completed'),
-    'created' => (Icons.add_task_rounded, 'Created'),
-    'commented' => (Icons.chat_bubble_outline_rounded, 'Commented'),
-    'assigned' => (Icons.person_outline_rounded, 'Assigned'),
-    'rescheduled' => (Icons.event_repeat_rounded, 'Rescheduled'),
-    'deleted' => (Icons.delete_outline_rounded, 'Deleted'),
-    'archived' => (Icons.archive_outlined, 'Archived'),
-    _ => (Icons.edit_outlined, 'Edited'),
+    'completed' => (Icons.check_circle_outline, l10n.t('Completed')),
+    'created' => (Icons.add_task_rounded, l10n.t('Created')),
+    'commented' => (Icons.chat_bubble_outline_rounded, l10n.t('Commented')),
+    'assigned' => (Icons.person_outline_rounded, l10n.t('Assigned')),
+    'rescheduled' => (Icons.event_repeat_rounded, l10n.t('Rescheduled')),
+    'deleted' => (Icons.delete_outline_rounded, l10n.t('Deleted')),
+    'archived' => (Icons.archive_outlined, l10n.t('Archived')),
+    _ => (Icons.edit_outlined, l10n.t('Edited')),
   };
 
   String _ago(int millis) {
     if (millis <= 0) return '';
     final date = DateTime.fromMillisecondsSinceEpoch(millis);
     final diff = DateTime.now().difference(date);
-    if (diff.inMinutes < 1) return 'just now';
-    if (diff.inHours < 1) return '${diff.inMinutes}m ago';
-    if (diff.inDays < 1) return '${diff.inHours}h ago';
-    if (diff.inDays < 7) return '${diff.inDays}d ago';
+    if (diff.inMinutes < 1) return l10n.t('just now');
+    if (diff.inHours < 1) return l10n.t('{v0}m ago', {'v0': diff.inMinutes});
+    if (diff.inDays < 1) return l10n.t('{v0}h ago', {'v0': diff.inHours});
+    if (diff.inDays < 7) return l10n.t('{v0}d ago', {'v0': diff.inDays});
     return '${date.day}/${date.month}/${date.year}';
   }
 }

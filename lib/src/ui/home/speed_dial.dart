@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../i18n/catalog.dart' as l10n;
+
 /// The bottom-right add button. Tapping it fans out two actions above it, New
 /// note and New task; tapping again (or the scrim the host draws) folds it away.
 /// The host owns [open] so it can dim the page and close on back.
@@ -55,7 +57,7 @@ class SpeedDialFab extends StatelessWidget {
         const SizedBox(height: 16),
         FloatingActionButton(
           heroTag: null,
-          tooltip: open ? 'Close' : taskLabel,
+          tooltip: open ? l10n.t('Close') : taskLabel,
           onPressed: onToggle,
           child: AnimatedRotation(
             turns: open ? 0.125 : 0,

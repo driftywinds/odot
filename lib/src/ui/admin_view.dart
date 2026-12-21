@@ -4,6 +4,7 @@ import '../api/api_exception.dart';
 import '../app_state.dart';
 import '../auth/auth_service.dart';
 import '../data/admin_api.dart';
+import '../i18n/catalog.dart' as l10n;
 import '../util/log.dart';
 import '../util/numbers.dart';
 import 'font_variations.dart';
@@ -77,7 +78,7 @@ class _AdminViewState extends State<AdminView> {
       setState(() {
         _loading = false;
         _error = e.isForbidden
-            ? 'Your account cannot manage this server.'
+            ? l10n.t('Your account cannot manage this server.')
             : e.message;
       });
     } on Object catch (e) {
@@ -87,7 +88,7 @@ class _AdminViewState extends State<AdminView> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Could not read the server: $e';
+        _error = l10n.t('Could not read the server: {v0}', {'v0': e});
       });
     }
   }
@@ -99,25 +100,27 @@ class _AdminViewState extends State<AdminView> {
     final answer = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Confirm it is you'),
+        title: Text(l10n.t('Confirm it is you')),
         content: TextField(
           controller: controller,
           autofocus: true,
           obscureText: true,
-          decoration: const InputDecoration(
-            labelText: 'Password or 6-digit code',
-            helperText: 'The server asks for this before account changes.',
+          decoration: InputDecoration(
+            labelText: l10n.t('Password or 6-digit code'),
+            helperText: l10n.t(
+              'The server asks for this before account changes.',
+            ),
           ),
           onSubmitted: (text) => Navigator.of(context).pop(text),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(l10n.t('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(controller.text),
-            child: const Text('Confirm'),
+            child: Text(l10n.t('Confirm')),
           ),
         ],
       ),
@@ -180,52 +183,60 @@ class _AdminViewState extends State<AdminView> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          _section(theme, 'This server', [
-            _row('Version', widget.state.server?.version ?? ''),
-            _row('Storage', _bytes(_storage['database_bytes'])),
-            _row('Free space', _bytes(_storage['free_bytes'])),
+          _section(theme, l10n.t('This server'), [
+            _row(l10n.t('Version'), widget.state.server?.version ?? ''),
+            _row(l10n.t('Storage'), _bytes(_storage['database_bytes'])),
+            _row(l10n.t('Free space'), _bytes(_storage['free_bytes'])),
             _row(
-              'Backups',
+              l10n.t('Backups'),
               _backups['enabled'] == true
                   ? (_backups['destination']?.toString() ?? 'on')
                   : 'off',
             ),
           ]),
-          _section(theme, 'People (${_users.length})', [
+          _section(theme, l10n.t('People ({v0})', {'v0': _users.length}), [
             for (final user in _users) _userRow(user),
           ]),
-          _section(theme, 'Invitations (${_invitations.length})', [
-            for (final invitation in _invitations) _invitationRow(invitation),
-            if (_invitations.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
+          _section(
+            theme,
+            l10n.t('Invitations ({v0})', {'v0': _invitations.length}),
+            [
+              for (final invitation in _invitations) _invitationRow(invitation),
+              if (_invitations.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  child: Text(
+                    l10n.t('Nobody is waiting for an invitation.'),
+                    style: theme.textTheme.bodyMedium,
+                  ),
                 ),
-                child: Text(
-                  'Nobody is waiting for an invitation.',
-                  style: theme.textTheme.bodyMedium,
-                ),
+              ListTile(
+                leading: const Icon(Icons.person_add_alt),
+                title: Text(l10n.t('Invite someone')),
+                onTap: _invite,
               ),
-            ListTile(
-              leading: const Icon(Icons.person_add_alt),
-              title: const Text('Invite someone'),
-              onTap: _invite,
-            ),
-          ]),
-          _section(theme, 'Recent activity (${_audit.length})', [
-            for (final event in _audit.take(15)) _auditRow(event),
-          ]),
-          _section(theme, 'Backups', [
+            ],
+          ),
+          _section(
+            theme,
+            l10n.t('Recent activity ({v0})', {'v0': _audit.length}),
+            [for (final event in _audit.take(15)) _auditRow(event)],
+          ),
+          _section(theme, l10n.t('Backups'), [
             ListTile(
               leading: const Icon(Icons.cloud_upload_outlined),
-              title: const Text('Run a backup now'),
+              title: Text(l10n.t('Run a backup now')),
               subtitle: Text(
                 _backups['lastRun'] == null
-                    ? 'No backup has run yet'
-                    : 'Last run ${_ago(_backups['lastRun'])}',
+                    ? l10n.t('No backup has run yet')
+                    : l10n.t('Last run {v0}', {
+                        'v0': _ago(_backups['lastRun']),
+                      }),
               ),
-              onTap: () => _run(_api.runBackup, 'Backup started'),
+              onTap: () => _run(_api.runBackup, l10n.t('Backup started')),
             ),
           ]),
         ],
@@ -304,32 +315,41 @@ class _AdminViewState extends State<AdminView> {
           switch (choice) {
             case 'admin':
             case 'member':
-              _run(() => _api.setRole(id, choice), 'Role changed');
+              _run(() => _api.setRole(id, choice), l10n.t('Role changed'));
             case 'owner':
-              _run(() => _api.transferOwnership(id), 'Ownership transferred');
+              _run(
+                () => _api.transferOwnership(id),
+                l10n.t('Ownership transferred'),
+              );
             case 'deactivate':
-              _run(() => _api.deactivate(id), 'Account deactivated');
+              _run(() => _api.deactivate(id), l10n.t('Account deactivated'));
             case 'reactivate':
-              _run(() => _api.reactivate(id), 'Account reactivated');
+              _run(() => _api.reactivate(id), l10n.t('Account reactivated'));
             case 'reset':
-              _run(() => _api.sendPasswordReset(id), 'Reset link sent');
+              _run(() => _api.sendPasswordReset(id), l10n.t('Reset link sent'));
           }
         },
         itemBuilder: (_) => [
-          const PopupMenuItem(value: 'admin', child: Text('Make admin')),
-          const PopupMenuItem(value: 'member', child: Text('Make member')),
-          const PopupMenuItem(
+          PopupMenuItem(value: 'admin', child: Text(l10n.t('Make admin'))),
+          PopupMenuItem(value: 'member', child: Text(l10n.t('Make member'))),
+          PopupMenuItem(
             value: 'owner',
-            child: Text('Transfer ownership'),
+            child: Text(l10n.t('Transfer ownership')),
           ),
           const PopupMenuDivider(),
           if (active)
-            const PopupMenuItem(value: 'deactivate', child: Text('Deactivate'))
+            PopupMenuItem(
+              value: 'deactivate',
+              child: Text(l10n.t('Deactivate')),
+            )
           else
-            const PopupMenuItem(value: 'reactivate', child: Text('Reactivate')),
-          const PopupMenuItem(
+            PopupMenuItem(
+              value: 'reactivate',
+              child: Text(l10n.t('Reactivate')),
+            ),
+          PopupMenuItem(
             value: 'reset',
-            child: Text('Send password reset'),
+            child: Text(l10n.t('Send password reset')),
           ),
         ],
       ),
@@ -348,7 +368,7 @@ class _AdminViewState extends State<AdminView> {
             ? null
             : Theme.of(context).colorScheme.onSurfaceVariant,
       ),
-      title: Text(invitation['email']?.toString() ?? 'Open invitation'),
+      title: Text(invitation['email']?.toString() ?? l10n.t('Open invitation')),
       subtitle: Text(
         [
           status,
@@ -360,11 +380,11 @@ class _AdminViewState extends State<AdminView> {
       trailing: status != 'pending'
           ? null
           : IconButton(
-              tooltip: 'Revoke',
+              tooltip: l10n.t('Revoke'),
               icon: const Icon(Icons.close),
               onPressed: () => _run(
                 () => _api.revokeInvitation(invitation['id'].toString()),
-                'Invitation revoked',
+                l10n.t('Invitation revoked'),
               ),
             ),
     );
@@ -391,22 +411,22 @@ class _AdminViewState extends State<AdminView> {
     final email = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Invite someone'),
+        title: Text(l10n.t('Invite someone')),
         content: TextField(
           controller: controller,
           autofocus: true,
           keyboardType: TextInputType.emailAddress,
-          decoration: const InputDecoration(labelText: 'Email'),
+          decoration: InputDecoration(labelText: l10n.t('Email')),
           onSubmitted: (text) => Navigator.of(context).pop(text),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(l10n.t('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(controller.text),
-            child: const Text('Create'),
+            child: Text(l10n.t('Create')),
           ),
         ],
       ),
@@ -419,7 +439,11 @@ class _AdminViewState extends State<AdminView> {
       // be handed over.
       final secret = created['link']?.toString() ?? created['url']?.toString();
       if (mounted) {
-        _toast(secret == null ? 'Invitation created' : 'Invitation: $secret');
+        _toast(
+          secret == null
+              ? l10n.t('Invitation created')
+              : l10n.t('Invitation: {v0}', {'v0': secret}),
+        );
       }
       await _load();
     } on ApiException catch (e) {
@@ -441,12 +465,12 @@ class _AdminViewState extends State<AdminView> {
 
   static String _ago(Object? value) {
     final millis = numOrNull(value)?.toInt();
-    if (millis == null) return 'never';
+    if (millis == null) return l10n.t('never');
     final when = DateTime.fromMillisecondsSinceEpoch(millis);
     final d = DateTime.now().difference(when);
-    if (d.inSeconds < 60) return 'just now';
-    if (d.inMinutes < 60) return '${d.inMinutes}m ago';
-    if (d.inHours < 24) return '${d.inHours}h ago';
-    return '${d.inDays}d ago';
+    if (d.inSeconds < 60) return l10n.t('just now');
+    if (d.inMinutes < 60) return l10n.t('{v0}m ago', {'v0': d.inMinutes});
+    if (d.inHours < 24) return l10n.t('{v0}h ago', {'v0': d.inHours});
+    return l10n.t('{v0}d ago', {'v0': d.inDays});
   }
 }

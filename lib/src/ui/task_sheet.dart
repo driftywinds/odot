@@ -11,6 +11,7 @@ import '../data/repo.dart';
 import '../data/series.dart';
 import '../e2ee/attachments.dart';
 import '../e2ee/session.dart';
+import '../i18n/catalog.dart' as l10n;
 import '../quickadd/rule.dart' as rules;
 import '../reminders/service.dart';
 import 'completion_queue.dart';
@@ -192,8 +193,10 @@ class _TaskSheetState extends State<TaskSheet> {
     } on Object {
       if (messenger.mounted)
         messenger.showSnackBar(
-          const SnackBar(
-            content: Text('Could not save task status. Please try again.'),
+          SnackBar(
+            content: Text(
+              l10n.t('Could not save task status. Please try again.'),
+            ),
           ),
         );
       if (!mounted) return;
@@ -212,7 +215,7 @@ class _TaskSheetState extends State<TaskSheet> {
     if (repeats && messenger.mounted) {
       if (main && mounted) setState(() => _completed = false);
       messenger.showSnackBar(
-        const SnackBar(content: Text('Done for now — it comes round again')),
+        SnackBar(content: Text(l10n.t('Done for now — it comes round again'))),
       );
     }
     if (mounted) await _loadProgress();
@@ -338,7 +341,9 @@ class _TaskSheetState extends State<TaskSheet> {
           ..showSnackBar(
             SnackBar(
               content: Text(
-                '${friendlyDate(date, _todayIso())} is already done for this series.',
+                l10n.t('{v0} is already done for this series.', {
+                  'v0': friendlyDate(date, _todayIso()),
+                }),
               ),
             ),
           );
@@ -582,13 +587,13 @@ class _TaskSheetState extends State<TaskSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              title: const Text('No start date'),
+              title: Text(l10n.t('No start date')),
               trailing: _start == null ? const Icon(Icons.check_rounded) : null,
               onTap: () => Navigator.of(context).pop('__none'),
             ),
             ListTile(
-              title: const Text('Someday'),
-              subtitle: const Text('Parked until you move it'),
+              title: Text(l10n.t('Someday')),
+              subtitle: Text(l10n.t('Parked until you move it')),
               trailing: _start == 'someday'
                   ? const Icon(Icons.check_rounded)
                   : null,
@@ -598,8 +603,8 @@ class _TaskSheetState extends State<TaskSheet> {
               leading: const Icon(Icons.event_available_outlined),
               title: Text(
                 _start != null && _start != 'someday'
-                    ? 'Change date'
-                    : 'Pick a date…',
+                    ? l10n.t('Change date')
+                    : l10n.t('Pick a date…'),
               ),
               onTap: () => Navigator.of(context).pop('__date'),
             ),
@@ -607,7 +612,9 @@ class _TaskSheetState extends State<TaskSheet> {
               ListTile(
                 leading: const Icon(Icons.schedule_rounded),
                 title: Text(
-                  _startTime == null ? 'Add a time…' : 'Change time…',
+                  _startTime == null
+                      ? l10n.t('Add a time…')
+                      : l10n.t('Change time…'),
                 ),
                 trailing: _startTime == null ? null : Text(_startTime!),
                 onTap: () => Navigator.of(context).pop('__time'),
@@ -615,7 +622,7 @@ class _TaskSheetState extends State<TaskSheet> {
               if (_startTime != null)
                 ListTile(
                   leading: const Icon(Icons.schedule_outlined),
-                  title: const Text('No start time'),
+                  title: Text(l10n.t('No start time')),
                   onTap: () => Navigator.of(context).pop('__notime'),
                 ),
             ],
@@ -681,7 +688,7 @@ class _TaskSheetState extends State<TaskSheet> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                title: const Text('No estimate'),
+                title: Text(l10n.t('No estimate')),
                 trailing: _estimate == null
                     ? const Icon(Icons.check_rounded)
                     : null,
@@ -697,7 +704,7 @@ class _TaskSheetState extends State<TaskSheet> {
                 ),
               ListTile(
                 leading: const Icon(Icons.edit_outlined),
-                title: const Text('Custom minutes…'),
+                title: Text(l10n.t('Custom minutes…')),
                 onTap: () => Navigator.of(context).pop('__custom'),
               ),
               const SizedBox(height: 8),
@@ -715,13 +722,13 @@ class _TaskSheetState extends State<TaskSheet> {
       final typed = await showDialog<String>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Estimate'),
+          title: Text(l10n.t('Estimate')),
           content: TextField(
             controller: controller,
             autofocus: true,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Minutes',
+            decoration: InputDecoration(
+              labelText: l10n.t('Minutes'),
               suffixText: 'min',
             ),
             onSubmitted: (text) => Navigator.of(context).pop(text),
@@ -729,11 +736,11 @@ class _TaskSheetState extends State<TaskSheet> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
+              child: Text(l10n.t('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(controller.text),
-              child: const Text('Set'),
+              child: Text(l10n.t('Set')),
             ),
           ],
         ),
@@ -744,8 +751,10 @@ class _TaskSheetState extends State<TaskSheet> {
       if (minutes == null || minutes < 1 || minutes > 10080) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Use a whole number of minutes, up to one week.'),
+            SnackBar(
+              content: Text(
+                l10n.t('Use a whole number of minutes, up to one week.'),
+              ),
             ),
           );
         }
@@ -775,7 +784,7 @@ class _TaskSheetState extends State<TaskSheet> {
         if (_allLabels.where((label) => label.id == id).firstOrNull != null)
           _allLabels.where((label) => label.id == id).first.name,
     ];
-    if (names.isEmpty) return 'Labels';
+    if (names.isEmpty) return l10n.t('Labels');
     return names.length <= 2
         ? names.join(', ')
         : '${names.take(2).join(', ')} +${names.length - 2}';
@@ -809,9 +818,9 @@ class _TaskSheetState extends State<TaskSheet> {
                       Expanded(
                         child: TextField(
                           controller: added,
-                          decoration: const InputDecoration(
-                            hintText: 'New label by name',
-                            prefixIcon: Icon(Icons.new_label_outlined),
+                          decoration: InputDecoration(
+                            hintText: l10n.t('New label by name'),
+                            prefixIcon: const Icon(Icons.new_label_outlined),
                           ),
                           onSubmitted: (text) async {
                             final name = text.trim();
@@ -828,7 +837,7 @@ class _TaskSheetState extends State<TaskSheet> {
                       ),
                       const SizedBox(width: 8),
                       IconButton(
-                        tooltip: 'Create label',
+                        tooltip: l10n.t('Create label'),
                         icon: const Icon(Icons.add_rounded),
                         onPressed: () async {
                           final name = added.text.trim();
@@ -846,10 +855,10 @@ class _TaskSheetState extends State<TaskSheet> {
                   ),
                 ),
                 if (_allLabels.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(24),
+                  Padding(
+                    padding: const EdgeInsets.all(24),
                     child: Text(
-                      'No labels yet. Type a name above to make one.',
+                      l10n.t('No labels yet. Type a name above to make one.'),
                     ),
                   )
                 else
@@ -931,8 +940,8 @@ class _TaskSheetState extends State<TaskSheet> {
           SnackBar(
             content: Text(
               picked.length == 1
-                  ? 'File attached.'
-                  : '${picked.length} files attached.',
+                  ? l10n.t('File attached.')
+                  : l10n.t('{v0} files attached.', {'v0': picked.length}),
             ),
           ),
         );
@@ -945,8 +954,8 @@ class _TaskSheetState extends State<TaskSheet> {
       if (mounted) {
         final message =
             e is Exception && e.toString().contains('attachments_disabled')
-            ? 'Attachments are turned off on this server.'
-            : 'The file could not be attached: $e';
+            ? l10n.t('Attachments are turned off on this server.')
+            : l10n.t('The file could not be attached: {v0}', {'v0': e});
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(message)));
       }
@@ -968,9 +977,9 @@ class _TaskSheetState extends State<TaskSheet> {
         await service.upload(attachment.id);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text(
-                'Uploaded. The server confirms it on the next sync.',
+                l10n.t('Uploaded. The server confirms it on the next sync.'),
               ),
             ),
           );
@@ -1006,8 +1015,8 @@ class _TaskSheetState extends State<TaskSheet> {
       if (mounted) {
         final message =
             e is Exception && e.toString().contains('attachments_disabled')
-            ? 'Attachments are turned off on this server.'
-            : 'The file could not be opened: $e';
+            ? l10n.t('Attachments are turned off on this server.')
+            : l10n.t('The file could not be opened: {v0}', {'v0': e});
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(message)));
       }
@@ -1022,16 +1031,16 @@ class _TaskSheetState extends State<TaskSheet> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Remove this file?'),
+        title: Text(l10n.t('Remove this file?')),
         content: Text(attachment.name),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep'),
+            child: Text(l10n.t('Keep')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Remove'),
+            child: Text(l10n.t('Remove')),
           ),
         ],
       ),
@@ -1042,13 +1051,14 @@ class _TaskSheetState extends State<TaskSheet> {
   }
 
   String _attachmentState(Attachment attachment) {
-    if (attachment.isLink) return 'Link';
+    if (attachment.isLink) return l10n.t('Link');
     if (attachment.encrypted && !E2eeSession.instance.unlocked)
-      return 'Encrypted · unlock to open';
-    if (attachment.uploadedAt == null) return 'Uploading · tap to retry';
+      return l10n.t('Encrypted · unlock to open');
+    if (attachment.uploadedAt == null)
+      return l10n.t('Uploading · tap to retry');
     final kb = attachment.size / 1024;
     return attachment.encrypted
-        ? '${_sizeLabel(kb)} · encrypted'
+        ? l10n.t('{v0} · encrypted', {'v0': _sizeLabel(kb)})
         : _sizeLabel(kb);
   }
 
@@ -1058,13 +1068,13 @@ class _TaskSheetState extends State<TaskSheet> {
   Future<void> _pickEnergy() async {
     final choice = await showChoiceSheet<String>(
       context,
-      title: 'Energy',
+      title: l10n.t('Energy'),
       selected: _energy,
-      items: const [
-        ChoiceItem('', 'No energy'),
-        ChoiceItem('deep', 'Deep work'),
-        ChoiceItem('medium', 'Medium'),
-        ChoiceItem('low', 'Low'),
+      items: [
+        ChoiceItem('', l10n.t('No energy')),
+        ChoiceItem('deep', l10n.t('Deep work')),
+        ChoiceItem('medium', l10n.t('Medium')),
+        ChoiceItem('low', l10n.t('Low')),
       ],
     );
     if (choice == null || !mounted) return;
@@ -1079,15 +1089,15 @@ class _TaskSheetState extends State<TaskSheet> {
   Future<void> _pickPriority() async {
     final choice = await showChoiceSheet<int>(
       context,
-      title: 'Priority',
+      title: l10n.t('Priority'),
       selected: _priority,
-      items: const [
-        ChoiceItem(1, 'Priority 1', icon: Icons.flag_rounded),
-        ChoiceItem(2, 'Priority 2', icon: Icons.flag_rounded),
-        ChoiceItem(3, 'Priority 3', icon: Icons.flag_rounded),
+      items: [
+        ChoiceItem(1, l10n.t('Priority 1'), icon: Icons.flag_rounded),
+        ChoiceItem(2, l10n.t('Priority 2'), icon: Icons.flag_rounded),
+        ChoiceItem(3, l10n.t('Priority 3'), icon: Icons.flag_rounded),
         ChoiceItem(
           4,
-          'Priority 4 (default)',
+          l10n.t('Priority 4 (default)'),
           icon: Icons.outlined_flag_rounded,
         ),
       ],
@@ -1118,10 +1128,10 @@ class _TaskSheetState extends State<TaskSheet> {
     // The Inbox is the empty id, so a dismissed sheet (null) is not mistaken for it.
     final choice = await showChoiceSheet<String>(
       context,
-      title: 'Project',
+      title: l10n.t('Project'),
       selected: _projectId ?? '',
       items: [
-        const ChoiceItem('', 'Inbox', icon: Icons.inbox_outlined),
+        ChoiceItem('', l10n.t('Inbox'), icon: Icons.inbox_outlined),
         for (final project in widget.projects)
           if (!project.isDeleted && !project.isArchived)
             ChoiceItem(project.id, project.name, icon: Icons.folder_outlined),
@@ -1134,10 +1144,10 @@ class _TaskSheetState extends State<TaskSheet> {
   Future<void> _pickSection() async {
     final choice = await showChoiceSheet<String>(
       context,
-      title: 'Section',
+      title: l10n.t('Section'),
       selected: _sectionId ?? '',
       items: [
-        const ChoiceItem('', 'No section'),
+        ChoiceItem('', l10n.t('No section')),
         for (final section in _sections) ChoiceItem(section.id, section.name),
       ],
     );
@@ -1185,7 +1195,7 @@ class _TaskSheetState extends State<TaskSheet> {
             children: [
               ListTile(
                 title: Text(
-                  'This is a repeating task',
+                  l10n.t('This is a repeating task'),
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
                 subtitle: Text(_recurrenceLabel(_recurrence)),
@@ -1193,19 +1203,19 @@ class _TaskSheetState extends State<TaskSheet> {
               const Divider(height: 1),
               ListTile(
                 leading: const Icon(Icons.event_busy_outlined),
-                title: const Text('This occurrence'),
-                subtitle: const Text('Skip today; it comes round again'),
+                title: Text(l10n.t('This occurrence')),
+                subtitle: Text(l10n.t('Skip today; it comes round again')),
                 onTap: () => Navigator.of(context).pop(SeriesScope.occurrence),
               ),
               ListTile(
                 leading: const Icon(Icons.event_repeat_outlined),
-                title: const Text('This and future occurrences'),
-                subtitle: const Text('The past stays as history'),
+                title: Text(l10n.t('This and future occurrences')),
+                subtitle: Text(l10n.t('The past stays as history')),
                 onTap: () => Navigator.of(context).pop(SeriesScope.future),
               ),
               ListTile(
                 leading: const Icon(Icons.delete_forever_outlined),
-                title: const Text('All occurrences, past and future'),
+                title: Text(l10n.t('All occurrences, past and future')),
                 onTap: () => Navigator.of(context).pop(SeriesScope.all),
               ),
               const SizedBox(height: 8),
@@ -1220,11 +1230,11 @@ class _TaskSheetState extends State<TaskSheet> {
   }
 
   String get _projectName {
-    if (_projectId == null) return 'Inbox';
+    if (_projectId == null) return l10n.t('Inbox');
     for (final project in widget.projects) {
       if (project.id == _projectId) return project.name;
     }
-    return 'Project';
+    return l10n.t('Project');
   }
 
   /// What is set on the task, as chips: tap one to change it, tap its cross to
@@ -1258,7 +1268,7 @@ class _TaskSheetState extends State<TaskSheet> {
       if (_deadline != null)
         ValueChip(
           icon: Icons.hourglass_top_rounded,
-          label: 'Due by ${friendlyDate(_deadline!, today)}',
+          label: l10n.t('Due by {v0}', {'v0': friendlyDate(_deadline!, today)}),
           color: detailColor(DetailKind.deadline),
           onTap: _pickDeadline,
           onClear: _clearDeadline,
@@ -1267,7 +1277,7 @@ class _TaskSheetState extends State<TaskSheet> {
         ValueChip(
           icon: Icons.play_circle_outline,
           label: _start == 'someday'
-              ? 'Someday'
+              ? l10n.t('Someday')
               : 'From ${friendlyDate(_start!, today)}'
                     '${_startTime == null ? '' : ' $_startTime'}',
           color: detailColor(DetailKind.start),
@@ -1286,9 +1296,9 @@ class _TaskSheetState extends State<TaskSheet> {
         ValueChip(
           icon: Icons.bolt_rounded,
           label: switch (_energy) {
-            'deep' => 'Deep work',
-            'medium' => 'Medium',
-            'low' => 'Low',
+            'deep' => l10n.t('Deep work'),
+            'medium' => l10n.t('Medium'),
+            'low' => l10n.t('Low'),
             _ => _energy,
           },
           color: detailColor(DetailKind.energy),
@@ -1306,7 +1316,7 @@ class _TaskSheetState extends State<TaskSheet> {
       if (_priority < 4)
         ValueChip(
           icon: Icons.flag_rounded,
-          label: 'Priority $_priority',
+          label: l10n.t('Priority {v0}', {'v0': _priority}),
           color: priorityColor(_priority, scheme),
           onTap: _pickPriority,
           onClear: () => _setPriority(4),
@@ -1346,7 +1356,10 @@ class _TaskSheetState extends State<TaskSheet> {
         Padding(
           padding: const EdgeInsets.fromLTRB(10, 6, 0, 0),
           child: Text(
-            'SUBTASKS  $_subtaskDone/$_subtaskTotal',
+            l10n.t('SUBTASKS  {v0}/{v1}', {
+              'v0': _subtaskDone,
+              'v1': _subtaskTotal,
+            }),
             style: theme.textTheme.labelSmall?.copyWith(
               letterSpacing: 1.1,
               fontWeight: FontWeight.w700,
@@ -1372,7 +1385,7 @@ class _TaskSheetState extends State<TaskSheet> {
             child: TextButton.icon(
               onPressed: _addSubtask,
               icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('Add subtask'),
+              label: Text(l10n.t('Add subtask')),
             ),
           ),
         ),
@@ -1438,7 +1451,7 @@ class _TaskSheetState extends State<TaskSheet> {
           ),
         ),
         IconButton(
-          tooltip: 'Edit subtask',
+          tooltip: l10n.t('Edit subtask'),
           visualDensity: VisualDensity.compact,
           icon: Icon(
             Icons.edit_outlined,
@@ -1451,7 +1464,7 @@ class _TaskSheetState extends State<TaskSheet> {
           index: index,
           child: Semantics(
             button: true,
-            label: 'Hold to reorder',
+            label: l10n.t('Hold to reorder'),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(6, 10, 2, 10),
               child: Icon(
@@ -1508,13 +1521,15 @@ class _TaskSheetState extends State<TaskSheet> {
                             ? TextDecoration.lineThrough
                             : null,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
                         filled: false,
-                        hintText: 'Title',
-                        contentPadding: EdgeInsets.symmetric(vertical: 12),
+                        hintText: l10n.t('Title'),
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 12,
+                        ),
                       ),
                       onSubmitted: (_) => _saveTitle(),
                       onTapOutside: (_) => _saveTitle(),
@@ -1549,75 +1564,75 @@ class _TaskSheetState extends State<TaskSheet> {
                   children: [
                     PropIconButton(
                       icon: Icons.event_rounded,
-                      tooltip: 'Date',
+                      tooltip: l10n.t('Date'),
                       active: date != null,
                       onTap: _pickDate,
                     ),
                     PropIconButton(
                       icon: Icons.schedule_rounded,
-                      tooltip: 'Time',
+                      tooltip: l10n.t('Time'),
                       active: time != null,
                       onTap: _pickTime,
                     ),
                     PropIconButton(
                       icon: Icons.hourglass_top_rounded,
-                      tooltip: 'Deadline',
+                      tooltip: l10n.t('Deadline'),
                       active: _deadline != null,
                       onTap: _pickDeadline,
                     ),
                     PropIconButton(
                       icon: Icons.play_circle_outline,
-                      tooltip: 'Start',
+                      tooltip: l10n.t('Start'),
                       active: _start != null,
                       onTap: _pickStart,
                     ),
                     PropIconButton(
                       icon: Icons.timelapse_rounded,
-                      tooltip: 'Estimate',
+                      tooltip: l10n.t('Estimate'),
                       active: _estimate != null,
                       onTap: _pickEstimate,
                     ),
                     PropIconButton(
                       icon: Icons.bolt_rounded,
-                      tooltip: 'Energy',
+                      tooltip: l10n.t('Energy'),
                       active: _energy.isNotEmpty,
                       onTap: _pickEnergy,
                     ),
                     PropIconButton(
                       icon: Icons.repeat_rounded,
-                      tooltip: 'Repeat',
+                      tooltip: l10n.t('Repeat'),
                       active: _recurrence.isNotEmpty,
                       onTap: _seriesLoaded ? _pickRepeat : null,
                     ),
                     PropIconButton(
                       icon: Icons.flag_rounded,
-                      tooltip: 'Priority',
+                      tooltip: l10n.t('Priority'),
                       active: _priority < 4,
                       color: priorityColor(_priority, scheme),
                       onTap: _pickPriority,
                     ),
                     PropIconButton(
                       icon: Icons.folder_outlined,
-                      tooltip: 'Project',
+                      tooltip: l10n.t('Project'),
                       active: _projectId != null,
                       onTap: _pickProject,
                     ),
                     if (_projectId != null)
                       PropIconButton(
                         icon: Icons.view_stream_outlined,
-                        tooltip: 'Section',
+                        tooltip: l10n.t('Section'),
                         active: _sectionId != null,
                         onTap: _pickSection,
                       ),
                     PropIconButton(
                       icon: Icons.label_outline_rounded,
-                      tooltip: 'Labels',
+                      tooltip: l10n.t('Labels'),
                       active: _labels.isNotEmpty,
                       onTap: _editLabels,
                     ),
                     PropIconButton(
                       icon: Icons.account_tree_outlined,
-                      tooltip: 'Add subtask',
+                      tooltip: l10n.t('Add subtask'),
                       active: _subtaskTotal > 0,
                       onTap: _addSubtask,
                     ),
@@ -1636,7 +1651,11 @@ class _TaskSheetState extends State<TaskSheet> {
                   children: [
                     Expanded(
                       child: Text(
-                        'ATTACHMENTS${_attachments.isEmpty ? '' : ' (${_attachments.length})'}',
+                        l10n.t('ATTACHMENTS{v0}', {
+                          'v0': _attachments.isEmpty
+                              ? ''
+                              : ' (${_attachments.length})',
+                        }),
                         style: theme.textTheme.labelSmall?.copyWith(
                           letterSpacing: 1.1,
                           fontWeight: FontWeight.w700,
@@ -1647,7 +1666,7 @@ class _TaskSheetState extends State<TaskSheet> {
                     ),
                     if (_attachmentService != null)
                       IconButton(
-                        tooltip: 'Add a file',
+                        tooltip: l10n.t('Add a file'),
                         onPressed: _attachmentsBusy ? null : _addFiles,
                         icon: _attachmentsBusy
                             ? const SizedBox(
@@ -1666,7 +1685,7 @@ class _TaskSheetState extends State<TaskSheet> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(10, 0, 8, 8),
                   child: Text(
-                    'No files yet.',
+                    l10n.t('No files yet.'),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
@@ -1694,7 +1713,7 @@ class _TaskSheetState extends State<TaskSheet> {
                     ),
                     subtitle: Text(_attachmentState(attachment)),
                     trailing: IconButton(
-                      tooltip: 'Remove',
+                      tooltip: l10n.t('Remove'),
                       icon: const Icon(Icons.close_rounded, size: 18),
                       onPressed: _attachmentsBusy
                           ? null
@@ -1713,13 +1732,13 @@ class _TaskSheetState extends State<TaskSheet> {
                 child: Row(
                   children: [
                     IconButton(
-                      tooltip: 'Delete',
+                      tooltip: l10n.t('Delete'),
                       color: scheme.error,
                       onPressed: _delete,
                       icon: const Icon(Icons.delete_outline_rounded),
                     ),
                     IconButton(
-                      tooltip: 'Share page',
+                      tooltip: l10n.t('Share page'),
                       color: scheme.onSurfaceVariant,
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute(
@@ -1732,7 +1751,7 @@ class _TaskSheetState extends State<TaskSheet> {
                       icon: const Icon(Icons.public_rounded),
                     ),
                     IconButton(
-                      tooltip: 'History',
+                      tooltip: l10n.t('History'),
                       color: scheme.onSurfaceVariant,
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute(
@@ -1751,7 +1770,7 @@ class _TaskSheetState extends State<TaskSheet> {
                         await _saveNotes();
                         if (context.mounted) Navigator.of(context).pop(true);
                       },
-                      child: const Text('Done'),
+                      child: Text(l10n.t('Done')),
                     ),
                   ],
                 ),

@@ -186,7 +186,7 @@ works](docs/quick-add-parser.md).
 | [Reminders](docs/reminders.md) | The pure planner, Android alarms and snooze handling. |
 | [Home-screen widget](docs/home-screen-widget.md) | Snapshots, native rendering and tap actions. |
 | [Settings](docs/settings.md) | Account preferences versus device-only settings. |
-| [Localization](docs/localization.md) | Translation status, routes considered and the plan. |
+| [Localization](docs/localization.md) | Experimental languages, translation files and the optional Crowdin workflow. |
 | [Play Store testing](docs/play-listing.md#closed-testing-access) | Joining the tester group and installing the Play build. |
 | [Sign-in](docs/sign-in.md) | Sessions, API tokens and the platform keystore. |
 | [Testing](docs/testing.md) | Local commands, test groups and the integration server. |

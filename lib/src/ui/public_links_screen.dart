@@ -5,6 +5,7 @@ import '../api/api_exception.dart';
 import '../app_state.dart';
 import '../data/models.dart';
 import '../data/public_links_service.dart';
+import '../i18n/catalog.dart' as l10n;
 import 'font_variations.dart';
 
 /// A project's public links: create one, copy the URL while it is shown, and
@@ -55,15 +56,19 @@ class _PublicLinksScreenState extends State<PublicLinksScreen> {
   }
 
   String _explain(ApiException e) => switch (e.code) {
-    'encryption_enabled' =>
-      'Public links are not available for a personal project of an account with '
-          'end-to-end encryption. Turn encryption off first.',
-    'forbidden' =>
+    'encryption_enabled' => l10n.t(
+      'Public links are not available for a personal project of an account with end-to-end encryption. Turn encryption off first.',
+    ),
+    'forbidden' => l10n.t(
       'Only the project’s owner and admins can manage public links.',
-    'rate_limited' =>
+    ),
+    'rate_limited' => l10n.t(
       'Too many links created just now. Try again in a little while.',
-    'network' || 'timeout' => 'Connect to the server to manage public links.',
-    _ => e.message.isEmpty ? 'That change was not accepted.' : e.message,
+    ),
+    'network' ||
+    'timeout' => l10n.t('Connect to the server to manage public links.'),
+    _ =>
+      e.message.isEmpty ? l10n.t('That change was not accepted.') : e.message,
   };
 
   Future<void> _create() async {
@@ -90,7 +95,9 @@ class _PublicLinksScreenState extends State<PublicLinksScreen> {
         await _showLink(
           context,
           link.link!,
-          'Anyone with this link can ${options.rights == 'tick' ? 'view and tick' : 'view'} this project.',
+          l10n.t('Anyone with this link can {v0} this project.', {
+            'v0': options.rights == 'tick' ? 'view and tick' : 'view',
+          }),
         );
       }
     } on ApiException catch (e) {
@@ -106,18 +113,20 @@ class _PublicLinksScreenState extends State<PublicLinksScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Revoke this link?'),
-        content: const Text(
-          'The URL stops working immediately. Anyone using it loses access.',
+        title: Text(l10n.t('Revoke this link?')),
+        content: Text(
+          l10n.t(
+            'The URL stops working immediately. Anyone using it loses access.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep'),
+            child: Text(l10n.t('Keep')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Revoke'),
+            child: Text(l10n.t('Revoke')),
           ),
         ],
       ),
@@ -142,11 +151,11 @@ class _PublicLinksScreenState extends State<PublicLinksScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Public links')),
+      appBar: AppBar(title: Text(l10n.t('Public links'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _busy ? null : _create,
         icon: const Icon(Icons.add_link_rounded),
-        label: const Text('New link'),
+        label: Text(l10n.t('New link')),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -166,7 +175,7 @@ class _PublicLinksScreenState extends State<PublicLinksScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 32),
                     child: Center(
                       child: Text(
-                        'No public links yet.',
+                        l10n.t('No public links yet.'),
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -183,22 +192,33 @@ class _PublicLinksScreenState extends State<PublicLinksScreen> {
                             : Icons.visibility_outlined,
                       ),
                       title: Text(
-                        link.name.isEmpty ? 'Public link' : link.name,
+                        link.name.isEmpty ? l10n.t('Public link') : link.name,
                       ),
                       subtitle: Text(
                         [
-                          link.rights == 'tick' ? 'Can tick' : 'View only',
-                          link.layout == 'board' ? 'Board' : 'List',
+                          link.rights == 'tick'
+                              ? l10n.t('Can tick')
+                              : l10n.t('View only'),
+                          link.layout == 'board'
+                              ? l10n.t('Board')
+                              : l10n.t('List'),
                           if (link.expiresAt != null)
-                            'expires ${MaterialLocalizations.of(context).formatShortDate(DateTime.fromMillisecondsSinceEpoch(link.expiresAt!))}'
+                            l10n.t('expires {v0}', {
+                              'v0': MaterialLocalizations.of(context)
+                                  .formatShortDate(
+                                    DateTime.fromMillisecondsSinceEpoch(
+                                      link.expiresAt!,
+                                    ),
+                                  ),
+                            })
                           else
                             'no expiry',
                           if (link.createdByName.isNotEmpty)
-                            'by ${link.createdByName}',
+                            l10n.t('by {v0}', {'v0': link.createdByName}),
                         ].join(' · '),
                       ),
                       trailing: IconButton(
-                        tooltip: 'Revoke',
+                        tooltip: l10n.t('Revoke'),
                         onPressed: _busy ? null : () => _revoke(link),
                         icon: const Icon(Icons.link_off_rounded),
                       ),
@@ -226,7 +246,7 @@ Future<void> _showLink(
   await showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('Link ready'),
+      title: Text(l10n.t('Link ready')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -242,7 +262,7 @@ Future<void> _showLink(
           ),
           const SizedBox(height: 8),
           Text(
-            'Copy it now: it will not be shown again.',
+            l10n.t('Copy it now: it will not be shown again.'),
             style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: Theme.of(context).colorScheme.error),
           ),
@@ -254,11 +274,11 @@ Future<void> _showLink(
             await Clipboard.setData(ClipboardData(text: link));
             if (context.mounted) Navigator.of(context).pop();
           },
-          child: const Text('Copy link'),
+          child: Text(l10n.t('Copy link')),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Done'),
+          child: Text(l10n.t('Done')),
         ),
       ],
     ),
@@ -287,7 +307,7 @@ class _CreateLinkDialogState extends State<_CreateLinkDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('New public link'),
+      title: Text(l10n.t('New public link')),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -295,20 +315,23 @@ class _CreateLinkDialogState extends State<_CreateLinkDialog> {
             TextField(
               controller: _name,
               maxLength: 60,
-              decoration: const InputDecoration(
-                labelText: 'Name (optional)',
+              decoration: InputDecoration(
+                labelText: l10n.t('Name (optional)'),
                 hintText: 'Grandma',
               ),
             ),
             const SizedBox(height: 4),
             DropdownButtonFormField<String>(
               initialValue: _rights,
-              decoration: const InputDecoration(labelText: 'Rights'),
-              items: const [
-                DropdownMenuItem(value: 'view', child: Text('View only')),
+              decoration: InputDecoration(labelText: l10n.t('Rights')),
+              items: [
+                DropdownMenuItem(
+                  value: 'view',
+                  child: Text(l10n.t('View only')),
+                ),
                 DropdownMenuItem(
                   value: 'tick',
-                  child: Text('View and tick items'),
+                  child: Text(l10n.t('View and tick items')),
                 ),
               ],
               onChanged: (value) => setState(() => _rights = value ?? 'view'),
@@ -316,22 +339,22 @@ class _CreateLinkDialogState extends State<_CreateLinkDialog> {
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: _layout,
-              decoration: const InputDecoration(labelText: 'Layout'),
-              items: const [
-                DropdownMenuItem(value: 'list', child: Text('List')),
-                DropdownMenuItem(value: 'board', child: Text('Board')),
+              decoration: InputDecoration(labelText: l10n.t('Layout')),
+              items: [
+                DropdownMenuItem(value: 'list', child: Text(l10n.t('List'))),
+                DropdownMenuItem(value: 'board', child: Text(l10n.t('Board'))),
               ],
               onChanged: (value) => setState(() => _layout = value ?? 'list'),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<int>(
               initialValue: _days ?? 0,
-              decoration: const InputDecoration(labelText: 'Expiry'),
-              items: const [
-                DropdownMenuItem(value: 0, child: Text('No expiry')),
-                DropdownMenuItem(value: 7, child: Text('7 days')),
-                DropdownMenuItem(value: 30, child: Text('30 days')),
-                DropdownMenuItem(value: 90, child: Text('90 days')),
+              decoration: InputDecoration(labelText: l10n.t('Expiry')),
+              items: [
+                DropdownMenuItem(value: 0, child: Text(l10n.t('No expiry'))),
+                DropdownMenuItem(value: 7, child: Text(l10n.t('7 days'))),
+                DropdownMenuItem(value: 30, child: Text(l10n.t('30 days'))),
+                DropdownMenuItem(value: 90, child: Text(l10n.t('90 days'))),
               ],
               onChanged: (value) =>
                   setState(() => _days = value == 0 ? null : value),
@@ -342,7 +365,7 @@ class _CreateLinkDialogState extends State<_CreateLinkDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n.t('Cancel')),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop((
@@ -351,7 +374,7 @@ class _CreateLinkDialogState extends State<_CreateLinkDialog> {
             layout: _layout,
             days: _days,
           )),
-          child: const Text('Create'),
+          child: Text(l10n.t('Create')),
         ),
       ],
     );

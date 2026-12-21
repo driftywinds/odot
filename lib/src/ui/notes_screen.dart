@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
+import '../i18n/catalog.dart' as l10n;
 import 'font_variations.dart';
 import 'notes_field.dart';
 import 'task_sheet.dart';
@@ -53,27 +55,11 @@ String dailyNoteLabel(String day) {
     parsed.month,
     parsed.day,
   ).difference(today).inDays;
-  if (diff == 0) return 'Today';
-  if (diff == -1) return 'Yesterday';
-  if (diff == 1) return 'Tomorrow';
-  const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  final year = parsed.year == now.year ? '' : ' ${parsed.year}';
-  return '${weekdays[parsed.weekday - 1]} ${parsed.day} '
-      '${months[parsed.month - 1]}$year';
+  if (diff == 0) return l10n.t('Today');
+  if (diff == -1) return l10n.t('Yesterday');
+  if (diff == 1) return l10n.t('Tomorrow');
+  return (parsed.year == now.year ? DateFormat.MMMEd() : DateFormat.yMMMEd())
+      .format(parsed);
 }
 
 /// Opens the editor for one note document and returns when it is closed.
@@ -136,9 +122,9 @@ Future<void> openNewNote(
 /// one for the day) or start a new blank note. Chosen in Settings and kept on
 /// this device with the other view preferences.
 const newNoteModeKey = 'ui.new_note_mode';
-const newNoteModes = {
-  'daily': "Today's daily note (the same one all day)",
-  'blank': 'A new blank note each time',
+Map<String, String> get newNoteModes => {
+  'daily': l10n.t("Today's daily note (the same one all day)"),
+  'blank': l10n.t('A new blank note each time'),
 };
 
 Future<String> loadNewNoteMode(Repo repo) async {
@@ -187,7 +173,7 @@ Future<String?> pickNoteProject(
             if (allowNone)
               ListTile(
                 leading: const Icon(Icons.block_rounded),
-                title: const Text('No project'),
+                title: Text(l10n.t('No project')),
                 selected: current == null,
                 onTap: () => Navigator.of(context).pop(''),
               ),
@@ -372,9 +358,9 @@ class _DailyNoteCardState extends State<DailyNoteCard> {
         icon: Icons.edit_note_rounded,
         title: label == 'Today' || label == 'Yesterday' || label == 'Tomorrow'
             ? "$label's note"
-            : 'Note · $label',
+            : l10n.t('Note · {v0}', {'v0': label}),
         preview: _preview,
-        placeholder: 'Jot something down…',
+        placeholder: l10n.t('Jot something down…'),
         onTap: () async {
           await openDailyNote(context, widget.state, day: widget.day);
           if (mounted) await _load();
@@ -499,23 +485,25 @@ class _ProjectNotesPanelState extends State<ProjectNotesPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionLabel('Overview'),
+        SectionLabel(l10n.t('Overview')),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: NoteCard(
             icon: Icons.article_outlined,
-            title: '${widget.projectName} overview',
+            title: l10n.t('{v0} overview', {'v0': widget.projectName}),
             preview: notePreview(_overview),
-            placeholder: 'Goals, links, decisions — what this project is…',
+            placeholder: l10n.t(
+              'Goals, links, decisions — what this project is…',
+            ),
             onTap: _openOverview,
           ),
         ),
-        SectionLabel('Notes', count: visible.length),
+        SectionLabel(l10n.t('Notes'), count: visible.length),
         if (visible.isEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(32, 8, 32, 8),
             child: Text(
-              'No notes in this project yet.',
+              l10n.t('No notes in this project yet.'),
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
@@ -540,7 +528,7 @@ class _ProjectNotesPanelState extends State<ProjectNotesPanel> {
             child: TextButton.icon(
               onPressed: _new,
               icon: const Icon(Icons.add_rounded),
-              label: const Text('New note in this project'),
+              label: Text(l10n.t('New note in this project')),
             ),
           ),
         ),
@@ -647,10 +635,10 @@ class _NotesScreenState extends State<NotesScreen> {
             title: note.day.isEmpty ? note.title : dailyNoteLabel(note.day),
             body: note.description,
             meta: note.day.isNotEmpty
-                ? 'Daily note · ${note.day}'
+                ? l10n.t('Daily note · {v0}', {'v0': note.day})
                 : (note.projectId != null && names[note.projectId] != null
                       ? names[note.projectId]!
-                      : 'Note'),
+                      : l10n.t('Note')),
             sort: note.day.isNotEmpty
                 ? note.day
                 : note.createdAt.toString().padLeft(16, '0'),
@@ -666,7 +654,7 @@ class _NotesScreenState extends State<NotesScreen> {
             title: task.title,
             body: task.raw['description']?.toString() ?? '',
             meta: [
-              task.isCompleted ? 'Completed task' : 'Task',
+              task.isCompleted ? l10n.t('Completed task') : l10n.t('Task'),
               if (task.projectId != null && names[task.projectId] != null)
                 names[task.projectId]!,
             ].join(' · '),
@@ -679,7 +667,7 @@ class _NotesScreenState extends State<NotesScreen> {
             id: project.id,
             title: project.name,
             body: project.raw['description']?.toString() ?? '',
-            meta: 'Project overview',
+            meta: l10n.t('Project overview'),
             sort: project.name.toLowerCase(),
           ),
     ];
@@ -763,9 +751,9 @@ class _NotesScreenState extends State<NotesScreen> {
       ..clearSnackBars()
       ..showSnackBar(
         SnackBar(
-          content: const Text('Note deleted'),
+          content: Text(l10n.t('Note deleted')),
           action: SnackBarAction(
-            label: 'Undo',
+            label: l10n.t('Undo'),
             onPressed: () async {
               await _repo.setField('note', item.id, 'deleted_at', null);
               if (mounted) await _load();
@@ -775,21 +763,26 @@ class _NotesScreenState extends State<NotesScreen> {
       );
   }
 
-  static const _labels = {
-    _NoteFilter.notes: 'Notes',
-    _NoteFilter.daily: 'Daily',
-    _NoteFilter.projects: 'Projects',
-    _NoteFilter.tasks: 'Tasks',
+  static Map<_NoteFilter, String> get _labels => {
+    _NoteFilter.notes: l10n.t('Notes'),
+    _NoteFilter.daily: l10n.t('Daily'),
+    _NoteFilter.projects: l10n.t('Projects'),
+    _NoteFilter.tasks: l10n.t('Tasks'),
   };
 
-  static const _emptyHints = {
-    _NoteFilter.notes: 'Standalone notes live here. Tap + to write one.',
-    _NoteFilter.daily:
-        "Your daily notes appear here. Open today's from the menu.",
-    _NoteFilter.projects:
-        'Project overviews and notes filed under a project. '
-        'Open a project to write one.',
-    _NoteFilter.tasks: 'Notes written inside tasks. Open a task to add one.',
+  static Map<_NoteFilter, String> get _emptyHints => {
+    _NoteFilter.notes: l10n.t(
+      'Standalone notes live here. Tap + to write one.',
+    ),
+    _NoteFilter.daily: l10n.t(
+      "Your daily notes appear here. Open today's from the menu.",
+    ),
+    _NoteFilter.projects: l10n.t(
+      'Project overviews and notes filed under a project. Open a project to write one.',
+    ),
+    _NoteFilter.tasks: l10n.t(
+      'Notes written inside tasks. Open a task to add one.',
+    ),
   };
 
   @override
@@ -799,16 +792,22 @@ class _NotesScreenState extends State<NotesScreen> {
     final shown = _shown;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notes'),
+        title: Text(l10n.t('Notes')),
         actions: [
           PopupMenuButton<String>(
-            tooltip: 'New…',
+            tooltip: l10n.t('New…'),
             icon: const Icon(Icons.add_circle_outline_rounded),
             onSelected: (value) => unawaited(_create(value)),
-            itemBuilder: (context) => const [
-              PopupMenuItem(value: 'note', child: Text('New note')),
-              PopupMenuItem(value: 'daily', child: Text("Today's note")),
-              PopupMenuItem(value: 'project', child: Text('Note in project…')),
+            itemBuilder: (context) => [
+              PopupMenuItem(value: 'note', child: Text(l10n.t('New note'))),
+              PopupMenuItem(
+                value: 'daily',
+                child: Text(l10n.t("Today's note")),
+              ),
+              PopupMenuItem(
+                value: 'project',
+                child: Text(l10n.t('Note in project…')),
+              ),
             ],
           ),
         ],
@@ -816,7 +815,7 @@ class _NotesScreenState extends State<NotesScreen> {
       floatingActionButton: FloatingActionButton(
         onPressed: () =>
             unawaited(_create(_filter == _NoteFilter.daily ? 'daily' : 'note')),
-        tooltip: 'New note',
+        tooltip: l10n.t('New note'),
         child: const Icon(Icons.add_rounded),
       ),
       body: Column(
@@ -828,12 +827,12 @@ class _NotesScreenState extends State<NotesScreen> {
               textInputAction: TextInputAction.search,
               onChanged: (value) => setState(() => _query = value),
               decoration: InputDecoration(
-                hintText: 'Search notes',
+                hintText: l10n.t('Search notes'),
                 prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: _query.isEmpty
                     ? null
                     : IconButton(
-                        tooltip: 'Clear',
+                        tooltip: l10n.t('Clear'),
                         icon: const Icon(Icons.close_rounded),
                         onPressed: () => setState(() {
                           _search.clear();
@@ -878,7 +877,9 @@ class _NotesScreenState extends State<NotesScreen> {
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            _query.isEmpty ? 'Nothing here yet' : 'No matches',
+                            _query.isEmpty
+                                ? l10n.t('Nothing here yet')
+                                : l10n.t('No matches'),
                             style: theme.textTheme.titleMedium,
                           ),
                           const SizedBox(height: 6),
@@ -1087,9 +1088,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       ..clearSnackBars()
       ..showSnackBar(
         SnackBar(
-          content: const Text('Note deleted'),
+          content: Text(l10n.t('Note deleted')),
           action: SnackBarAction(
-            label: 'Undo',
+            label: l10n.t('Undo'),
             onPressed: () =>
                 unawaited(repo.setField('note', id, 'deleted_at', null)),
           ),
@@ -1151,7 +1152,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(
-        const SnackBar(content: Text('That item no longer exists')),
+        SnackBar(content: Text(l10n.t('That item no longer exists'))),
       );
   }
 
@@ -1165,7 +1166,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         _MentionEntry(
           Icons.folder_outlined,
           project.name,
-          'Project',
+          l10n.t('Project'),
           '?project=${project.id}',
         ),
       for (final note in notes)
@@ -1177,7 +1178,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 ? Icons.sticky_note_2_outlined
                 : Icons.today_outlined,
             note.day.isEmpty ? note.title : dailyNoteLabel(note.day),
-            note.day.isEmpty ? 'Note' : 'Daily note',
+            note.day.isEmpty ? l10n.t('Note') : l10n.t('Daily note'),
             '?note=${note.id}',
           ),
       for (final task in tasks)
@@ -1185,7 +1186,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           _MentionEntry(
             Icons.checklist_rounded,
             task.title,
-            'Task',
+            l10n.t('Task'),
             '?task=${task.id}',
           ),
     ];
@@ -1219,8 +1220,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       appBar: AppBar(
         title: Text(
           _isNote
-              ? (_isDaily ? 'Daily note' : 'Note')
-              : (widget.entity == 'project' ? 'Project overview' : 'Task note'),
+              ? (_isDaily ? l10n.t('Daily note') : l10n.t('Note'))
+              : (widget.entity == 'project'
+                    ? l10n.t('Project overview')
+                    : l10n.t('Task note')),
         ),
         actions: [
           if (_isNote)
@@ -1229,11 +1232,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   unawaited(value == 'move' ? _move() : _delete()),
               itemBuilder: (context) => [
                 if (!_isDaily)
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'move',
-                    child: Text('Move to project…'),
+                    child: Text(l10n.t('Move to project…')),
                   ),
-                const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                PopupMenuItem(value: 'delete', child: Text(l10n.t('Delete'))),
               ],
             ),
         ],
@@ -1268,8 +1271,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               textInputAction: TextInputAction.next,
               textCapitalization: TextCapitalization.sentences,
               style: theme.textTheme.headlineSmall,
-              decoration: const InputDecoration(
-                hintText: 'Title',
+              decoration: InputDecoration(
+                hintText: l10n.t('Title'),
                 border: InputBorder.none,
               ),
               onTapOutside: (_) => unawaited(_saveTitle()),
@@ -1373,17 +1376,17 @@ class _MentionSheetState extends State<_MentionSheet> {
                 child: TextField(
                   autofocus: true,
                   onChanged: (value) => setState(() => _query = value),
-                  decoration: const InputDecoration(
-                    hintText: 'Link a note, task or project',
-                    prefixIcon: Icon(Icons.search_rounded),
+                  decoration: InputDecoration(
+                    hintText: l10n.t('Link a note, task or project'),
+                    prefixIcon: const Icon(Icons.search_rounded),
                   ),
                 ),
               ),
               Flexible(
                 child: shown.isEmpty
-                    ? const Padding(
-                        padding: EdgeInsets.all(32),
-                        child: Text('Nothing matches'),
+                    ? Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Text(l10n.t('Nothing matches')),
                       )
                     : ListView.builder(
                         shrinkWrap: true,

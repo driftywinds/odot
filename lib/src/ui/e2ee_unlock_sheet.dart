@@ -4,6 +4,7 @@ import '../e2ee/biometric.dart';
 import '../e2ee/crypto.dart';
 import '../e2ee/keys.dart' as keys;
 import '../e2ee/session.dart';
+import '../i18n/catalog.dart' as l10n;
 
 /// Asks for the passphrase (or the recovery key) the first time this device meets
 /// an encrypted account. The account key is remembered after that, so ordinary
@@ -79,8 +80,8 @@ class _UnlockSheetState extends State<_UnlockSheet> {
     if (secret.isEmpty) {
       setState(
         () => _error = _recovery
-            ? 'Enter your recovery key'
-            : 'Enter your passphrase',
+            ? l10n.t('Enter your recovery key')
+            : l10n.t('Enter your passphrase'),
       );
       return;
     }
@@ -100,8 +101,9 @@ class _UnlockSheetState extends State<_UnlockSheet> {
       setState(() => _error = e.message);
     } on Object {
       setState(
-        () => _error =
-            'Could not unlock with that ${_recovery ? 'recovery key' : 'passphrase'}',
+        () => _error = l10n.t('Could not unlock with that {v0}', {
+          'v0': _recovery ? 'recovery key' : 'passphrase',
+        }),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -120,14 +122,18 @@ class _UnlockSheetState extends State<_UnlockSheet> {
         Navigator.of(context).pop(true);
       } else {
         setState(() {
-          _error = 'Fingerprint/face did not unlock this vault. Use the passphrase or recovery key.';
+          _error = l10n.t(
+            'Fingerprint/face did not unlock this vault. Use the passphrase or recovery key.',
+          );
           _canBiometric = false;
         });
       }
     } on Object {
       if (mounted) {
         setState(() {
-          _error = 'Fingerprint/face did not unlock this vault. Use the passphrase or recovery key.';
+          _error = l10n.t(
+            'Fingerprint/face did not unlock this vault. Use the passphrase or recovery key.',
+          );
           _canBiometric = false;
         });
       }
@@ -159,7 +165,7 @@ class _UnlockSheetState extends State<_UnlockSheet> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'This account is encrypted',
+                  l10n.t('This account is encrypted'),
                   style: theme.textTheme.titleLarge,
                 ),
               ),
@@ -167,8 +173,9 @@ class _UnlockSheetState extends State<_UnlockSheet> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Your tasks are end-to-end encrypted on the server. Enter the passphrase to '
-            'unlock them on this device; it never leaves the phone.',
+            l10n.t(
+              'Your tasks are end-to-end encrypted on the server. Enter the passphrase to unlock them on this device; it never leaves the phone.',
+            ),
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: 16),
@@ -176,7 +183,7 @@ class _UnlockSheetState extends State<_UnlockSheet> {
             FilledButton.tonalIcon(
               onPressed: _busy ? null : _biometric,
               icon: const Icon(Icons.fingerprint_rounded, size: 20),
-              label: const Text('Unlock with fingerprint or face'),
+              label: Text(l10n.t('Unlock with fingerprint or face')),
             ),
             const SizedBox(height: 10),
           ],
@@ -189,8 +196,12 @@ class _UnlockSheetState extends State<_UnlockSheet> {
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _submit(),
             decoration: InputDecoration(
-              labelText: _recovery ? 'Recovery key' : 'Passphrase',
-              hintText: _recovery ? 'XXXX-XXXX-…' : 'at least 12 characters',
+              labelText: _recovery
+                  ? l10n.t('Recovery key')
+                  : l10n.t('Passphrase'),
+              hintText: _recovery
+                  ? 'XXXX-XXXX-…'
+                  : l10n.t('at least 12 characters'),
               errorText: _error,
               border: const OutlineInputBorder(),
             ),
@@ -198,7 +209,9 @@ class _UnlockSheetState extends State<_UnlockSheet> {
           if (_recovery) ...[
             const SizedBox(height: 6),
             Text(
-              'The 56-character key you saved when encryption was turned on.',
+              l10n.t(
+                'The 56-character key you saved when encryption was turned on.',
+              ),
               style: theme.textTheme.bodySmall,
             ),
           ],
@@ -215,8 +228,8 @@ class _UnlockSheetState extends State<_UnlockSheet> {
                         }),
                   child: Text(
                     _recovery
-                        ? 'Use the passphrase'
-                        : 'Forgot it? Use the recovery key',
+                        ? l10n.t('Use the passphrase')
+                        : l10n.t('Forgot it? Use the recovery key'),
                   ),
                 ),
               ),
@@ -231,18 +244,20 @@ class _UnlockSheetState extends State<_UnlockSheet> {
                     width: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text('Unlock'),
+                : Text(l10n.t('Unlock')),
           ),
           if (widget.canPostpone) ...[
             const SizedBox(height: 4),
             TextButton(
               onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-              child: const Text('Not now'),
+              child: Text(l10n.t('Not now')),
             ),
           ],
           const SizedBox(height: 4),
           Text(
-            'Locked means nothing syncs: no task leaves or reaches this device until you unlock.',
+            l10n.t(
+              'Locked means nothing syncs: no task leaves or reaches this device until you unlock.',
+            ),
             textAlign: TextAlign.center,
             style: theme.textTheme.bodySmall,
           ),

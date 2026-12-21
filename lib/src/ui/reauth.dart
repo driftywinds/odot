@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_exception.dart';
 import '../app_state.dart';
+import '../i18n/catalog.dart' as l10n;
 
 /// Confirms the password (or a second-factor code) for a step-up route.
 ///
@@ -17,15 +18,16 @@ Future<bool> askReauth(
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Confirm your password'),
-        content: const Text(
-          'This change needs a recently confirmed password, and this device is signed in '
-          'with an API token. Sign out and sign in with your password to change it.',
+        title: Text(l10n.t('Confirm your password')),
+        content: Text(
+          l10n.t(
+            'This change needs a recently confirmed password, and this device is signed in with an API token. Sign out and sign in with your password to change it.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('OK'),
+            child: Text(l10n.t('OK')),
           ),
         ],
       ),
@@ -44,7 +46,7 @@ Future<bool> askReauth(
     builder: (context) => ValueListenableBuilder<bool>(
       valueListenable: busy,
       builder: (context, working, _) => AlertDialog(
-        title: const Text('Confirm it is you'),
+        title: Text(l10n.t('Confirm it is you')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -73,7 +75,9 @@ Future<bool> askReauth(
                     ? TextInputType.number
                     : TextInputType.visiblePassword,
                 decoration: InputDecoration(
-                  labelText: byCode ? 'Authentication code' : 'Password',
+                  labelText: byCode
+                      ? l10n.t('Authentication code')
+                      : l10n.t('Password'),
                 ),
                 onSubmitted: (_) => _submit(
                   state,
@@ -97,7 +101,9 @@ Future<bool> askReauth(
                           error.value = null;
                         },
                   child: Text(
-                    useCode.value ? 'Use my password' : 'Use my authenticator',
+                    useCode.value
+                        ? l10n.t('Use my password')
+                        : l10n.t('Use my authenticator'),
                   ),
                 ),
               ),
@@ -106,7 +112,7 @@ Future<bool> askReauth(
         actions: [
           TextButton(
             onPressed: working ? null : () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.t('Cancel')),
           ),
           FilledButton(
             onPressed: working
@@ -120,7 +126,7 @@ Future<bool> askReauth(
                     busy,
                     error,
                   ),
-            child: Text(working ? 'Confirming…' : 'Confirm'),
+            child: Text(working ? l10n.t('Confirming…') : l10n.t('Confirm')),
           ),
         ],
       ),
@@ -154,9 +160,9 @@ Future<void> _submit(
     if (context.mounted) Navigator.of(context).pop(true);
   } on ApiException catch (e) {
     error.value = switch (e.code) {
-      'invalid_credentials' => 'That password is not right.',
-      'mfa_code_invalid' => 'That code is not valid.',
-      'rate_limited' => 'Too many attempts. Wait a minute.',
+      'invalid_credentials' => l10n.t('That password is not right.'),
+      'mfa_code_invalid' => l10n.t('That code is not valid.'),
+      'rate_limited' => l10n.t('Too many attempts. Wait a minute.'),
       _ => e.message,
     };
   } finally {

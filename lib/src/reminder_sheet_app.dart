@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/models.dart';
 import 'data/repo.dart';
+import 'i18n/catalog.dart' as l10n;
 import 'quick_add_app.dart' show PopupShell;
 import 'reminders/debug_log.dart';
 import 'reminders/planner.dart' show defaultReminderTime;
@@ -237,7 +238,7 @@ class _ReminderSheetState extends State<ReminderSheet> {
       time.minute,
     );
     if (!at.isAfter(DateTime.now())) {
-      setState(() => _error = 'Pick a time that has not passed yet.');
+      setState(() => _error = l10n.t('Pick a time that has not passed yet.'));
       return;
     }
     _finish('snooze_at:${at.millisecondsSinceEpoch}');
@@ -294,7 +295,9 @@ class _ReminderSheetState extends State<ReminderSheet> {
   Widget _mainPane(BuildContext context, double screenHeight) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final title = widget.task.title.isEmpty ? 'Task' : widget.task.title;
+    final title = widget.task.title.isEmpty
+        ? l10n.t('Task')
+        : widget.task.title;
     final note = (widget.task.raw['description']?.toString() ?? '').trim();
     final project = widget.project;
     final projectColor = _projectColor();
@@ -376,12 +379,12 @@ class _ReminderSheetState extends State<ReminderSheet> {
                   ),
                 ),
                 _HeaderButton(
-                  tooltip: 'Open task',
+                  tooltip: l10n.t('Open task'),
                   icon: Icons.open_in_new_rounded,
                   onPressed: () => _finish('open'),
                 ),
                 _HeaderButton(
-                  tooltip: 'Close',
+                  tooltip: l10n.t('Close'),
                   icon: Icons.close_rounded,
                   onPressed: () => Navigator.of(context).pop(),
                 ),
@@ -422,7 +425,7 @@ class _ReminderSheetState extends State<ReminderSheet> {
               children: [
                 Expanded(
                   child: _ActionButton(
-                    label: 'Snooze',
+                    label: l10n.t('Snooze'),
                     icon: Icons.snooze_rounded,
                     background: scheme.surfaceContainerHighest,
                     foreground: scheme.onSurface,
@@ -432,7 +435,7 @@ class _ReminderSheetState extends State<ReminderSheet> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: _ActionButton(
-                    label: 'Complete',
+                    label: l10n.t('Complete'),
                     icon: Icons.check_rounded,
                     background: scheme.primary.withValues(alpha: 0.18),
                     foreground: scheme.primary,
@@ -534,14 +537,14 @@ class _SnoozePane extends StatelessWidget {
   final void Function(String action) onChoose;
   final VoidCallback onCustom;
 
-  static const _choices = [
-    ('snooze_10', '10 minutes', Icons.timer_outlined),
-    ('snooze_30', '30 minutes', Icons.timer_outlined),
-    ('snooze_60', '1 hour', Icons.schedule_rounded),
-    ('snooze_180', '3 hours', Icons.schedule_rounded),
-    ('snooze_evening', 'This evening', Icons.wb_twilight_rounded),
-    ('snooze_tomorrow', 'Tomorrow', Icons.wb_sunny_outlined),
-    ('snooze_nextweek', 'Next week', Icons.event_rounded),
+  static List<(String, String, IconData)> get _choices => [
+    ('snooze_10', l10n.t('10 minutes'), Icons.timer_outlined),
+    ('snooze_30', l10n.t('30 minutes'), Icons.timer_outlined),
+    ('snooze_60', l10n.t('1 hour'), Icons.schedule_rounded),
+    ('snooze_180', l10n.t('3 hours'), Icons.schedule_rounded),
+    ('snooze_evening', l10n.t('This evening'), Icons.wb_twilight_rounded),
+    ('snooze_tomorrow', l10n.t('Tomorrow'), Icons.wb_sunny_outlined),
+    ('snooze_nextweek', l10n.t('Next week'), Icons.event_rounded),
   ];
 
   /// "6:00 PM" today, otherwise "Sat, 9:00 AM" or "Mon 30 Nov, 9:00 AM".
@@ -575,7 +578,7 @@ class _SnoozePane extends StatelessWidget {
     rows.add(
       _SnoozeRow(
         icon: Icons.edit_calendar_rounded,
-        label: 'Pick date & time',
+        label: l10n.t('Pick date & time'),
         trailing: null,
         onTap: onCustom,
       ),
@@ -590,14 +593,14 @@ class _SnoozePane extends StatelessWidget {
           child: Row(
             children: [
               _HeaderButton(
-                tooltip: 'Back',
+                tooltip: l10n.t('Back'),
                 icon: Icons.arrow_back_rounded,
                 onPressed: onBack,
               ),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  'Snooze until',
+                  l10n.t('Snooze until'),
                   style: text.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                     fontVariations: alloWeightOrNull(FontWeight.w600),
@@ -605,7 +608,7 @@ class _SnoozePane extends StatelessWidget {
                 ),
               ),
               _HeaderButton(
-                tooltip: 'Close',
+                tooltip: l10n.t('Close'),
                 icon: Icons.close_rounded,
                 onPressed: onClose,
               ),

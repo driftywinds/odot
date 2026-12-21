@@ -9,8 +9,7 @@ import '../api/api_exception.dart';
 import '../app_state.dart';
 import '../auth/mfa_service.dart';
 import '../data/repo.dart';
-import '../i18n/catalog.dart' show currentLanguage, t;
-import '../i18n/locales.dart' show nativeName, shipped;
+import '../i18n/catalog.dart' as l10n;
 import '../reminders/debug_log.dart';
 import '../reminders/service.dart';
 import '../security/app_lock.dart';
@@ -105,17 +104,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
         appBar: AppBar(
           // Bigger than the tab labels below it, which it read as smaller than.
           title: Text(
-            t('Settings'),
+            l10n.t('Settings'),
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.w700,
               fontVariations: alloWeightOrNull(FontWeight.w700),
             ),
           ),
           bottom: isAdmin
-              ? const TabBar(
+              ? TabBar(
                   tabs: [
-                    Tab(text: 'You'),
-                    Tab(text: 'Server'),
+                    Tab(text: l10n.t('You')),
+                    Tab(text: l10n.t('Server')),
                   ],
                 )
               : null,
@@ -129,16 +128,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     children: [
                       if (widget.state.isLocalOnly)
                         _Section(
-                          title: 'Offline account',
+                          title: l10n.t('Offline account'),
                           children: [
-                            const ListTile(
-                              contentPadding: EdgeInsets.symmetric(
+                            ListTile(
+                              contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 16,
                               ),
-                              leading: Icon(Icons.cloud_off_rounded, size: 20),
-                              title: Text('This device only'),
+                              leading: const Icon(
+                                Icons.cloud_off_rounded,
+                                size: 20,
+                              ),
+                              title: Text(l10n.t('This device only')),
                               subtitle: Text(
-                                'No server, no account, no sync. Everything stays in the local replica.',
+                                l10n.t(
+                                  'No server, no account, no sync. Everything stays in the local replica.',
+                                ),
                               ),
                             ),
                             ListTile(
@@ -149,9 +153,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 Icons.login_rounded,
                                 size: 20,
                               ),
-                              title: const Text('Sign in to sync'),
-                              subtitle: const Text(
-                                'Connect a server and choose whether to merge or replace local data.',
+                              title: Text(l10n.t('Sign in to sync')),
+                              subtitle: Text(
+                                l10n.t(
+                                  'Connect a server and choose whether to merge or replace local data.',
+                                ),
                               ),
                               onTap: () => _openSignIn(),
                             ),
@@ -159,7 +165,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         )
                       else
                         _Section(
-                          title: 'Account',
+                          title: l10n.t('Account'),
                           children: [
                             Padding(
                               padding: const EdgeInsets.fromLTRB(
@@ -198,86 +204,86 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                             ),
                             SettingsRow(
-                              label: 'Email',
+                              label: l10n.t('Email'),
                               value: account?.userEmail ?? '',
                             ),
                             SettingsRow(
-                              label: 'Role',
+                              label: l10n.t('Role'),
                               value: account?.userRole ?? '',
                             ),
                             SettingsRow(
-                              label: 'Signed in with',
+                              label: l10n.t('Signed in with'),
                               value: account?.method.name == 'token'
-                                  ? 'API token'
-                                  : 'Password (session)',
+                                  ? l10n.t('API token')
+                                  : l10n.t('Password (session)'),
                             ),
                             SettingsRow(
-                              label: 'Server',
+                              label: l10n.t('Server'),
                               value: Uri.parse(account?.serverUrl ?? '').host,
                             ),
                             SettingsRow(
-                              label: 'Server version',
+                              label: l10n.t('Server version'),
                               value: server?.version ?? '',
                             ),
                           ],
                         ),
                       if (!widget.state.isLocalOnly)
                         _Section(
-                          title: 'Two-factor authentication',
+                          title: l10n.t('Two-factor authentication'),
                           children: [_TwoFactorCard(state: widget.state)],
                         ),
                       _Section(
-                        title: 'Dates and times',
+                        title: l10n.t('Dates and times'),
                         children: [
                           SettingsChoiceRow(
-                            label: 'Week starts on',
+                            label: l10n.t('Week starts on'),
                             value: _value('week_start', 'system'),
-                            options: const {
-                              'system': 'Device',
-                              'mon': 'Monday',
-                              'sun': 'Sunday',
-                              'sat': 'Saturday',
+                            options: {
+                              'system': l10n.t('Device'),
+                              'mon': l10n.t('Monday'),
+                              'sun': l10n.t('Sunday'),
+                              'sat': l10n.t('Saturday'),
                             },
                             onChanged: (value) => _set('week_start', value),
                           ),
                           SettingsChoiceRow(
-                            label: 'Date format',
+                            label: l10n.t('Date format'),
                             value: _value('date_format', 'system'),
-                            options: const {
-                              'system': 'Device',
-                              'day-month': 'Day first',
-                              'month-day': 'Month first',
+                            options: {
+                              'system': l10n.t('Device'),
+                              'day-month': l10n.t('Day first'),
+                              'month-day': l10n.t('Month first'),
                               'iso': 'ISO (2026-11-18)',
                             },
                             onChanged: (value) => _set('date_format', value),
                           ),
                           SettingsChoiceRow(
-                            label: 'Time format',
+                            label: l10n.t('Time format'),
                             value: _value('time_format', 'system'),
-                            options: const {
-                              'system': 'Device',
-                              '12h': '12-hour',
-                              '24h': '24-hour',
+                            options: {
+                              'system': l10n.t('Device'),
+                              '12h': l10n.t('12-hour'),
+                              '24h': l10n.t('24-hour'),
                             },
                             onChanged: (value) => _set('time_format', value),
                           ),
                         ],
                       ),
                       _Section(
-                        title: 'Lists',
+                        title: l10n.t('Lists'),
                         children: [
                           SettingsChoiceRow(
-                            label: 'Row layout',
+                            label: l10n.t('Row layout'),
                             value: _value('row_layout', 'line'),
-                            options: const {
-                              'line': 'One line',
-                              'detailed': 'Detailed',
+                            options: {
+                              'line': l10n.t('One line'),
+                              'detailed': l10n.t('Detailed'),
                             },
                             onChanged: (value) => _set('row_layout', value),
                           ),
                           if (_repo != null)
                             SettingsChoiceRow(
-                              label: 'New note button',
+                              label: l10n.t('New note button'),
                               value: _newNoteMode,
                               options: newNoteModes,
                               onChanged: (value) async {
@@ -292,9 +298,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             contentPadding: const EdgeInsets.symmetric(
                               horizontal: 16,
                             ),
-                            title: const Text('Complete subtasks with parent'),
-                            subtitle: const Text(
-                              'Off keeps open subtasks in the completed task instead of ticking them',
+                            title: Text(
+                              l10n.t('Complete subtasks with parent'),
+                            ),
+                            subtitle: Text(
+                              l10n.t(
+                                'Off keeps open subtasks in the completed task instead of ticking them',
+                              ),
                             ),
                             value:
                                 _prefs['complete_subtasks']?.toString() !=
@@ -314,7 +324,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               size: 20,
                             ),
                             title: Text(
-                              'Trash',
+                              l10n.t('Trash'),
                               style: Theme.of(context).textTheme.bodyMedium
                                   ?.copyWith(fontSize: 13),
                             ),
@@ -332,31 +342,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ],
                       ),
                       _Section(
-                        title: 'This device',
+                        title: l10n.t('This device'),
                         children: [
                           SettingsRow(
-                            label: 'Sync',
+                            label: l10n.t('Sync'),
                             value: widget.state.isLocalOnly
-                                ? 'Offline only'
-                                : (widget.state.syncError ?? 'Connected'),
+                                ? l10n.t('Offline only')
+                                : (widget.state.syncError ??
+                                      l10n.t('Connected')),
                           ),
                           SettingsRow(
-                            label: 'Waiting to send',
+                            label: l10n.t('Waiting to send'),
                             value: widget.state.isLocalOnly
-                                ? 'Not syncing'
+                                ? l10n.t('Not syncing')
                                 : (widget.state.pending == 0
-                                      ? 'Nothing'
+                                      ? l10n.t('Nothing')
                                       : '${widget.state.pending} change(s)'),
                           ),
                           if (!widget.state.isLocalOnly)
                             SettingsChoiceRow(
-                              label: 'Check for changes',
+                              label: l10n.t('Check for changes'),
                               value: '${widget.state.syncIntervalSeconds}',
-                              options: const {
-                                '30': 'Every 30 seconds',
-                                '60': 'Every minute',
-                                '300': 'Every 5 minutes',
-                                '900': 'Every 15 minutes',
+                              options: {
+                                '30': l10n.t('Every 30 seconds'),
+                                '60': l10n.t('Every minute'),
+                                '300': l10n.t('Every 5 minutes'),
+                                '900': l10n.t('Every 15 minutes'),
                               },
                               onChanged: (value) => unawaited(
                                 widget.state.setSyncInterval(
@@ -366,26 +377,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                           if (!widget.state.isLocalOnly) ...[
                             SettingsRow(
-                              label: 'Rejected changes',
+                              label: l10n.t('Rejected changes'),
                               value: widget.state.rejectedCount == 0
-                                  ? 'None'
+                                  ? l10n.t('None')
                                   : '${widget.state.rejectedCount}: ${widget.state.rejectionReason}',
                             ),
                             SettingsRow(
-                              label: 'Quarantined ops',
+                              label: l10n.t('Quarantined ops'),
                               value: widget.state.quarantineCount == 0
-                                  ? 'None'
+                                  ? l10n.t('None')
                                   : '${widget.state.quarantineCount}',
                             ),
                           ],
                         ],
                       ),
                       _Section(
-                        title: 'App lock',
+                        title: l10n.t('App lock'),
                         children: [_AppLockCard(state: widget.state)],
                       ),
                       _Section(
-                        title: 'End-to-end encryption',
+                        title: l10n.t('End-to-end encryption'),
                         children: widget.state.isLocalOnly
                             ? [
                                 Opacity(
@@ -396,25 +407,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     ),
                                   ),
                                 ),
-                                const Padding(
-                                  padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    0,
+                                    16,
+                                    12,
+                                  ),
                                   child: Text(
-                                    'Sign in to use end-to-end encryption. App lock remains available.',
+                                    l10n.t(
+                                      'Sign in to use end-to-end encryption. App lock remains available.',
+                                    ),
                                   ),
                                 ),
                               ]
                             : [EncryptionSettingsCard(state: widget.state)],
                       ),
                       _Section(
-                        title: 'Notifications',
+                        title: l10n.t('Notifications'),
                         children: [_NotificationsCard(state: widget.state)],
                       ),
-                      const _Section(
-                        title: 'Home screen widget',
-                        children: [_WidgetCard()],
+                      _Section(
+                        title: l10n.t('Home screen widget'),
+                        children: [const _WidgetCard()],
                       ),
                       _Section(
-                        title: 'Your data',
+                        title: l10n.t('Your data'),
                         children: [
                           LocalBackupCard(state: widget.state),
                           ListTile(
@@ -427,12 +445,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               size: 20,
                             ),
                             title: Text(
-                              'Export your account',
+                              l10n.t('Export your account'),
                               style: Theme.of(context).textTheme.bodyMedium
                                   ?.copyWith(fontSize: 13),
                             ),
-                            subtitle: const Text(
-                              'ZIP with attachments, or a JSON document',
+                            subtitle: Text(
+                              l10n.t(
+                                'ZIP with attachments, or a JSON document',
+                              ),
                             ),
                             trailing: const Icon(
                               Icons.chevron_right_rounded,
@@ -448,49 +468,49 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ],
                       ),
                       _Section(
-                        title: 'Appearance',
+                        title: l10n.t('Appearance'),
                         children: [
-                          _LanguageRow(state: widget.state),
+                          LanguageRow(state: widget.state),
                           SettingsChoiceRow(
-                            label: 'Theme',
+                            label: l10n.t('Theme'),
                             value: widget.state.themeChoice,
-                            options: const {
-                              'system': 'System',
-                              'light': 'Light',
-                              'dark': 'Dark',
+                            options: {
+                              'system': l10n.t('System'),
+                              'light': l10n.t('Light'),
+                              'dark': l10n.t('Dark'),
                             },
                             onChanged: (value) =>
                                 widget.state.setThemeChoice(value),
                           ),
                           SettingsChoiceRow(
-                            label: 'Dark style',
+                            label: l10n.t('Dark style'),
                             value: widget.state.darkStyle,
-                            options: const {
-                              'dark': 'Dark grey',
-                              'amoled': 'AMOLED black',
+                            options: {
+                              'dark': l10n.t('Dark grey'),
+                              'amoled': l10n.t('AMOLED black'),
                             },
                             onChanged: (value) =>
                                 widget.state.setDarkStyle(value),
                           ),
                           _AccentRow(state: widget.state),
                           SettingsChoiceRow(
-                            label: 'Density',
+                            label: l10n.t('Density'),
                             value: widget.state.density,
-                            options: const {
-                              'comfortable': 'Comfortable',
-                              'compact': 'Compact',
+                            options: {
+                              'comfortable': l10n.t('Comfortable'),
+                              'compact': l10n.t('Compact'),
                             },
                             onChanged: (value) =>
                                 widget.state.setDensity(value),
                           ),
                           _AppTextScaleRow(state: widget.state),
                           SettingsChoiceRow(
-                            label: 'Task row',
+                            label: l10n.t('Task row'),
                             value: widget.state.rowDetails,
-                            options: const {
-                              'all': 'Everything',
-                              'dates': 'Dates and priority only',
-                              'minimal': 'Title only',
+                            options: {
+                              'all': l10n.t('Everything'),
+                              'dates': l10n.t('Dates and priority only'),
+                              'minimal': l10n.t('Title only'),
                             },
                             onChanged: (value) =>
                                 widget.state.setRowDetails(value),
@@ -499,9 +519,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             animation: widget.state,
                             builder: (context, _) => SwitchListTile(
                               dense: true,
-                              title: const Text('Weekly progress card'),
-                              subtitle: const Text(
-                                'Show “tasks done this week” on Today; Stats stays in the sidebar',
+                              title: Text(l10n.t('Weekly progress card')),
+                              subtitle: Text(
+                                l10n.t(
+                                  'Show “tasks done this week” on Today; Stats stays in the sidebar',
+                                ),
                               ),
                               value: widget.state.showWeekStats,
                               onChanged: widget.state.setShowWeekStats,
@@ -511,10 +533,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             animation: widget.state,
                             builder: (context, _) => SwitchListTile(
                               dense: true,
-                              title: const Text('Daily note card'),
-                              subtitle: const Text(
-                                'Show the note for the day on Today and Calendar; '
-                                'notes stay in the sidebar',
+                              title: Text(l10n.t('Daily note card')),
+                              subtitle: Text(
+                                l10n.t(
+                                  'Show the note for the day on Today and Calendar; notes stay in the sidebar',
+                                ),
                               ),
                               value: widget.state.showDailyNoteCard,
                               onChanged: widget.state.setShowDailyNoteCard,
@@ -523,12 +546,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ],
                       ),
                       _Section(
-                        title: 'Font settings',
+                        title: l10n.t('Font settings'),
                         children: [
                           SettingsChoiceRow(
-                            label: 'Font',
+                            label: l10n.t('Font'),
                             value: widget.state.useAllo ? 'allo' : 'system',
-                            options: const {'system': 'System', 'allo': 'Allo'},
+                            options: {
+                              'system': l10n.t('System'),
+                              'allo': 'Allo',
+                            },
                             onChanged: (value) =>
                                 widget.state.setUseAllo(value == 'allo'),
                           ),
@@ -538,41 +564,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             const _FontPreview(),
                             _FontSlider(
                               state: widget.state,
-                              label: 'Weight',
+                              label: l10n.t('Weight'),
                               value: widget.state.font.weight.toDouble(),
                               min: 100,
                               max: 900,
                               divisions: 16,
-                              low: 'Thin',
-                              high: 'Black',
+                              low: l10n.t('Thin'),
+                              high: l10n.t('Black'),
                               onChanged: (v) =>
                                   widget.state.setFontWeight(v.round()),
                             ),
                             _FontSlider(
                               state: widget.state,
-                              label: 'Roundness',
+                              label: l10n.t('Roundness'),
                               value: widget.state.font.roundness.toDouble(),
                               min: 0,
                               max: 100,
                               divisions: 10,
-                              low: 'Sharp',
-                              high: 'Round',
-                              hint:
-                                  'Rounds the corners of capitals, a and digits. '
-                                  'At body sizes that is about a pixel, so watch '
-                                  'the sample above rather than the screen.',
+                              low: l10n.t('Sharp'),
+                              high: l10n.t('Round'),
+                              hint: l10n.t(
+                                'Rounds the corners of capitals, a and digits. At body sizes that is about a pixel, so watch the sample above rather than the screen.',
+                              ),
                               onChanged: (v) =>
                                   widget.state.setFontRoundness(v.round()),
                             ),
                             _FontSlider(
                               state: widget.state,
-                              label: 'Optical size',
+                              label: l10n.t('Optical size'),
                               value: widget.state.font.optical.toDouble(),
                               min: 9,
                               max: 32,
                               divisions: 23,
-                              low: 'Small',
-                              high: 'Display',
+                              low: l10n.t('Small'),
+                              high: l10n.t('Display'),
                               onChanged: (v) =>
                                   widget.state.setFontOptical(v.round()),
                             ),
@@ -581,14 +606,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Appearance is stored on this device. Preferences marked as synced follow your '
-                        'account and reach your other devices on the next sync.',
+                        l10n.t(
+                          'Appearance is stored on this device. Preferences marked as synced follow your account and reach your other devices on the next sync.',
+                        ),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
                       const SizedBox(height: 8),
-                      const _Section(title: 'About', children: [_AboutCard()]),
+                      _Section(
+                        title: l10n.t('About'),
+                        children: [const _AboutCard()],
+                      ),
                       const SizedBox(height: 24),
                       if (!widget.state.isLocalOnly) ...[
                         ListTile(
@@ -600,28 +629,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             Icons.cloud_off_rounded,
                             size: 20,
                           ),
-                          title: const Text('Use without an account'),
-                          subtitle: const Text(
-                            'Keep this device’s data and stop syncing. The server copy is not changed.',
+                          title: Text(l10n.t('Use without an account')),
+                          subtitle: Text(
+                            l10n.t(
+                              'Keep this device’s data and stop syncing. The server copy is not changed.',
+                            ),
                           ),
                           onTap: () async {
                             final ok = await showDialog<bool>(
                               context: context,
                               builder: (context) => AlertDialog(
-                                title: const Text('Use the app offline?'),
-                                content: const Text(
-                                  'The current tasks stay on this device. Sync, sharing and encryption stop until you sign in again.',
+                                title: Text(l10n.t('Use the app offline?')),
+                                content: Text(
+                                  l10n.t(
+                                    'The current tasks stay on this device. Sync, sharing and encryption stop until you sign in again.',
+                                  ),
                                 ),
                                 actions: [
                                   TextButton(
                                     onPressed: () =>
                                         Navigator.of(context).pop(false),
-                                    child: const Text('Cancel'),
+                                    child: Text(l10n.t('Cancel')),
                                   ),
                                   FilledButton(
                                     onPressed: () =>
                                         Navigator.of(context).pop(true),
-                                    child: const Text('Use offline'),
+                                    child: Text(l10n.t('Use offline')),
                                   ),
                                 ],
                               ),
@@ -641,14 +674,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             if (context.mounted) Navigator.of(context).pop();
                           },
                           icon: const Icon(Icons.logout_rounded, size: 18),
-                          label: const Text('Sign out'),
+                          label: Text(l10n.t('Sign out')),
                         ),
                       ],
                     ],
                   ),
             if (isAdmin)
               client == null
-                  ? const Center(child: Text('Not signed in.'))
+                  ? Center(child: Text(l10n.t('Not signed in.')))
                   : AdminView(state: widget.state),
           ],
         ),
@@ -676,7 +709,7 @@ class _AppTextScaleRow extends StatelessWidget {
           children: [
             Row(
               children: [
-                Expanded(child: Text('Text size', style: style)),
+                Expanded(child: Text(l10n.t('Text size'), style: style)),
                 Text(
                   '${(state.textScale * 100).round()}%',
                   style: style?.copyWith(
@@ -817,7 +850,7 @@ class _AboutCard extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          'A client for OpenTodo servers',
+                          l10n.t('A client for OpenTodo servers'),
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
@@ -828,8 +861,8 @@ class _AboutCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 12),
-              row('Version', version),
-              row('Package', info?.packageName ?? 'com.dw.otda'),
+              row(l10n.t('Version'), version),
+              row(l10n.t('Package'), info?.packageName ?? 'com.dw.otda'),
               const Divider(height: 20),
               InkWell(
                 onTap: () => showLicensePage(
@@ -845,7 +878,7 @@ class _AboutCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          'Open source licences',
+                          l10n.t('Open source licences'),
                           style: theme.textTheme.bodyMedium?.copyWith(
                             fontSize: 13,
                           ),
@@ -963,7 +996,11 @@ class _NotificationsCardState extends State<_NotificationsCard>
     if (!granted) {
       // Refused (or refused before): Android will not show the dialog again, so the
       // only way left is the system settings page.
-      _say('Turn on notifications for Odot in the screen that just opened.');
+      _say(
+        l10n.t(
+          'Turn on notifications for Odot in the screen that just opened.',
+        ),
+      );
       await SystemBridge.openNotificationSettings();
     }
     await _refresh(rearm: true);
@@ -976,7 +1013,7 @@ class _NotificationsCardState extends State<_NotificationsCard>
         final selected = {..._priorities};
         return StatefulBuilder(
           builder: (context, setDialogState) => AlertDialog(
-            title: const Text('Remind for priorities'),
+            title: Text(l10n.t('Remind for priorities')),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -999,13 +1036,13 @@ class _NotificationsCardState extends State<_NotificationsCard>
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Cancel'),
+                child: Text(l10n.t('Cancel')),
               ),
               FilledButton(
                 onPressed: selected.isEmpty
                     ? null
                     : () => Navigator.of(context).pop(selected),
-                child: const Text('Save'),
+                child: Text(l10n.t('Save')),
               ),
             ],
           ),
@@ -1018,11 +1055,11 @@ class _NotificationsCardState extends State<_NotificationsCard>
   }
 
   static String _priorityName(int priority) => switch (priority) {
-    1 => 'Highest',
-    2 => 'High',
-    3 => 'Medium',
-    4 => 'Low',
-    _ => 'No priority',
+    1 => l10n.t('Highest'),
+    2 => l10n.t('High'),
+    3 => l10n.t('Medium'),
+    4 => l10n.t('Low'),
+    _ => l10n.t('No priority'),
   };
 
   Future<void> _pickTime() async {
@@ -1099,8 +1136,8 @@ class _NotificationsCardState extends State<_NotificationsCard>
         SwitchListTile(
           dense: true,
           value: _enabled,
-          title: Text('Remind me about tasks', style: style),
-          subtitle: const Text('A notification at each task\'s time'),
+          title: Text(l10n.t('Remind me about tasks'), style: style),
+          subtitle: Text(l10n.t('A notification at each task\'s time')),
           onChanged: (value) async {
             setState(() => _enabled = value);
             await service.setRemindersEnabled(value);
@@ -1112,9 +1149,14 @@ class _NotificationsCardState extends State<_NotificationsCard>
         SwitchListTile(
           dense: true,
           value: _alarmClock,
-          title: Text('Extra reliable (alarm-clock mode)', style: style),
-          subtitle: const Text(
-            'Fires on time even when the phone is strict about battery. Shows a small alarm icon',
+          title: Text(
+            l10n.t('Extra reliable (alarm-clock mode)'),
+            style: style,
+          ),
+          subtitle: Text(
+            l10n.t(
+              'Fires on time even when the phone is strict about battery. Shows a small alarm icon',
+            ),
           ),
           onChanged: (value) async {
             setState(() => _alarmClock = value);
@@ -1129,7 +1171,7 @@ class _NotificationsCardState extends State<_NotificationsCard>
           child: Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              'SYSTEM ACCESS',
+              l10n.t('SYSTEM ACCESS'),
               style: theme.textTheme.labelSmall?.copyWith(
                 letterSpacing: 1.1,
                 fontWeight: FontWeight.w700,
@@ -1141,10 +1183,12 @@ class _NotificationsCardState extends State<_NotificationsCard>
         ),
         status(
           Icons.notifications_outlined,
-          'Notifications',
+          l10n.t('Notifications'),
           _allowed == null
               ? '…'
-              : (_allowed! ? 'Allowed' : 'Blocked — tap to allow'),
+              : (_allowed!
+                    ? l10n.t('Allowed')
+                    : l10n.t('Blocked — tap to allow')),
           good: _allowed ?? true,
           onTap: _allowed == true
               ? SystemBridge.openNotificationSettings
@@ -1153,20 +1197,24 @@ class _NotificationsCardState extends State<_NotificationsCard>
         divider,
         status(
           Icons.alarm_outlined,
-          'Exact alarms',
+          l10n.t('Exact alarms'),
           _exact == null
               ? '…'
-              : (_exact! ? 'Allowed' : 'Off, reminders may be late'),
+              : (_exact!
+                    ? l10n.t('Allowed')
+                    : l10n.t('Off, reminders may be late')),
           good: _exact ?? true,
           onTap: _exact == true ? null : SystemBridge.openExactAlarmSettings,
         ),
         divider,
         status(
           Icons.battery_saver_outlined,
-          'Battery',
+          l10n.t('Battery'),
           _battery == null
               ? '…'
-              : (_battery! ? 'Unrestricted' : 'Optimised, may delay reminders'),
+              : (_battery!
+                    ? l10n.t('Unrestricted')
+                    : l10n.t('Optimised, may delay reminders')),
           good: _battery ?? true,
           onTap: SystemBridge.openBatterySettings,
         ),
@@ -1174,20 +1222,22 @@ class _NotificationsCardState extends State<_NotificationsCard>
           divider,
           status(
             Icons.restart_alt_rounded,
-            'Autostart (Xiaomi)',
-            'Turn on for Odot',
+            l10n.t('Autostart (Xiaomi)'),
+            l10n.t('Turn on for Odot'),
             onTap: SystemBridge.openAutostart,
           ),
         ],
         divider,
         status(
           Icons.volume_up_outlined,
-          'Sound and pop-up',
+          l10n.t('Sound and pop-up'),
           !_reminderSound
-              ? 'Quiet reminders · sound off in OpenTodo'
+              ? l10n.t('Quiet reminders · sound off in OpenTodo')
               : _sound == null
-              ? 'Reminders channel'
-              : (_sound! ? 'Reminders channel' : 'Off in Android settings'),
+              ? l10n.t('Reminders channel')
+              : (_sound!
+                    ? l10n.t('Reminders channel')
+                    : l10n.t('Off in Android settings')),
           onTap: () => SystemBridge.openChannelSettings(
             ReminderService.channelFor(_reminderSound),
           ),
@@ -1195,10 +1245,12 @@ class _NotificationsCardState extends State<_NotificationsCard>
         divider,
         status(
           Icons.vibration_rounded,
-          'Vibration',
+          l10n.t('Vibration'),
           _vibration == null
               ? '…'
-              : (_vibration! ? 'On' : 'Off in Android settings'),
+              : (_vibration!
+                    ? l10n.t('On')
+                    : l10n.t('Off in Android settings')),
           good: _vibration ?? true,
           onTap: () => SystemBridge.openChannelSettings(
             ReminderService.channelFor(_reminderSound),
@@ -1207,18 +1259,18 @@ class _NotificationsCardState extends State<_NotificationsCard>
         divider,
         status(
           Icons.schedule_rounded,
-          'Time for tasks without one',
+          l10n.t('Time for tasks without one'),
           _time,
           onTap: _pickTime,
         ),
         divider,
         status(
           Icons.flag_outlined,
-          'Remind for priorities',
+          l10n.t('Remind for priorities'),
           _priorities.length >= 5
-              ? 'All priorities'
+              ? l10n.t('All priorities')
               : _priorities.isEmpty
-              ? 'None'
+              ? l10n.t('None')
               : ([
                   for (final p in _priorities.toList()..sort())
                     _priorityName(p),
@@ -1228,8 +1280,10 @@ class _NotificationsCardState extends State<_NotificationsCard>
         divider,
         status(
           Icons.notifications_active_outlined,
-          'Armed reminders',
-          _showArmed ? '$_armed · tap to hide' : '$_armed · tap to show',
+          l10n.t('Armed reminders'),
+          _showArmed
+              ? l10n.t('{v0} · tap to hide', {'v0': _armed})
+              : l10n.t('{v0} · tap to show', {'v0': _armed}),
           onTap: () => setState(() => _showArmed = !_showArmed),
         ),
         if (_showArmed && next.isNotEmpty) ...[
@@ -1239,7 +1293,7 @@ class _NotificationsCardState extends State<_NotificationsCard>
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                'NEXT REMINDERS',
+                l10n.t('NEXT REMINDERS'),
                 style: theme.textTheme.labelSmall?.copyWith(
                   letterSpacing: 1.1,
                   fontWeight: FontWeight.w700,
@@ -1293,8 +1347,10 @@ class _NotificationsCardState extends State<_NotificationsCard>
           divider,
           status(
             Icons.public_off_rounded,
-            'Time zone unknown',
-            'Reminders may fire hours off until the device time zone is available.',
+            l10n.t('Time zone unknown'),
+            l10n.t(
+              'Reminders may fire hours off until the device time zone is available.',
+            ),
             good: false,
           ),
         ],
@@ -1302,7 +1358,7 @@ class _NotificationsCardState extends State<_NotificationsCard>
           divider,
           status(
             Icons.error_outline_rounded,
-            'Last error',
+            l10n.t('Last error'),
             service.lastError!,
             good: false,
           ),
@@ -1311,7 +1367,7 @@ class _NotificationsCardState extends State<_NotificationsCard>
           divider,
           status(
             Icons.widgets_outlined,
-            'Widget error',
+            l10n.t('Widget error'),
             widget.state.widgetError!,
             good: false,
           ),
@@ -1320,8 +1376,8 @@ class _NotificationsCardState extends State<_NotificationsCard>
         inset(
           SettingsAction(
             icon: Icons.science_outlined,
-            title: 'Tests & diagnostics',
-            subtitle: 'Notification, alarm and log checks',
+            title: l10n.t('Tests & diagnostics'),
+            subtitle: l10n.t('Notification, alarm and log checks'),
             trailing: AnimatedRotation(
               turns: _showDiagnostics ? 0.5 : 0,
               duration: const Duration(milliseconds: 180),
@@ -1338,26 +1394,35 @@ class _NotificationsCardState extends State<_NotificationsCard>
           divider,
           action(
             Icons.notification_add_outlined,
-            'Show a test notification now',
-            'Proves the permission and the sound',
+            l10n.t('Show a test notification now'),
+            l10n.t('Proves the permission and the sound'),
             () async {
               _say(await service.sendTestNow(sound: _reminderSound));
               await _refresh();
             },
           ),
-          action(Icons.alarm_outlined, 'Test in 1 minute', 'Goes through the alarm clock. Lock the phone and swipe the app away', () async {
-            _say(
-              await service.scheduleTest(
-                const Duration(minutes: 1),
-                sound: _reminderSound,
-              ),
-            );
-            await _refresh();
-          }),
+          action(
+            Icons.alarm_outlined,
+            l10n.t('Test in 1 minute'),
+            l10n.t(
+              'Goes through the alarm clock. Lock the phone and swipe the app away',
+            ),
+            () async {
+              _say(
+                await service.scheduleTest(
+                  const Duration(minutes: 1),
+                  sound: _reminderSound,
+                ),
+              );
+              await _refresh();
+            },
+          ),
           action(
             Icons.copy_all_outlined,
-            'Copy debug log',
-            'Permissions, what is armed, and recent events. Paste it to share',
+            l10n.t('Copy debug log'),
+            l10n.t(
+              'Permissions, what is armed, and recent events. Paste it to share',
+            ),
             () async {
               var report = await service.debugReport();
               // The project rows are the evidence for "the same project twice":
@@ -1367,24 +1432,28 @@ class _NotificationsCardState extends State<_NotificationsCard>
               }
               await Clipboard.setData(ClipboardData(text: report));
               _say(
-                'Copied ${report.split('\n').length} lines to the clipboard.',
+                l10n.t('Copied {v0} lines to the clipboard.', {
+                  'v0': report.split('\n').length,
+                }),
               );
             },
           ),
           action(
             Icons.delete_sweep_outlined,
-            'Clear debug log',
-            'Start fresh before a test',
+            l10n.t('Clear debug log'),
+            l10n.t('Start fresh before a test'),
             () async {
               await DebugLog.clear();
-              _say('Log cleared.');
+              _say(l10n.t('Log cleared.'));
             },
           ),
           if (repo != null)
             action(
               Icons.task_alt_outlined,
-              'Test with a real task in 2 minutes',
-              'Creates a task, arms it, and lets you try Complete and Snooze',
+              l10n.t('Test with a real task in 2 minutes'),
+              l10n.t(
+                'Creates a task, arms it, and lets you try Complete and Snooze',
+              ),
               () async {
                 _say(await service.createRealTest(repo));
                 await widget.state.afterDataChanged();
@@ -1535,7 +1604,7 @@ class _WidgetCardState extends State<_WidgetCard> {
           ),
         ),
         slider(
-          label: 'Text size',
+          label: l10n.t('Text size'),
           value: '${s.textScalePct}%',
           current: s.textScalePct.toDouble(),
           min: WidgetSettings.minTextScale.toDouble(),
@@ -1547,29 +1616,29 @@ class _WidgetCardState extends State<_WidgetCard> {
         ),
         divider,
         SettingsChoiceRow(
-          label: 'Row spacing',
+          label: l10n.t('Row spacing'),
           value: s.density,
-          options: const {
-            'compact': 'Compact',
-            'standard': 'Standard',
-            'roomy': 'Roomy',
+          options: {
+            'compact': l10n.t('Compact'),
+            'standard': l10n.t('Standard'),
+            'roomy': l10n.t('Roomy'),
           },
           onChanged: (v) => _change(s.copyWith(density: v)),
         ),
         divider,
         SettingsChoiceRow(
-          label: 'Widget theme',
+          label: l10n.t('Widget theme'),
           value: s.theme,
-          options: const {
-            'system': 'Follow the phone',
-            'light': 'Light',
-            'dark': 'Dark',
+          options: {
+            'system': l10n.t('Follow the phone'),
+            'light': l10n.t('Light'),
+            'dark': l10n.t('Dark'),
           },
           onChanged: (v) => _change(s.copyWith(theme: v)),
         ),
         divider,
         slider(
-          label: 'Background opacity',
+          label: l10n.t('Background opacity'),
           value: '${s.backgroundPct}%',
           current: s.backgroundPct.toDouble(),
           min: WidgetSettings.minBackground.toDouble(),
@@ -1582,22 +1651,22 @@ class _WidgetCardState extends State<_WidgetCard> {
         ),
         divider,
         toggle(
-          'Section headings',
-          'Overdue, Today, Tomorrow…',
+          l10n.t('Section headings'),
+          l10n.t('Overdue, Today, Tomorrow…'),
           s.showSections,
           (v) => s.copyWith(showSections: v),
         ),
         divider,
         toggle(
-          'Due time and date',
-          'At the right of each task',
+          l10n.t('Due time and date'),
+          l10n.t('At the right of each task'),
           s.showDue,
           (v) => s.copyWith(showDue: v),
         ),
         divider,
         toggle(
-          'Completed tasks',
-          'Keep ticked-off tasks in the list',
+          l10n.t('Completed tasks'),
+          l10n.t('Keep ticked-off tasks in the list'),
           s.showCompleted,
           (v) => s.copyWith(showCompleted: v),
         ),
@@ -1605,13 +1674,15 @@ class _WidgetCardState extends State<_WidgetCard> {
         ListTile(
           dense: true,
           leading: Icon(Icons.restart_alt, size: 18, color: scheme.primary),
-          title: Text('Reset widget look', style: style),
+          title: Text(l10n.t('Reset widget look'), style: style),
           onTap: _loaded ? () => _change(const WidgetSettings()) : null,
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           child: Text(
-            'Applies to every Odot widget on this phone. Changes show on the home screen right away.',
+            l10n.t(
+              'Applies to every Odot widget on this phone. Changes show on the home screen right away.',
+            ),
             style: theme.textTheme.bodySmall?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
@@ -1634,111 +1705,105 @@ class _WidgetCardState extends State<_WidgetCard> {
 /// OpenTodo. Each is listed in its own language, so the list can be read
 /// whatever the app currently says.
 ///
-/// Marked experimental on purpose: the runtime and the translations are
-/// complete, but most screens are still English strings that never reach `t()`,
-/// so a translated language shows a mix until the screens are extracted
-/// (docs/localization.md). The marker comes off when that is done.
-class _LanguageRow extends StatelessWidget {
-  const _LanguageRow({required this.state});
+/// Keep experimental until the owner approves removing the marker.
+class LanguageRow extends StatelessWidget {
+  const LanguageRow({super.key, required this.state});
 
   final AppState state;
-
-  static Map<String, String> get _options => <String, String>{
-    'system': 'System (${nativeName(currentLanguage)})',
-    for (final language in shipped)
-      if (language.code != 'en') language.code: language.name,
-  };
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final style = theme.textTheme.bodyMedium?.copyWith(fontSize: 13);
-    final value = state.languageChoice;
     return AnimatedBuilder(
-      animation: state,
-      builder: (context, _) => InkWell(
-        onTap: () async {
-          final chosen = await showModalBottomSheet<String>(
-            context: context,
-            showDragHandle: true,
-            builder: (context) => SafeArea(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final entry in _options.entries)
-                    ListTile(
-                      title: Text(entry.value),
-                      trailing: entry.key == value
-                          ? Icon(
-                              Icons.check_rounded,
-                              color: theme.colorScheme.primary,
-                            )
-                          : null,
-                      onTap: () => Navigator.of(context).pop(entry.key),
-                    ),
-                  const SizedBox(height: 8),
-                ],
-              ),
-            ),
-          );
-          if (chosen != null) await state.setLanguage(chosen);
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            children: [
-              Expanded(
-                flex: 5,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
+      animation: Listenable.merge([state, l10n.languageVersion]),
+      builder: (context, _) {
+        final value = state.languageChoice;
+        final options = l10n.languageOptions();
+        return InkWell(
+          onTap: () async {
+            final chosen = await showModalBottomSheet<String>(
+              context: context,
+              showDragHandle: true,
+              builder: (context) => SafeArea(
+                child: ListView(
+                  shrinkWrap: true,
                   children: [
-                    Text(
-                      'Experimental',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.tertiary,
-                        fontWeight: FontWeight.w700,
-                        fontVariations: alloWeightOrNull(FontWeight.w700),
-                        letterSpacing: 0.6,
+                    for (final entry in options.entries)
+                      ListTile(
+                        title: Text(entry.value),
+                        trailing: entry.key == value
+                            ? Icon(
+                                Icons.check_rounded,
+                                color: theme.colorScheme.primary,
+                              )
+                            : null,
+                        onTap: () => Navigator.of(context).pop(entry.key),
                       ),
-                    ),
-                    Text(
-                      'Language',
-                      style: style,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    const SizedBox(height: 8),
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 6,
-                child: Text(
-                  _options[value] ?? value,
-                  textAlign: TextAlign.right,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: style?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w600,
-                    fontVariations: alloWeightOrNull(FontWeight.w600),
+            );
+            if (chosen != null) await state.setLanguage(chosen);
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 5,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        l10n.t('Experimental'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.tertiary,
+                          fontWeight: FontWeight.w700,
+                          fontVariations: alloWeightOrNull(FontWeight.w700),
+                          letterSpacing: 0.6,
+                        ),
+                      ),
+                      Text(
+                        l10n.t('Language'),
+                        style: style,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
                 ),
-              ),
-              const SizedBox(width: 6),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 18,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: 18),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 6,
+                  child: Text(
+                    options[value] ?? value,
+                    textAlign: TextAlign.right,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: style?.copyWith(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.w600,
+                      fontVariations: alloWeightOrNull(FontWeight.w600),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 18),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -1942,7 +2007,7 @@ class _FontPreview extends StatelessWidget {
             ),
             const SizedBox(height: 3),
             Text(
-              'Main · 24 tasks · P1 · 1h 30m',
+              l10n.t('Main · 24 tasks · P1 · 1h 30m'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: sample(
@@ -1983,16 +2048,16 @@ class _AccentRow extends StatelessWidget {
 
   final AppState state;
 
-  static const _accents = <String?, String>{
-    null: 'Instance',
-    '#5B5BD6': 'Indigo',
-    '#3E8BE0': 'Blue',
-    '#14B8A6': 'Teal',
-    '#22C55E': 'Green',
-    '#F59E0B': 'Amber',
-    '#EF4444': 'Red',
-    '#EC4899': 'Pink',
-    '#8B5CF6': 'Violet',
+  static Map<String?, String> get _accents => {
+    null: l10n.t('Instance'),
+    '#5B5BD6': l10n.t('Indigo'),
+    '#3E8BE0': l10n.t('Blue'),
+    '#14B8A6': l10n.t('Teal'),
+    '#22C55E': l10n.t('Green'),
+    '#F59E0B': l10n.t('Amber'),
+    '#EF4444': l10n.t('Red'),
+    '#EC4899': l10n.t('Pink'),
+    '#8B5CF6': l10n.t('Violet'),
   };
 
   @override
@@ -2004,7 +2069,7 @@ class _AccentRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Accent', style: style),
+          Text(l10n.t('Accent'), style: style),
           const SizedBox(height: 8),
           SizedBox(
             height: 40,
@@ -2086,14 +2151,15 @@ class _AppLockCardState extends State<_AppLockCard> {
         if (!await AppLock.instance.canAuthenticate()) {
           if (mounted) {
             setState(
-              () => _error =
-                  'Set a screen lock on this device first, then try again.',
+              () => _error = l10n.t(
+                'Set a screen lock on this device first, then try again.',
+              ),
             );
           }
           return;
         }
         final result = await AppLock.instance.authenticate(
-          reason: 'Turn on Odot app lock',
+          reason: l10n.t('Turn on Odot app lock'),
         );
         if (!result.ok) {
           if (mounted) setState(() => _error = result.error);
@@ -2102,7 +2168,7 @@ class _AppLockCardState extends State<_AppLockCard> {
         await widget.state.setAppLockEnabled(true, lock: false);
       } else {
         final result = await AppLock.instance.authenticate(
-          reason: 'Turn off Odot app lock',
+          reason: l10n.t('Turn off Odot app lock'),
         );
         if (!result.ok) {
           if (mounted) setState(() => _error = result.error);
@@ -2138,7 +2204,7 @@ class _AppLockCardState extends State<_AppLockCard> {
                     : theme.colorScheme.onSurfaceVariant,
               ),
               title: Text(
-                'App lock',
+                l10n.t('App lock'),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                   fontVariations: alloWeightOrNull(FontWeight.w600),
@@ -2146,18 +2212,27 @@ class _AppLockCardState extends State<_AppLockCard> {
               ),
               subtitle: Text(
                 enabled
-                    ? 'On — asks after ${widget.state.appLockDelay.inSeconds == 0 ? 'leaving' : '${widget.state.appLockDelay.inSeconds}s'} away, or on a fresh start.'
-                    : 'Off — Odot opens without an authentication prompt.',
+                    ? l10n.t(
+                        'On — asks after {v0} away, or on a fresh start.',
+                        {
+                          'v0': widget.state.appLockDelay.inSeconds == 0
+                              ? 'leaving'
+                              : '${widget.state.appLockDelay.inSeconds}s',
+                        },
+                      )
+                    : l10n.t(
+                        'Off — Odot opens without an authentication prompt.',
+                      ),
               ),
               value: enabled,
               onChanged: _busy ? null : _toggle,
             ),
             if (enabled) ...[
               SettingsChoiceRow(
-                label: 'Lock after',
+                label: l10n.t('Lock after'),
                 value: '${widget.state.appLockDelay.inSeconds}',
-                options: const {
-                  '0': 'Immediately',
+                options: {
+                  '0': l10n.t('Immediately'),
                   '30': '30 seconds',
                   '60': '1 minute',
                   '300': '5 minutes',
@@ -2168,22 +2243,24 @@ class _AppLockCardState extends State<_AppLockCard> {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 dense: true,
-                title: const Text('Hide content in recents'),
-                subtitle: const Text(
-                  'Uses FLAG_SECURE for the task-switcher thumbnail',
+                title: Text(l10n.t('Hide content in recents')),
+                subtitle: Text(
+                  l10n.t('Uses FLAG_SECURE for the task-switcher thumbnail'),
                 ),
                 value: widget.state.hideRecents,
                 onChanged: widget.state.setHideRecents,
               ),
               SettingsAction(
                 icon: Icons.lock_rounded,
-                title: 'Lock now',
-                subtitle: 'Require authentication again',
+                title: l10n.t('Lock now'),
+                subtitle: l10n.t('Require authentication again'),
                 onTap: _busy ? null : AppLock.instance.lockNow,
               ),
             ],
             Text(
-              'This locks the app interface. End-to-end encryption stays unlocked in the background so sync and reminders keep working.',
+              l10n.t(
+                'This locks the app interface. End-to-end encryption stays unlocked in the background so sync and reminders keep working.',
+              ),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -2294,15 +2371,16 @@ class _TwoFactorCardState extends State<_TwoFactorCard> {
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
-        title: const Text('Add this key to your authenticator'),
+        title: Text(l10n.t('Add this key to your authenticator')),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'In your authenticator app choose "enter a setup key", then type the six-digit '
-                'code it shows.',
+              Text(
+                l10n.t(
+                  'In your authenticator app choose "enter a setup key", then type the six-digit code it shows.',
+                ),
               ),
               const SizedBox(height: 14),
               SelectableText(
@@ -2315,15 +2393,17 @@ class _TwoFactorCardState extends State<_TwoFactorCard> {
                   await Clipboard.setData(
                     ClipboardData(text: enrolment.secret),
                   );
-                  _say('Key copied');
+                  _say(l10n.t('Key copied'));
                 },
-                child: const Text('Copy key'),
+                child: Text(l10n.t('Copy key')),
               ),
               TextField(
                 controller: code,
                 autofocus: true,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Six-digit code'),
+                decoration: InputDecoration(
+                  labelText: l10n.t('Six-digit code'),
+                ),
               ),
               ValueListenableBuilder<String?>(
                 valueListenable: error,
@@ -2345,7 +2425,7 @@ class _TwoFactorCardState extends State<_TwoFactorCard> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(l10n.t('Cancel')),
           ),
           ValueListenableBuilder<bool>(
             valueListenable: busy,
@@ -2369,7 +2449,7 @@ class _TwoFactorCardState extends State<_TwoFactorCard> {
                         busy.value = false;
                       }
                     },
-              child: Text(working ? 'Checking…' : 'Turn on'),
+              child: Text(working ? l10n.t('Checking…') : l10n.t('Turn on')),
             ),
           ),
         ],
@@ -2386,14 +2466,16 @@ class _TwoFactorCardState extends State<_TwoFactorCard> {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Save your recovery codes'),
+        title: Text(l10n.t('Save your recovery codes')),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Shown once. Each code signs you in if the authenticator is lost.',
+              Text(
+                l10n.t(
+                  'Shown once. Each code signs you in if the authenticator is lost.',
+                ),
               ),
               const SizedBox(height: 12),
               SelectableText(
@@ -2411,13 +2493,13 @@ class _TwoFactorCardState extends State<_TwoFactorCard> {
           TextButton(
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: codes.join('\n')));
-              _say('Recovery codes copied');
+              _say(l10n.t('Recovery codes copied'));
             },
-            child: const Text('Copy all'),
+            child: Text(l10n.t('Copy all')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('I saved them'),
+            child: Text(l10n.t('I saved them')),
           ),
         ],
       ),
@@ -2447,19 +2529,20 @@ class _TwoFactorCardState extends State<_TwoFactorCard> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Turn off two-factor authentication?'),
-        content: const Text(
-          'Signing in will need only the password. Remembered browsers and recovery codes stop '
-          'working.',
+        title: Text(l10n.t('Turn off two-factor authentication?')),
+        content: Text(
+          l10n.t(
+            'Signing in will need only the password. Remembered browsers and recovery codes stop working.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep it'),
+            child: Text(l10n.t('Keep it')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Turn off'),
+            child: Text(l10n.t('Turn off')),
           ),
         ],
       ),
@@ -2468,13 +2551,13 @@ class _TwoFactorCardState extends State<_TwoFactorCard> {
     setState(() => _busy = true);
     try {
       await _sensitive(() => _service.disable(client));
-      _say('Two-factor authentication is off');
+      _say(l10n.t('Two-factor authentication is off'));
       await _load();
     } on ApiException catch (e) {
       if (e.code != 'cancelled') {
         _say(
           e.code == 'mfa_required_by_policy'
-              ? 'The server owner requires it for this account.'
+              ? l10n.t('The server owner requires it for this account.')
               : _explain(e),
         );
       }
@@ -2498,12 +2581,14 @@ class _TwoFactorCardState extends State<_TwoFactorCard> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Remembered browsers'),
+          title: Text(l10n.t('Remembered browsers')),
           content: SizedBox(
             width: 420,
             child: devices.isEmpty
-                ? const Text(
-                    'None. A browser that ticked "trust this device" will appear here.',
+                ? Text(
+                    l10n.t(
+                      'None. A browser that ticked "trust this device" will appear here.',
+                    ),
                   )
                 : ListView(
                     shrinkWrap: true,
@@ -2513,16 +2598,19 @@ class _TwoFactorCardState extends State<_TwoFactorCard> {
                           contentPadding: EdgeInsets.zero,
                           title: Text(
                             device.userAgent.isEmpty
-                                ? 'Unknown browser'
+                                ? l10n.t('Unknown browser')
                                 : device.userAgent,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                           subtitle: Text(
-                            'Added ${_day(device.createdAt)} · expires ${_day(device.expiresAt)}',
+                            l10n.t('Added {v0} · expires {v1}', {
+                              'v0': _day(device.createdAt),
+                              'v1': _day(device.expiresAt),
+                            }),
                           ),
                           trailing: IconButton(
-                            tooltip: 'Forget this browser',
+                            tooltip: l10n.t('Forget this browser'),
                             icon: const Icon(Icons.close_rounded, size: 18),
                             onPressed: () async {
                               try {
@@ -2555,11 +2643,11 @@ class _TwoFactorCardState extends State<_TwoFactorCard> {
                     if (e.code != 'cancelled') _say(_explain(e));
                   }
                 },
-                child: const Text('Forget all'),
+                child: Text(l10n.t('Forget all')),
               ),
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Close'),
+              child: Text(l10n.t('Close')),
             ),
           ],
         ),
@@ -2574,12 +2662,16 @@ class _TwoFactorCardState extends State<_TwoFactorCard> {
   }
 
   String _explain(ApiException e) => switch (e.code) {
-    'mfa_code_invalid' => 'That code did not match. Check the phone\'s clock.',
-    'mfa_already_enrolled' => 'Two-factor authentication is already on.',
-    'mfa_not_enrolled' => 'Two-factor authentication is not on.',
-    'reauth_required' => 'Confirm your password to continue.',
-    'rate_limited' => 'Too many attempts. Wait a minute.',
-    'invalid_input' => 'That was not accepted. Try again.',
+    'mfa_code_invalid' => l10n.t(
+      'That code did not match. Check the phone\'s clock.',
+    ),
+    'mfa_already_enrolled' => l10n.t(
+      'Two-factor authentication is already on.',
+    ),
+    'mfa_not_enrolled' => l10n.t('Two-factor authentication is not on.'),
+    'reauth_required' => l10n.t('Confirm your password to continue.'),
+    'rate_limited' => l10n.t('Too many attempts. Wait a minute.'),
+    'invalid_input' => l10n.t('That was not accepted. Try again.'),
     _ => e.message,
   };
 
@@ -2620,14 +2712,17 @@ class _TwoFactorCardState extends State<_TwoFactorCard> {
               const SizedBox(width: 9),
               Expanded(
                 child: Text(
-                  'Two-factor authentication',
+                  l10n.t('Two-factor authentication'),
                   style: style?.copyWith(
                     fontWeight: FontWeight.w600,
                     fontVariations: alloWeightOrNull(FontWeight.w600),
                   ),
                 ),
               ),
-              SettingsStatusBadge(text: on ? 'On' : 'Off', good: on),
+              SettingsStatusBadge(
+                text: on ? l10n.t('On') : l10n.t('Off'),
+                good: on,
+              ),
             ],
           ),
           const SizedBox(height: 6),
@@ -2635,9 +2730,9 @@ class _TwoFactorCardState extends State<_TwoFactorCard> {
             on
                 ? '${status!.recoveryCodesRemaining} recovery code'
                       '${status.recoveryCodesRemaining == 1 ? '' : 's'} left. '
-                      '${status.required ? 'The server owner requires it.' : 'Optional for this account.'}'
+                      '${status.required ? l10n.t('The server owner requires it.') : l10n.t('Optional for this account.')}'
                 : 'A six-digit code from an authenticator app, asked for after the password. '
-                      '${status?.required == true ? 'The server owner requires it.' : 'Optional for this account.'}',
+                      '${status?.required == true ? l10n.t('The server owner requires it.') : l10n.t('Optional for this account.')}',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -2655,30 +2750,33 @@ class _TwoFactorCardState extends State<_TwoFactorCard> {
           if (!on)
             SettingsAction(
               icon: Icons.shield_outlined,
-              title: _busy ? 'Starting…' : 'Turn on two-factor authentication',
-              subtitle: 'Ask for a code after your password',
+              title: _busy
+                  ? l10n.t('Starting…')
+                  : l10n.t('Turn on two-factor authentication'),
+              subtitle: l10n.t('Ask for a code after your password'),
               onTap: _busy ? null : _turnOn,
             )
           else ...[
             SettingsAction(
               icon: Icons.password_rounded,
-              title: 'New recovery codes',
-              subtitle:
-                  'Replace all ${status!.recoveryCodesRemaining} remaining codes',
+              title: l10n.t('New recovery codes'),
+              subtitle: l10n.t('Replace all {v0} remaining codes', {
+                'v0': status!.recoveryCodesRemaining,
+              }),
               onTap: _busy ? null : _regenerate,
             ),
             Divider(height: 1, color: theme.colorScheme.cardBorder),
             SettingsAction(
               icon: Icons.devices_rounded,
-              title: 'Remembered browsers',
-              subtitle: 'Review devices that skip the code',
+              title: l10n.t('Remembered browsers'),
+              subtitle: l10n.t('Review devices that skip the code'),
               onTap: _busy ? null : _devices,
             ),
             Divider(height: 1, color: theme.colorScheme.cardBorder),
             SettingsAction(
               icon: Icons.shield_outlined,
-              title: 'Turn off two-factor authentication',
-              subtitle: 'Return to password-only sign-in',
+              title: l10n.t('Turn off two-factor authentication'),
+              subtitle: l10n.t('Return to password-only sign-in'),
               destructive: true,
               onTap: _busy ? null : _turnOff,
             ),

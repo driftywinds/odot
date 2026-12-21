@@ -14,6 +14,17 @@ void main() {
   });
 
   group('locale resolution', () {
+    test('System names the device language independently of the app', () {
+      addTearDown(() => applyCatalog('en', 'en', const {}));
+      applyCatalog('zh', 'zh', const {'System ({language})': '系统（{language}）'});
+      expect(languageOptions()['system'], '系统（English）');
+      expect(languageOptions()['en'], 'English');
+      deviceLanguages = ['fr-CA'];
+      expect(languageOptions()['system'], '系统（Français）');
+      expect(currentLanguage, 'zh');
+      expect(intlLocale('zh', ['en-US']), 'zh');
+    });
+
     test('a chosen language wins over the device', () {
       expect(resolveLanguage('de', ['fr-FR', 'en']), 'de');
       expect(intlLocale('de', ['fr-FR', 'en']), 'de');

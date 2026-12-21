@@ -5,7 +5,7 @@ import '../api/api_exception.dart';
 import '../app_state.dart';
 import '../auth/auth_service.dart';
 import '../diagnostics.dart';
-import '../i18n/catalog.dart' show t;
+import '../i18n/catalog.dart' as l10n;
 import 'font_variations.dart';
 import 'format.dart';
 import 'theme.dart';
@@ -102,16 +102,19 @@ class _ConnectScreenState extends State<ConnectScreen> {
   }
 
   String _explain(ApiException e) => switch (e.code) {
-    'invalid_credentials' => 'That email or password is wrong.',
-    'mfa_code_invalid' => 'That code is not valid.',
-    'mfa_challenge_invalid' => 'The sign-in timed out. Start again.',
-    'unauthorized' => 'The server did not accept this token.',
-    'insufficient_scope' => 'This token is not allowed to read the account.',
-    'rate_limited' => 'Too many attempts. Wait a minute.',
+    'invalid_credentials' => l10n.t('That email or password is wrong.'),
+    'mfa_code_invalid' => l10n.t('That code is not valid.'),
+    'mfa_challenge_invalid' => l10n.t('The sign-in timed out. Start again.'),
+    'unauthorized' => l10n.t('The server did not accept this token.'),
+    'insufficient_scope' => l10n.t(
+      'This token is not allowed to read the account.',
+    ),
+    'rate_limited' => l10n.t('Too many attempts. Wait a minute.'),
     'invalid_server' || 'insecure_server' => e.message,
-    'network' || 'timeout' =>
+    'network' || 'timeout' => l10n.t(
       'Could not reach the server. Check the address and your connection.',
-    'not_found' => 'That address is not an OpenTodo server.',
+    ),
+    'not_found' => l10n.t('That address is not an OpenTodo server.'),
     _ => e.message,
   };
 
@@ -168,38 +171,40 @@ class _ConnectScreenState extends State<ConnectScreen> {
     final choice = await showDialog<LocalLoginChoice>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('This device has local tasks'),
+        title: Text(l10n.t('This device has local tasks')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Choose what should happen before the first sync.'),
+            Text(l10n.t('Choose what should happen before the first sync.')),
             const SizedBox(height: 12),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.merge_rounded),
-              title: const Text('Merge this device with the server'),
-              subtitle: const Text(
-                'Keep both; the field-level clock resolves duplicates.',
+              title: Text(l10n.t('Merge this device with the server')),
+              subtitle: Text(
+                l10n.t('Keep both; the field-level clock resolves duplicates.'),
               ),
               onTap: () => Navigator.of(context).pop(LocalLoginChoice.merge),
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.cloud_download_rounded),
-              title: const Text('Use the server’s data'),
-              subtitle: const Text(
-                'Discard the local tasks and open the server copy.',
+              title: Text(l10n.t('Use the server’s data')),
+              subtitle: Text(
+                l10n.t('Discard the local tasks and open the server copy.'),
               ),
               onTap: () =>
                   Navigator.of(context).pop(LocalLoginChoice.replaceLocal),
             ),
-            const ListTile(
+            ListTile(
               contentPadding: EdgeInsets.zero,
               enabled: false,
-              leading: Icon(Icons.cloud_upload_rounded),
-              title: Text('Replace the server with this device'),
+              leading: const Icon(Icons.cloud_upload_rounded),
+              title: Text(l10n.t('Replace the server with this device')),
               subtitle: Text(
-                'Not available yet: safely deleting a whole server account is not an atomic API operation.',
+                l10n.t(
+                  'Not available yet: safely deleting a whole server account is not an atomic API operation.',
+                ),
               ),
             ),
           ],
@@ -210,7 +215,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
               widget.state.cancelLocalSignIn();
               Navigator.of(context).pop();
             },
-            child: const Text('Cancel'),
+            child: Text(l10n.t('Cancel')),
           ),
         ],
       ),
@@ -236,7 +241,10 @@ class _ConnectScreenState extends State<ConnectScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Debug logs copied (${report.length} characters). Paste them into the issue.',
+            l10n.t(
+              'Debug logs copied ({v0} characters). Paste them into the issue.',
+              {'v0': report.length},
+            ),
           ),
         ),
       );
@@ -246,12 +254,12 @@ class _ConnectScreenState extends State<ConnectScreen> {
       await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Debug logs'),
+          title: Text(l10n.t('Debug logs')),
           content: SingleChildScrollView(child: SelectableText(report)),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Close'),
+              child: Text(l10n.t('Close')),
             ),
           ],
         ),
@@ -308,8 +316,11 @@ class _ConnectScreenState extends State<ConnectScreen> {
                     const SizedBox(height: 20),
                     Text(
                       connected
-                          ? 'Connected to ${_origin!.host} · ${serverVersionLabel(_info!.version)}'
-                          : t('Your tasks, your server.'),
+                          ? l10n.t('Connected to {v0} · {v1}', {
+                              'v0': _origin!.host,
+                              'v1': serverVersionLabel(_info!.version),
+                            })
+                          : l10n.t('Your tasks, your server.'),
                       style: connected
                           ? theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w600,
@@ -328,7 +339,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
                           key: const ValueKey('copy-diagnostics'),
                           onPressed: _copyDiagnostics,
                           icon: const Icon(Icons.copy_all_rounded, size: 18),
-                          label: const Text('Copy debug logs'),
+                          label: Text(l10n.t('Copy debug logs')),
                         ),
                       ),
                     const SizedBox(height: 16),
@@ -388,10 +399,12 @@ class _ConnectScreenState extends State<ConnectScreen> {
                           TextButton.icon(
                             onPressed: _busy ? null : _useOffline,
                             icon: const Icon(Icons.cloud_off_rounded, size: 18),
-                            label: const Text('Use the app offline'),
+                            label: Text(l10n.t('Use the app offline')),
                           ),
                           Text(
-                            'No server needed. Everything stays on this device; you can sign in later and choose what to do with the data.',
+                            l10n.t(
+                              'No server needed. Everything stays on this device; you can sign in later and choose what to do with the data.',
+                            ),
                             textAlign: TextAlign.center,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
@@ -416,10 +429,10 @@ class _ConnectScreenState extends State<ConnectScreen> {
       keyboardType: TextInputType.url,
       textInputAction: TextInputAction.go,
       autofillHints: const [AutofillHints.url],
-      decoration: const InputDecoration(
-        labelText: 'Server address',
+      decoration: InputDecoration(
+        labelText: l10n.t('Server address'),
         hintText: 'todo.example.com',
-        prefixIcon: Icon(Icons.dns_outlined),
+        prefixIcon: const Icon(Icons.dns_outlined),
       ),
       onSubmitted: (_) => _connect(),
     ),
@@ -449,21 +462,24 @@ class _ConnectScreenState extends State<ConnectScreen> {
     const SizedBox(height: 12),
     FilledButton(
       onPressed: _busy ? null : _connect,
-      child: _busy ? const _Spinner() : const Text('Connect'),
+      child: _busy ? const _Spinner() : Text(l10n.t('Connect')),
     ),
   ];
 
   List<Widget> _credentialStep() {
     if (_challenge != null) {
       return [
-        Text('Two-factor code', style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          l10n.t('Two-factor code'),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         const SizedBox(height: 8),
         TextField(
           controller: _code,
           autofocus: true,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            labelText: 'Authenticator code or recovery code',
+          decoration: InputDecoration(
+            labelText: l10n.t('Authenticator code or recovery code'),
           ),
           onSubmitted: (_) => _submitCode(),
         ),
@@ -471,14 +487,14 @@ class _ConnectScreenState extends State<ConnectScreen> {
         CheckboxListTile(
           value: _remember,
           onChanged: (v) => setState(() => _remember = v ?? false),
-          title: const Text('Trust this device for 30 days'),
+          title: Text(l10n.t('Trust this device for 30 days')),
           contentPadding: EdgeInsets.zero,
           controlAffinity: ListTileControlAffinity.leading,
         ),
         const SizedBox(height: 8),
         FilledButton(
           onPressed: _busy ? null : _submitCode,
-          child: _busy ? const _Spinner() : const Text('Verify'),
+          child: _busy ? const _Spinner() : Text(l10n.t('Verify')),
         ),
       ];
     }
@@ -504,7 +520,9 @@ class _ConnectScreenState extends State<ConnectScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Not encrypted: this server uses plain HTTP. Use it only on a trusted local network.',
+                  l10n.t(
+                    'Not encrypted: this server uses plain HTTP. Use it only on a trusted local network.',
+                  ),
                   style: TextStyle(color: theme.colorScheme.onErrorContainer),
                 ),
               ),
@@ -512,16 +530,16 @@ class _ConnectScreenState extends State<ConnectScreen> {
           ),
         ),
       SegmentedButton<bool>(
-        segments: const [
+        segments: [
           ButtonSegment(
             value: false,
-            label: Text('Password'),
-            icon: Icon(Icons.password),
+            label: Text(l10n.t('Password')),
+            icon: const Icon(Icons.password),
           ),
           ButtonSegment(
             value: true,
-            label: Text('API token'),
-            icon: Icon(Icons.key),
+            label: Text(l10n.t('API token')),
+            icon: const Icon(Icons.key),
           ),
         ],
         selected: {_useToken},
@@ -539,9 +557,9 @@ class _ConnectScreenState extends State<ConnectScreen> {
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.email],
-          decoration: const InputDecoration(
-            labelText: 'Email',
-            prefixIcon: Icon(Icons.mail_outline_rounded),
+          decoration: InputDecoration(
+            labelText: l10n.t('Email'),
+            prefixIcon: const Icon(Icons.mail_outline_rounded),
           ),
         ),
         const SizedBox(height: 12),
@@ -552,16 +570,16 @@ class _ConnectScreenState extends State<ConnectScreen> {
           enableSuggestions: false,
           textInputAction: TextInputAction.done,
           autofillHints: const [AutofillHints.password],
-          decoration: const InputDecoration(
-            labelText: 'Password',
-            prefixIcon: Icon(Icons.lock_outline_rounded),
+          decoration: InputDecoration(
+            labelText: l10n.t('Password'),
+            prefixIcon: const Icon(Icons.lock_outline_rounded),
           ),
           onSubmitted: (_) => _signInPassword(),
         ),
         const SizedBox(height: 12),
         FilledButton(
           onPressed: _busy ? null : _signInPassword,
-          child: _busy ? const _Spinner() : const Text('Sign in'),
+          child: _busy ? const _Spinner() : Text(l10n.t('Sign in')),
         ),
       ] else ...[
         TextField(
@@ -569,18 +587,18 @@ class _ConnectScreenState extends State<ConnectScreen> {
           autocorrect: false,
           enableSuggestions: false,
           obscureText: true,
-          decoration: const InputDecoration(
-            labelText: 'API token',
+          decoration: InputDecoration(
+            labelText: l10n.t('API token'),
             hintText: 'ot_…',
-            helperText: 'Settings → Integrations → API tokens',
-            prefixIcon: Icon(Icons.key_rounded),
+            helperText: l10n.t('Settings → Integrations → API tokens'),
+            prefixIcon: const Icon(Icons.key_rounded),
           ),
           onSubmitted: (_) => _signInToken(),
         ),
         const SizedBox(height: 12),
         FilledButton(
           onPressed: _busy ? null : _signInToken,
-          child: _busy ? const _Spinner() : const Text('Use token'),
+          child: _busy ? const _Spinner() : Text(l10n.t('Use token')),
         ),
       ],
       const SizedBox(height: 8),
@@ -592,7 +610,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
                 _origin = null;
                 _error = null;
               }),
-        child: const Text('Use another server'),
+        child: Text(l10n.t('Use another server')),
       ),
     ];
   }

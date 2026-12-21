@@ -70,7 +70,7 @@ private class TasksFactory(private val context: Context, private val appWidgetId
 
     private fun sectionView(row: WidgetRow.Section, style: WidgetStyle): RemoteViews {
         val views = RemoteViews(context.packageName, style.sectionLayout)
-        views.setTextViewText(R.id.section, row.label)
+        views.setTextViewText(R.id.section, row.displayLabel)
         views.setTextViewTextSize(R.id.section, TypedValue.COMPLEX_UNIT_SP, style.sp(12))
         return views
     }

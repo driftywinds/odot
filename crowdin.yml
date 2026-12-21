@@ -1,0 +1,5 @@
+# Optional file mapping. Set project and token outside the repository.
+files:
+  - source: /lib/src/i18n/odot/en.json
+    translation: /lib/src/i18n/odot/%two_letters_code%.json
+    skip_untranslated_strings: true

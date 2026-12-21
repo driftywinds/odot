@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
 import '../data/recurrence.dart';
+import '../i18n/catalog.dart' as l10n;
 import 'format.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -48,7 +49,7 @@ List<Widget> taskDetailChips(
     if (deadline != null)
       DetailChip(
         icon: Icons.hourglass_top_rounded,
-        label: 'Due by ${friendlyDate(deadline, today)}',
+        label: l10n.t('Due by {v0}', {'v0': friendlyDate(deadline, today)}),
         color: detailColor(DetailKind.deadline),
       ),
     if (estimate != null)
