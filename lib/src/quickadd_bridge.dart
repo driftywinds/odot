@@ -110,7 +110,7 @@ ParsedLine parseLine(
   String line, {
   String? today,
   String? now,
-  String language = 'en',
+  String? language,
   Iterable<Project> projects = const [],
   List<Span> dismissed = const [],
 }) {
@@ -119,15 +119,16 @@ ParsedLine parseLine(
   // The parser sees the trimmed line; highlights are placed on the line as typed.
   final shift = line.length - line.trimLeft().length;
   final refs = projectRefs(projects);
-  final languages = preferredLanguages(
-    currentPreference == 'system' ? null : currentPreference,
-    deviceLanguages,
-  );
+  final languages = language != null
+      ? [language]
+      : preferredLanguages(
+          currentPreference == 'system' ? null : currentPreference,
+          deviceLanguages,
+        );
   final result = parseQuickAdd(
     text,
     today: today ?? todayString(),
     now: now ?? nowString(),
-    language: language,
     languages: resolveLanguages(defaultQuickAddSettings, languages),
     projects: refs,
     dismissed: dismissed,
