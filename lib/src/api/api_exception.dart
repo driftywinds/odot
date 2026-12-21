@@ -2,6 +2,9 @@ import 'dart:convert';
 
 /// The server's error envelope: `{"error":{"code","message"}}`.
 class ApiException implements Exception {
+  static const workspaceSyncMessage =
+      'Workspace-limited tokens cannot sync Odot. Sign in with a session or a token that allows account sync.';
+
   const ApiException(this.status, this.code, this.message, {this.field});
 
   final int status;

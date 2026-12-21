@@ -8,9 +8,10 @@ platform keystore (`flutter_secure_storage`), never in shared preferences.
 ## Workspace-limited tokens
 
 Odot needs access to `POST /api/v1/sync` for its offline replica. Since
-OpenTodo 1.24.0 a workspace-limited token (`otw_`) can pass Odot's initial
+OpenTodo 1.24.0 a workspace-limited token (`otw_`) can pass the server's
 `GET /api/v1/me` identity check. Sync still returns HTTP 403
-`token_restricted`. Retrying with the same token will not grant access.
+`token_restricted`. Odot rejects these tokens before sign-in or local data
+merge. Previously saved accounts keep their replica and show a sync message.
 Use a normal session or a token authorized for account sync. If access must
 stay confined to selected workspaces, Odot cannot sync with that credential.
 See the [OpenTodo API guide](https://github.com/OpenTodoApp/OpenTodo/blob/v1.25.1/docs/api.md).
