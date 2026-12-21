@@ -1,5 +1,6 @@
-# Optional file mapping. Set project and token outside the repository.
+# Crowdin GitHub integration, master -> l10n_master -> translation PR.
+# Set "Skip untranslated strings" in Project Settings > Export.
+# Use one target per two-letter code. See docs/localization.md.
 files:
-  - source: /lib/src/i18n/odot/en.json
-    translation: /lib/src/i18n/odot/%two_letters_code%.json
-    skip_untranslated_strings: true
+  - source: "/lib/src/i18n/odot/en.json"
+    translation: "/lib/src/i18n/odot/%two_letters_code%.json"
