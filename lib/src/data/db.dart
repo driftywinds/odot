@@ -608,7 +608,7 @@ class OdotDb {
   }
 
   Future<List<Map<String, Object?>>> pendingOps({int limit = 1000}) =>
-      _db.query('outbox', orderBy: 'ts ASC', limit: limit);
+      _db.query('outbox', orderBy: 'ts ASC, rowid ASC', limit: limit);
 
   /// How many queued writes are still waiting for an exchange.
   Future<int> outboxCount() async {

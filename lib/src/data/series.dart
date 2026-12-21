@@ -90,8 +90,9 @@ Map<String, Object?> occurrenceFields(
   Task series,
   String date,
   int now,
-  String today,
-) {
+  String today, {
+  bool includeCreator = false,
+}) {
   final raw = series.raw;
   final fields = <String, Object?>{...movedDates(series, date, today)};
   for (final key in const [
@@ -110,6 +111,10 @@ Map<String, Object?> occurrenceFields(
   }
   // A someday start is a value, not a date to move.
   if (raw['start'] == 'someday') fields['start'] = 'someday';
+  // A completion can be made by a different person. Never substitute the
+  // completing account for an unknown creator of a legacy series.
+  if (includeCreator && raw['created_by'] is String)
+    fields['created_by'] = raw['created_by'];
   fields['created_at'] = now;
   fields['recurrence'] = null; // a record is one occurrence, not a series
   fields['series_id'] = series.id;
