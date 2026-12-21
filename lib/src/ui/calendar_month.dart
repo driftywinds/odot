@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
+import '../i18n/catalog.dart' as l10n;
 import 'font_variations.dart';
 import 'theme.dart';
 
@@ -147,7 +148,7 @@ class _MonthCalendarState extends State<MonthCalendar>
             children: [
               IconButton(
                 onPressed: () => _move(-1),
-                tooltip: 'Previous month',
+                tooltip: l10n.t('Previous month'),
                 style: IconButton.styleFrom(backgroundColor: scheme.field),
                 icon: const Icon(Icons.chevron_left),
               ),
@@ -165,7 +166,7 @@ class _MonthCalendarState extends State<MonthCalendar>
               ),
               IconButton(
                 onPressed: () => _move(1),
-                tooltip: 'Next month',
+                tooltip: l10n.t('Next month'),
                 style: IconButton.styleFrom(backgroundColor: scheme.field),
                 icon: const Icon(Icons.chevron_right),
               ),
@@ -251,7 +252,11 @@ class _MonthCalendarState extends State<MonthCalendar>
 
     final summary = count == 0
         ? 'no tasks'
-        : '$count ${count == 1 ? 'task' : 'tasks'}, $pending open';
+        : l10n.t('{v0} {v1}, {v2} open', {
+            'v0': count,
+            'v1': count == 1 ? 'task' : 'tasks',
+            'v2': pending,
+          });
     return Semantics(
       container: true,
       button: true,

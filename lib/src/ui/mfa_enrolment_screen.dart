@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/api_exception.dart';
 import '../app_state.dart';
 import '../auth/mfa_service.dart';
+import '../i18n/catalog.dart' as l10n;
 import 'font_variations.dart';
 import 'reauth.dart';
 import 'sign_out_dialog.dart';
@@ -58,8 +59,9 @@ class _MfaEnrolmentScreenState extends State<MfaEnrolmentScreen> {
         if (!mounted) return;
         if (!await askReauth(context, widget.state, enrolled: false)) {
           setState(
-            () => _error =
-                'Confirm your password to set up two-factor authentication.',
+            () => _error = l10n.t(
+              'Confirm your password to set up two-factor authentication.',
+            ),
           );
           return;
         }
@@ -94,12 +96,14 @@ class _MfaEnrolmentScreenState extends State<MfaEnrolmentScreen> {
   }
 
   String _explain(ApiException e) => switch (e.code) {
-    'mfa_code_invalid' =>
+    'mfa_code_invalid' => l10n.t(
       'That code did not match. Check the phone\'s clock, or start again.',
-    'mfa_already_enrolled' =>
+    ),
+    'mfa_already_enrolled' => l10n.t(
       'Two-factor authentication is already on for this account.',
-    'reauth_required' => 'Confirm your password to continue.',
-    'rate_limited' => 'Too many attempts. Wait a minute.',
+    ),
+    'reauth_required' => l10n.t('Confirm your password to continue.'),
+    'rate_limited' => l10n.t('Too many attempts. Wait a minute.'),
     _ => e.message,
   };
 
@@ -125,8 +129,8 @@ class _MfaEnrolmentScreenState extends State<MfaEnrolmentScreen> {
                   const SizedBox(height: 22),
                   Text(
                     codes == null
-                        ? 'Set up two-factor authentication'
-                        : 'Save your recovery codes',
+                        ? l10n.t('Set up two-factor authentication')
+                        : l10n.t('Save your recovery codes'),
                     textAlign: TextAlign.center,
                     style: theme.textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w700,
@@ -138,8 +142,9 @@ class _MfaEnrolmentScreenState extends State<MfaEnrolmentScreen> {
                     codes == null
                         ? '${_serverHost()} requires a second factor for this account. '
                               'Add the key below to any authenticator app, then enter its six-digit code.'
-                        : 'These are shown once. Store them where you keep passwords: each one '
-                              'signs you in if the authenticator is lost.',
+                        : l10n.t(
+                            'These are shown once. Store them where you keep passwords: each one signs you in if the authenticator is lost.',
+                          ),
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
@@ -177,7 +182,7 @@ class _MfaEnrolmentScreenState extends State<MfaEnrolmentScreen> {
                       if (!await confirmSignOut(context, widget.state)) return;
                       await widget.state.signOut();
                     },
-                    child: const Text('Sign out'),
+                    child: Text(l10n.t('Sign out')),
                   ),
                 ],
               ),
@@ -217,7 +222,7 @@ class _EnrolView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Key', style: theme.textTheme.labelMedium),
+                Text(l10n.t('Key'), style: theme.textTheme.labelMedium),
                 const SizedBox(height: 4),
                 SelectableText(
                   enrolment.secret,
@@ -236,17 +241,19 @@ class _EnrolView extends StatelessWidget {
                         );
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Key copied')),
+                            SnackBar(content: Text(l10n.t('Key copied'))),
                           );
                         }
                       },
                       icon: const Icon(Icons.copy_rounded, size: 16),
-                      label: const Text('Copy key'),
+                      label: Text(l10n.t('Copy key')),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'In your authenticator, choose "enter a setup key".',
+                        l10n.t(
+                          'In your authenticator, choose "enter a setup key".',
+                        ),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -263,11 +270,11 @@ class _EnrolView extends StatelessWidget {
                       );
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Setup link copied')),
+                          SnackBar(content: Text(l10n.t('Setup link copied'))),
                         );
                       }
                     },
-                    child: const Text('Copy setup link'),
+                    child: Text(l10n.t('Copy setup link')),
                   ),
                 ),
               ],
@@ -280,8 +287,8 @@ class _EnrolView extends StatelessWidget {
           autofocus: true,
           keyboardType: TextInputType.number,
           textInputAction: TextInputAction.done,
-          decoration: const InputDecoration(
-            labelText: 'Six-digit code',
+          decoration: InputDecoration(
+            labelText: l10n.t('Six-digit code'),
             prefixIcon: Icon(Icons.pin_outlined),
           ),
           onSubmitted: (_) => onConfirm(),
@@ -289,7 +296,7 @@ class _EnrolView extends StatelessWidget {
         const SizedBox(height: 12),
         FilledButton(
           onPressed: busy ? null : onConfirm,
-          child: Text(busy ? 'Checking…' : 'Turn on'),
+          child: Text(busy ? l10n.t('Checking…') : l10n.t('Turn on')),
         ),
       ],
     );
@@ -334,17 +341,17 @@ class _CodesView extends StatelessWidget {
             await Clipboard.setData(ClipboardData(text: codes.join('\n')));
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Recovery codes copied')),
+                SnackBar(content: Text(l10n.t('Recovery codes copied'))),
               );
             }
           },
           icon: const Icon(Icons.copy_rounded, size: 16),
-          label: const Text('Copy all codes'),
+          label: Text(l10n.t('Copy all codes')),
         ),
         const SizedBox(height: 12),
         FilledButton(
           onPressed: onContinue,
-          child: const Text('I saved them — continue'),
+          child: Text(l10n.t('I saved them — continue')),
         ),
       ],
     );

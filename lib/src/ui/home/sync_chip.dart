@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_state.dart';
 import '../../data/db.dart' show RejectedChange;
+import '../../i18n/catalog.dart' as l10n;
 
 /// What the sync icon and its sheet say about the replica right now.
 class SyncStatus {
@@ -20,11 +21,17 @@ class SyncStatus {
 
   static SyncStatus of(AppState state, ColorScheme scheme) {
     if (state.e2eeLocked.value) {
-      return SyncStatus('Locked', Icons.lock_outline_rounded, scheme.error);
+      return SyncStatus(
+        l10n.t('Locked'),
+        Icons.lock_outline_rounded,
+        scheme.error,
+      );
     }
     if (state.syncError != null) {
       return SyncStatus(
-        state.pending > 0 ? 'Offline · ${state.pending} waiting' : 'Offline',
+        state.pending > 0
+            ? l10n.t('Offline · {v0} waiting', {'v0': state.pending})
+            : l10n.t('Offline'),
         Icons.cloud_off_rounded,
         scheme.error,
         badge: state.pending,
@@ -32,7 +39,7 @@ class SyncStatus {
     }
     if (state.rejectedCount > 0) {
       return SyncStatus(
-        '${state.rejectedCount} rejected',
+        l10n.t('{v0} rejected', {'v0': state.rejectedCount}),
         Icons.sync_problem_rounded,
         scheme.error,
         badge: state.rejectedCount,
@@ -48,13 +55,13 @@ class SyncStatus {
     }
     if (state.lastSync == null) {
       return SyncStatus(
-        'Syncing…',
+        l10n.t('Syncing…'),
         Icons.sync_rounded,
         scheme.onSurfaceVariant,
       );
     }
     return SyncStatus(
-      'Synced ${relativeAgo(state.lastSync!)}',
+      l10n.t('Synced {v0}', {'v0': relativeAgo(state.lastSync!)}),
       Icons.cloud_done_outlined,
       null,
     );
@@ -64,10 +71,11 @@ class SyncStatus {
 /// "just now", "5 min ago", "3 h ago", "2 d ago".
 String relativeAgo(DateTime when) {
   final delta = DateTime.now().difference(when);
-  if (delta.inSeconds < 45) return 'just now';
-  if (delta.inMinutes < 60) return '${delta.inMinutes} min ago';
-  if (delta.inHours < 24) return '${delta.inHours} h ago';
-  return '${delta.inDays} d ago';
+  if (delta.inSeconds < 45) return l10n.t('just now');
+  if (delta.inMinutes < 60)
+    return l10n.t('{v0} min ago', {'v0': delta.inMinutes});
+  if (delta.inHours < 24) return l10n.t('{v0} h ago', {'v0': delta.inHours});
+  return l10n.t('{v0} d ago', {'v0': delta.inDays});
 }
 
 /// One app-bar icon for everything sync: it shows the state (spinner, offline,
@@ -101,7 +109,7 @@ class HomeSyncButton extends StatelessWidget {
           width: 48,
           height: 48,
           child: IconButton(
-            tooltip: 'Sync · ${status.label}',
+            tooltip: l10n.t('Sync · {v0}', {'v0': status.label}),
             onPressed: onTap,
             icon: busy
                 ? const SizedBox(
@@ -169,16 +177,16 @@ Future<void> showSyncSheet(
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.cloud_queue_rounded),
-                title: const Text('Waiting to upload'),
+                title: Text(l10n.t('Waiting to upload')),
                 trailing: Text('${state.pending}'),
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.schedule_rounded),
-                title: const Text('Last sync'),
+                title: Text(l10n.t('Last sync')),
                 trailing: Text(
                   state.lastSync == null
-                      ? 'Never'
+                      ? l10n.t('Never')
                       : relativeAgo(state.lastSync!),
                 ),
               ),
@@ -194,9 +202,9 @@ Future<void> showSyncSheet(
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.inventory_2_outlined),
-                  title: const Text('Quarantined ops'),
-                  subtitle: const Text(
-                    'Kept locally for diagnosis; never uploaded.',
+                  title: Text(l10n.t('Quarantined ops')),
+                  subtitle: Text(
+                    l10n.t('Kept locally for diagnosis; never uploaded.'),
                   ),
                   trailing: Text('${state.quarantineCount}'),
                 ),
@@ -219,7 +227,7 @@ Future<void> showSyncSheet(
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.sync_rounded),
-                label: Text(busy ? 'Syncing…' : 'Sync now'),
+                label: Text(busy ? l10n.t('Syncing…') : l10n.t('Sync now')),
               ),
             ],
           );
@@ -245,10 +253,10 @@ class _RejectedListState extends State<_RejectedList> {
   int _count = 0;
 
   static String _kind(String entity) => switch (entity) {
-    'task' => 'Task',
-    'project' => 'Project',
-    'note' => 'Note',
-    'label' => 'Label',
+    'task' => l10n.t('Task'),
+    'project' => l10n.t('Project'),
+    'note' => l10n.t('Note'),
+    'label' => l10n.t('Label'),
     _ => entity,
   };
 
@@ -290,7 +298,7 @@ class _RejectedListState extends State<_RejectedList> {
                   Expanded(
                     child: Text(
                       'The server refused '
-                      '${widget.state.rejectedCount == 1 ? 'a change' : '${widget.state.rejectedCount} changes'}. '
+                      '${widget.state.rejectedCount == 1 ? 'a change' : l10n.t('{v0} changes', {'v0': widget.state.rejectedCount})}. '
                       'Open the item, correct it, and it will sync again.',
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
@@ -309,7 +317,9 @@ class _RejectedListState extends State<_RejectedList> {
                 isThreeLine: true,
                 title: Text(
                   group.first.title ??
-                      '${_kind(group.first.entity)} (no longer here)',
+                      l10n.t('{v0} (no longer here)', {
+                        'v0': _kind(group.first.entity),
+                      }),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -326,8 +336,8 @@ class _RejectedListState extends State<_RejectedList> {
                   onPressed: () => widget.onFix(group.first),
                   child: Text(
                     group.first.title != null && _openable(group.first.entity)
-                        ? 'Fix'
-                        : 'Clear',
+                        ? l10n.t('Fix')
+                        : l10n.t('Clear'),
                   ),
                 ),
               ),
@@ -335,7 +345,7 @@ class _RejectedListState extends State<_RejectedList> {
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: () => unawaited(widget.state.dismissRejected()),
-                child: const Text('Clear all warnings'),
+                child: Text(l10n.t('Clear all warnings')),
               ),
             ),
           ],

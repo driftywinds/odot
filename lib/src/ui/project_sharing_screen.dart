@@ -5,6 +5,7 @@ import '../app_state.dart';
 import '../data/models.dart';
 import '../data/sharing_service.dart';
 import '../e2ee/session.dart';
+import '../i18n/catalog.dart' as l10n;
 
 /// Project members: who is on a project, adding people by email, changing a
 /// role and removing someone. The server never encrypts a shared project, so a
@@ -65,21 +66,31 @@ class _ProjectSharingScreenState extends State<ProjectSharingScreen> {
   }
 
   String _explain(ApiException e) => switch (e.code) {
-    'encryption_enabled' =>
-      'This account uses end-to-end encryption. A personal project cannot be shared while '
-          'encryption is on; turn encryption off first.',
-    'already_member' => 'That account is already a member of this project.',
-    'not_in_workspace' => 'That account is not in this project’s workspace. Add them to the workspace first.',
-    'owner_must_transfer' => 'Transfer project ownership before leaving.',
-    'forbidden' => 'Your role on this project does not allow that change.',
-    'not_found' => 'That project or member no longer exists.',
-    'project_id_conflict' =>
-      'This project cannot be shared because another account has a project with the same id. '
-          'Duplicate it and share the copy.',
-    'user_not_found' => 'No account with that email was found.',
-    'network' ||
-    'timeout' => 'Connect to the server to change who can see this project.',
-    _ => e.message.isEmpty ? 'That change was not accepted.' : e.message,
+    'encryption_enabled' => l10n.t(
+      'This account uses end-to-end encryption. A personal project cannot be shared while encryption is on; turn encryption off first.',
+    ),
+    'already_member' => l10n.t(
+      'That account is already a member of this project.',
+    ),
+    'not_in_workspace' => l10n.t(
+      'That account is not in this project’s workspace. Add them to the workspace first.',
+    ),
+    'owner_must_transfer' => l10n.t(
+      'Transfer project ownership before leaving.',
+    ),
+    'forbidden' => l10n.t(
+      'Your role on this project does not allow that change.',
+    ),
+    'not_found' => l10n.t('That project or member no longer exists.'),
+    'project_id_conflict' => l10n.t(
+      'This project cannot be shared because another account has a project with the same id. Duplicate it and share the copy.',
+    ),
+    'user_not_found' => l10n.t('No account with that email was found.'),
+    'network' || 'timeout' => l10n.t(
+      'Connect to the server to change who can see this project.',
+    ),
+    _ =>
+      e.message.isEmpty ? l10n.t('That change was not accepted.') : e.message,
   };
 
   void _say(String message) {
@@ -125,7 +136,7 @@ class _ProjectSharingScreenState extends State<ProjectSharingScreen> {
         (m) => m.email.toLowerCase() == result.email.toLowerCase(),
       );
       if (!added && mounted) {
-        _say('Invitation sent to ${result.email}.');
+        _say(l10n.t('Invitation sent to {v0}.', {'v0': result.email}));
       }
     });
   }
@@ -142,9 +153,11 @@ class _ProjectSharingScreenState extends State<ProjectSharingScreen> {
           children: [
             ListTile(
               title: Text(
-                'Role for ${member.name.isEmpty ? member.email : member.name}',
+                l10n.t('Role for {v0}', {
+                  'v0': member.name.isEmpty ? member.email : member.name,
+                }),
               ),
-              subtitle: Text('Currently ${member.role}'),
+              subtitle: Text(l10n.t('Currently {v0}', {'v0': member.role})),
             ),
             const Divider(height: 1),
             for (final entry in _roles.entries)
@@ -174,19 +187,23 @@ class _ProjectSharingScreenState extends State<ProjectSharingScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(
-          'Remove ${member.name.isEmpty ? member.email : member.name}?',
+          l10n.t('Remove {v0}?', {
+            'v0': member.name.isEmpty ? member.email : member.name,
+          }),
         ),
-        content: const Text(
-          'They lose access to this project and its tasks on their next sync.',
+        content: Text(
+          l10n.t(
+            'They lose access to this project and its tasks on their next sync.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep'),
+            child: Text(l10n.t('Keep')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Remove'),
+            child: Text(l10n.t('Remove')),
           ),
         ],
       ),
@@ -266,8 +283,9 @@ class _ProjectSharingScreenState extends State<ProjectSharingScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'End-to-end encryption is on. This personal project cannot be shared until '
-                            'encryption is turned off; the server refuses the first share.',
+                            l10n.t(
+                              'End-to-end encryption is on. This personal project cannot be shared until encryption is turned off; the server refuses the first share.',
+                            ),
                             style: TextStyle(
                               color: theme.colorScheme.onErrorContainer,
                               fontSize: 13,
@@ -279,7 +297,7 @@ class _ProjectSharingScreenState extends State<ProjectSharingScreen> {
                   ),
                 if (membership != null) ...[
                   const SizedBox(height: 16),
-                  Text('People', style: theme.textTheme.titleSmall),
+                  Text(l10n.t('People'), style: theme.textTheme.titleSmall),
                   const SizedBox(height: 4),
                   for (final member in membership.members)
                     ListTile(
@@ -298,7 +316,15 @@ class _ProjectSharingScreenState extends State<ProjectSharingScreen> {
                         [
                           member.email,
                           if (member.via.isNotEmpty)
-                            'via ${member.via.map((group) => group.name.isEmpty ? group.id : group.name).join(', ')}',
+                            l10n.t('via {v0}', {
+                              'v0': member.via
+                                  .map(
+                                    (group) => group.name.isEmpty
+                                        ? group.id
+                                        : group.name,
+                                  )
+                                  .join(', '),
+                            }),
                         ].where((part) => part.isNotEmpty).join(' · '),
                       ),
                       trailing: Row(
@@ -315,7 +341,7 @@ class _ProjectSharingScreenState extends State<ProjectSharingScreen> {
                               member.userId != widget.state.account?.userId)
                             PopupMenuButton<String>(
                               enabled: !_busy,
-                              tooltip: 'Member actions',
+                              tooltip: l10n.t('Member actions'),
                               onSelected: (value) {
                                 if (value == 'role') {
                                   _changeRole(member);
@@ -323,14 +349,14 @@ class _ProjectSharingScreenState extends State<ProjectSharingScreen> {
                                   _remove(member);
                                 }
                               },
-                              itemBuilder: (context) => const [
+                              itemBuilder: (context) => [
                                 PopupMenuItem(
                                   value: 'role',
-                                  child: Text('Change role…'),
+                                  child: Text(l10n.t('Change role…')),
                                 ),
                                 PopupMenuItem(
                                   value: 'remove',
-                                  child: Text('Remove from project'),
+                                  child: Text(l10n.t('Remove from project')),
                                 ),
                               ],
                             )
@@ -341,19 +367,26 @@ class _ProjectSharingScreenState extends State<ProjectSharingScreen> {
                     ),
                   if (canManage && membership.pending.isNotEmpty) ...[
                     const SizedBox(height: 8),
-                    Text('Invitations', style: theme.textTheme.titleSmall),
+                    Text(
+                      l10n.t('Invitations'),
+                      style: theme.textTheme.titleSmall,
+                    ),
                     for (final pending in membership.pending)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.mail_outline),
                         title: Text(
-                          pending.email.isEmpty ? 'Invited' : pending.email,
+                          pending.email.isEmpty
+                              ? l10n.t('Invited')
+                              : pending.email,
                         ),
                         subtitle: Text(
-                          'Waiting for an answer · ${pending.role}',
+                          l10n.t('Waiting for an answer · {v0}', {
+                            'v0': pending.role,
+                          }),
                         ),
                         trailing: IconButton(
-                          tooltip: 'Revoke invitation',
+                          tooltip: l10n.t('Revoke invitation'),
                           icon: const Icon(Icons.close_rounded, size: 18),
                           onPressed: _busy
                               ? null
@@ -379,13 +412,13 @@ class _ProjectSharingScreenState extends State<ProjectSharingScreen> {
                         Icons.person_add_alt_1_rounded,
                         size: 18,
                       ),
-                      label: const Text('Add a person by email'),
+                      label: Text(l10n.t('Add a person by email')),
                     ),
                     if (encrypted && !shared)
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
-                          'Turn encryption off to share this project.',
+                          l10n.t('Turn encryption off to share this project.'),
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
@@ -395,7 +428,10 @@ class _ProjectSharingScreenState extends State<ProjectSharingScreen> {
                 ],
                 if (membership != null && membership.grants.isNotEmpty) ...[
                   const SizedBox(height: 22),
-                  Text('Group access', style: theme.textTheme.titleSmall),
+                  Text(
+                    l10n.t('Group access'),
+                    style: theme.textTheme.titleSmall,
+                  ),
                   for (final grant in membership.grants)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
@@ -409,7 +445,9 @@ class _ProjectSharingScreenState extends State<ProjectSharingScreen> {
                       ),
                     ),
                   Text(
-                    'Group grants are managed on the server or in the web app.',
+                    l10n.t(
+                      'Group grants are managed on the server or in the web app.',
+                    ),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -449,7 +487,7 @@ class _AddMemberDialogState extends State<_AddMemberDialog> {
   void _submit() {
     final email = _email.text.trim();
     if (!email.contains('@') || email.length < 3) {
-      setState(() => _error = 'Enter an email address.');
+      setState(() => _error = l10n.t('Enter an email address.'));
       return;
     }
     Navigator.of(context).pop((email: email, role: _role));
@@ -458,7 +496,7 @@ class _AddMemberDialogState extends State<_AddMemberDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Add a person'),
+      title: Text(l10n.t('Add a person')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -467,25 +505,28 @@ class _AddMemberDialogState extends State<_AddMemberDialog> {
             autofocus: true,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.done,
-            decoration: InputDecoration(labelText: 'Email', errorText: _error),
+            decoration: InputDecoration(
+              labelText: l10n.t('Email'),
+              errorText: _error,
+            ),
             onSubmitted: (_) => _submit(),
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             initialValue: _role,
-            decoration: const InputDecoration(labelText: 'Role'),
-            items: const [
+            decoration: InputDecoration(labelText: l10n.t('Role')),
+            items: [
               DropdownMenuItem(
                 value: 'viewer',
-                child: Text('Viewer — can read'),
+                child: Text(l10n.t('Viewer — can read')),
               ),
               DropdownMenuItem(
                 value: 'editor',
-                child: Text('Editor — can change tasks'),
+                child: Text(l10n.t('Editor — can change tasks')),
               ),
               DropdownMenuItem(
                 value: 'admin',
-                child: Text('Admin — can also manage people'),
+                child: Text(l10n.t('Admin — can also manage people')),
               ),
             ],
             onChanged: (value) => setState(() => _role = value ?? 'editor'),
@@ -495,9 +536,9 @@ class _AddMemberDialogState extends State<_AddMemberDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n.t('Cancel')),
         ),
-        FilledButton(onPressed: _submit, child: const Text('Add')),
+        FilledButton(onPressed: _submit, child: Text(l10n.t('Add'))),
       ],
     );
   }

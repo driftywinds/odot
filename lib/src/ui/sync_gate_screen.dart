@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../data/sync_engine.dart';
+import '../i18n/catalog.dart' as l10n;
 import 'e2ee_unlock_sheet.dart';
 import 'font_variations.dart';
 import 'sign_out_dialog.dart';
@@ -79,9 +80,11 @@ class _SyncGateScreenState extends State<SyncGateScreen> {
                   const SizedBox(height: 28),
                   Text(
                     switch (gate) {
-                      SyncGate.failed => 'The first sync did not finish',
-                      SyncGate.locked => 'This account is encrypted',
-                      _ => 'Getting your tasks ready',
+                      SyncGate.failed => l10n.t(
+                        'The first sync did not finish',
+                      ),
+                      SyncGate.locked => l10n.t('This account is encrypted'),
+                      _ => l10n.t('Getting your tasks ready'),
                     },
                     textAlign: TextAlign.center,
                     style: theme.textTheme.headlineSmall?.copyWith(
@@ -92,8 +95,14 @@ class _SyncGateScreenState extends State<SyncGateScreen> {
                   const SizedBox(height: 10),
                   Text(
                     switch (gate) {
-                      SyncGate.failed => state.gateError ?? 'The server could not be reached. Nothing was lost.',
-                      SyncGate.locked => 'Enter your passphrase once. The key never leaves this device.',
+                      SyncGate.failed =>
+                        state.gateError ??
+                            l10n.t(
+                              'The server could not be reached. Nothing was lost.',
+                            ),
+                      SyncGate.locked => l10n.t(
+                        'Enter your passphrase once. The key never leaves this device.',
+                      ),
                       _ =>
                         'Your phone is copying the account from ${Uri.parse(state.account?.serverUrl ?? '').host}. '
                             'The lists open when the copy is complete.',
@@ -114,13 +123,15 @@ class _SyncGateScreenState extends State<SyncGateScreen> {
                     FilledButton.icon(
                       onPressed: _unlocking ? null : _unlock,
                       icon: const Icon(Icons.lock_open_rounded, size: 18),
-                      label: Text(_unlocking ? 'Unlocking…' : 'Unlock'),
+                      label: Text(
+                        _unlocking ? l10n.t('Unlocking…') : l10n.t('Unlock'),
+                      ),
                     ),
                   ] else ...[
                     FilledButton.icon(
                       onPressed: () => state.retryGate(),
                       icon: const Icon(Icons.refresh_rounded, size: 18),
-                      label: const Text('Try again'),
+                      label: Text(l10n.t('Try again')),
                     ),
                   ],
                   const SizedBox(height: 18),
@@ -129,12 +140,14 @@ class _SyncGateScreenState extends State<SyncGateScreen> {
                       if (!await confirmSignOut(context, state)) return;
                       await state.signOut();
                     },
-                    child: const Text('Sign out'),
+                    child: Text(l10n.t('Sign out')),
                   ),
                   if (gate == SyncGate.syncing) ...[
                     const SizedBox(height: 8),
                     Text(
-                      'It is safe to close the app: the copy continues where it stopped.',
+                      l10n.t(
+                        'It is safe to close the app: the copy continues where it stopped.',
+                      ),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
@@ -154,7 +167,7 @@ class _SyncGateScreenState extends State<SyncGateScreen> {
     final started = state.gateStarted;
     if (started == null) return '';
     final seconds = DateTime.now().difference(started).inSeconds;
-    if (seconds < 2) return 'Starting…';
+    if (seconds < 2) return l10n.t('Starting…');
     if (seconds < 60) return '${seconds}s';
     return '${seconds ~/ 60}m ${seconds % 60}s';
   }
@@ -171,7 +184,7 @@ class _ProgressBlock extends StatelessWidget {
     final theme = Theme.of(context);
     final value = progress?.fraction;
     final count = progress == null
-        ? 'Reading the log…'
+        ? l10n.t('Reading the log…')
         : progress!.total == null
         ? '${progress!.pulled} change${progress!.pulled == 1 ? '' : 's'}'
         : '${progress!.done} of ${progress!.total} changes';

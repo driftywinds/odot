@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../i18n/catalog.dart' as l10n;
 import '../reminders/service.dart';
 import '../system_bridge.dart';
 import 'font_variations.dart';
@@ -95,7 +96,7 @@ class _NotificationOnboardingState extends State<_NotificationOnboarding>
               ),
               const SizedBox(height: 12),
               Text(
-                'Keep reminders on time',
+                l10n.t('Keep reminders on time'),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w700,
@@ -104,8 +105,9 @@ class _NotificationOnboardingState extends State<_NotificationOnboarding>
               ),
               const SizedBox(height: 8),
               Text(
-                'Android can delay or silence Odot reminders when the app is battery-optimised or exact alarms are '
-                'blocked. These are system settings; Odot cannot change them for you.',
+                l10n.t(
+                  'Android can delay or silence Odot reminders when the app is battery-optimised or exact alarms are blocked. These are system settings; Odot cannot change them for you.',
+                ),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: scheme.onSurfaceVariant,
@@ -114,41 +116,43 @@ class _NotificationOnboardingState extends State<_NotificationOnboarding>
               const SizedBox(height: 16),
               _StatusRow(
                 icon: Icons.notifications_outlined,
-                title: 'Notifications',
-                subtitle: _allowed == true ? 'Allowed' : 'Not allowed yet',
+                title: l10n.t('Notifications'),
+                subtitle: _allowed == true
+                    ? l10n.t('Allowed')
+                    : l10n.t('Not allowed yet'),
                 good: _allowed == true,
                 onTap: _allow,
               ),
               _StatusRow(
                 icon: Icons.battery_saver_outlined,
-                title: 'Battery optimisation',
+                title: l10n.t('Battery optimisation'),
                 subtitle: _battery == true
-                    ? 'Unrestricted'
-                    : 'Optimised; Android may defer reminders',
+                    ? l10n.t('Unrestricted')
+                    : l10n.t('Optimised; Android may defer reminders'),
                 good: _battery == true,
                 onTap: SystemBridge.openBatterySettings,
               ),
               _StatusRow(
                 icon: Icons.alarm_outlined,
-                title: 'Alarms & reminders',
+                title: l10n.t('Alarms & reminders'),
                 subtitle: _exact == true
-                    ? 'Allowed'
-                    : 'Blocked; reminders may be late',
+                    ? l10n.t('Allowed')
+                    : l10n.t('Blocked; reminders may be late'),
                 good: _exact == true,
                 onTap: SystemBridge.openExactAlarmSettings,
               ),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: _allow,
-                child: const Text('Allow notifications'),
+                child: Text(l10n.t('Allow notifications')),
               ),
               const SizedBox(height: 4),
               TextButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Not now'),
+                child: Text(l10n.t('Not now')),
               ),
               Text(
-                'You can revisit these from Settings → Notifications.',
+                l10n.t('You can revisit these from Settings → Notifications.'),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,

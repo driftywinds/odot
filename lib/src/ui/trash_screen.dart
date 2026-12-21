@@ -5,6 +5,7 @@ import '../api/api_exception.dart';
 import '../app_state.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
+import '../i18n/catalog.dart' as l10n;
 import 'font_variations.dart';
 
 /// The Trash: deleted tasks and projects, newest first, with a way back.
@@ -68,7 +69,7 @@ class _TrashScreenState extends State<TrashScreen> {
     setState(() => _busy = true);
     try {
       await _repo?.restoreTask(task);
-      _say('Task restored');
+      _say(l10n.t('Task restored'));
       await _load();
     } on Object catch (e) {
       _say(_explain(e));
@@ -81,7 +82,7 @@ class _TrashScreenState extends State<TrashScreen> {
     setState(() => _busy = true);
     try {
       await _repo?.restoreProject(project);
-      _say('Project restored with its tasks');
+      _say(l10n.t('Project restored with its tasks'));
       await _load();
     } on Object catch (e) {
       _say(_explain(e));
@@ -99,14 +100,14 @@ class _TrashScreenState extends State<TrashScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.t('Cancel')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: Theme.of(context).colorScheme.error,
             ),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Delete forever'),
+            child: Text(l10n.t('Delete forever')),
           ),
         ],
       ),
@@ -116,15 +117,18 @@ class _TrashScreenState extends State<TrashScreen> {
 
   Future<void> _purgeTask(Task task) async {
     if (!await _confirm(
-      'Delete this task forever?',
-      '"${task.title}" and the subtasks deleted with it will leave the server. This cannot be undone.',
+      l10n.t('Delete this task forever?'),
+      l10n.t(
+        '"{v0}" and the subtasks deleted with it will leave the server. This cannot be undone.',
+        {'v0': task.title},
+      ),
     )) {
       return;
     }
     setState(() => _busy = true);
     try {
       await _repo?.purgeTask(task);
-      _say('Deleted forever');
+      _say(l10n.t('Deleted forever'));
       await _load();
     } on Object catch (e) {
       _say(_explain(e));
@@ -135,15 +139,18 @@ class _TrashScreenState extends State<TrashScreen> {
 
   Future<void> _purgeProject(Project project) async {
     if (!await _confirm(
-      'Delete this project forever?',
-      '"${project.name}" and every task in it will leave the server. This cannot be undone.',
+      l10n.t('Delete this project forever?'),
+      l10n.t(
+        '"{v0}" and every task in it will leave the server. This cannot be undone.',
+        {'v0': project.name},
+      ),
     )) {
       return;
     }
     setState(() => _busy = true);
     try {
       await _repo?.purgeProject(project);
-      _say('Deleted forever');
+      _say(l10n.t('Deleted forever'));
       await _load();
     } on Object catch (e) {
       _say(_explain(e));
@@ -154,15 +161,17 @@ class _TrashScreenState extends State<TrashScreen> {
 
   Future<void> _empty() async {
     if (!await _confirm(
-      'Empty the Trash?',
-      'Every deleted task and project will leave the server. This cannot be undone.',
+      l10n.t('Empty the Trash?'),
+      l10n.t(
+        'Every deleted task and project will leave the server. This cannot be undone.',
+      ),
     )) {
       return;
     }
     setState(() => _busy = true);
     try {
       await _repo?.emptyTrash();
-      _say('Trash emptied');
+      _say(l10n.t('Trash emptied'));
       await _load();
     } on Object catch (e) {
       _say(_explain(e));
@@ -175,16 +184,19 @@ class _TrashScreenState extends State<TrashScreen> {
     if (error is ApiException) {
       return switch (error.code) {
         'network' ||
-        'timeout' => 'Connect to the server to delete permanently.',
-        'not_deleted' => 'This item is no longer in the Trash.',
-        'not_found' => 'This item was already deleted on the server.',
-        'forbidden' => 'Your role on this project does not allow deleting it.',
-        'mfa_enrolment_required' =>
+        'timeout' => l10n.t('Connect to the server to delete permanently.'),
+        'not_deleted' => l10n.t('This item is no longer in the Trash.'),
+        'not_found' => l10n.t('This item was already deleted on the server.'),
+        'forbidden' => l10n.t(
+          'Your role on this project does not allow deleting it.',
+        ),
+        'mfa_enrolment_required' => l10n.t(
           'Finish setting up two-factor authentication first.',
+        ),
         _ => error.message,
       };
     }
-    return 'Something went wrong. Try again.';
+    return l10n.t('Something went wrong. Try again.');
   }
 
   @override
@@ -193,10 +205,10 @@ class _TrashScreenState extends State<TrashScreen> {
     final total = _tasks.length + _projects.length;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Trash'),
+        title: Text(l10n.t('Trash')),
         actions: [
           IconButton(
-            tooltip: 'Empty the Trash',
+            tooltip: l10n.t('Empty the Trash'),
             onPressed: _busy || total == 0 ? null : _empty,
             icon: const Icon(Icons.delete_sweep_outlined),
           ),
@@ -210,27 +222,31 @@ class _TrashScreenState extends State<TrashScreen> {
               padding: const EdgeInsets.only(bottom: 32),
               children: [
                 if (_projects.isNotEmpty) ...[
-                  _Header('Projects', count: _projects.length),
+                  _Header(l10n.t('Projects'), count: _projects.length),
                   for (final project in _projects)
                     _Row(
                       icon: Icons.folder_outlined,
                       color: theme.colorScheme.primary,
                       title: project.name,
-                      subtitle: 'Deleted ${_when(project.raw)}',
+                      subtitle: l10n.t('Deleted {v0}', {
+                        'v0': _when(project.raw),
+                      }),
                       busy: _busy,
                       onRestore: () => _restoreProject(project),
                       onPurge: () => _purgeProject(project),
                     ),
                 ],
                 if (_tasks.isNotEmpty) ...[
-                  _Header('Tasks', count: _tasks.length),
+                  _Header(l10n.t('Tasks'), count: _tasks.length),
                   for (final task in _tasks)
                     _Row(
                       icon: Icons.check_circle_outline,
                       color: theme.colorScheme.onSurfaceVariant,
-                      title: task.title.isEmpty ? 'Untitled task' : task.title,
+                      title: task.title.isEmpty
+                          ? l10n.t('Untitled task')
+                          : task.title,
                       subtitle: [
-                        'Deleted ${_when(task.raw)}',
+                        l10n.t('Deleted {v0}', {'v0': _when(task.raw)}),
                         if (task.projectId != null &&
                             _projectNames[task.projectId] != null)
                           _projectNames[task.projectId]!,
@@ -248,7 +264,9 @@ class _TrashScreenState extends State<TrashScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: Text(
-                  'Deleted items keep their history until you delete them forever.',
+                  l10n.t(
+                    'Deleted items keep their history until you delete them forever.',
+                  ),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
@@ -271,10 +289,15 @@ class _TrashScreenState extends State<TrashScreen> {
             color: theme.colorScheme.onSurfaceVariant,
           ),
           const SizedBox(height: 12),
-          Text('The Trash is empty', style: theme.textTheme.titleMedium),
+          Text(
+            l10n.t('The Trash is empty'),
+            style: theme.textTheme.titleMedium,
+          ),
           const SizedBox(height: 6),
           Text(
-            'Deleted tasks and projects wait here until you restore them or delete them forever.',
+            l10n.t(
+              'Deleted tasks and projects wait here until you restore them or delete them forever.',
+            ),
             textAlign: TextAlign.center,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
@@ -337,12 +360,12 @@ class _Row extends StatelessWidget {
       title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: PopupMenuButton<String>(
-        tooltip: 'Trash actions',
+        tooltip: l10n.t('Trash actions'),
         enabled: !busy,
         onSelected: (value) => value == 'restore' ? onRestore() : onPurge(),
-        itemBuilder: (context) => const [
-          PopupMenuItem(value: 'restore', child: Text('Restore')),
-          PopupMenuItem(value: 'purge', child: Text('Delete forever')),
+        itemBuilder: (context) => [
+          PopupMenuItem(value: 'restore', child: Text(l10n.t('Restore'))),
+          PopupMenuItem(value: 'purge', child: Text(l10n.t('Delete forever'))),
         ],
       ),
     );

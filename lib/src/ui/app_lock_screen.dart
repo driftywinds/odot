@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
+import '../i18n/catalog.dart' as l10n;
 import '../security/app_lock.dart';
 import 'font_variations.dart';
 import 'sign_out_dialog.dart';
@@ -60,7 +61,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
       _error = null;
     });
     final result = await AppLock.instance.authenticate(
-      reason: 'Unlock Odot to see your tasks',
+      reason: l10n.t('Unlock Odot to see your tasks'),
     );
     if (!mounted) return;
     setState(() {
@@ -73,18 +74,18 @@ class _AppLockScreenState extends State<AppLockScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Sign out instead?'),
-        content: const Text(
-          'You can sign back in later. Your tasks stay on the server.',
+        title: Text(l10n.t('Sign out instead?')),
+        content: Text(
+          l10n.t('You can sign back in later. Your tasks stay on the server.'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.t('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Sign out'),
+            child: Text(l10n.t('Sign out')),
           ),
         ],
       ),
@@ -123,7 +124,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                   ),
                   const SizedBox(height: 24),
                   Text(
-                    'Odot is locked',
+                    l10n.t('Odot is locked'),
                     textAlign: TextAlign.center,
                     style: theme.textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w700,
@@ -132,7 +133,9 @@ class _AppLockScreenState extends State<AppLockScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Unlock with your fingerprint, face or device PIN to see your tasks.',
+                    l10n.t(
+                      'Unlock with your fingerprint, face or device PIN to see your tasks.',
+                    ),
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
@@ -160,13 +163,15 @@ class _AppLockScreenState extends State<AppLockScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.lock_open_rounded, size: 19),
-                      label: Text(_busy ? 'Waiting…' : 'Unlock'),
+                      label: Text(
+                        _busy ? l10n.t('Waiting…') : l10n.t('Unlock'),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),
                   TextButton(
                     onPressed: _busy ? null : _signOut,
-                    child: const Text('Sign out instead'),
+                    child: Text(l10n.t('Sign out instead')),
                   ),
                 ],
               ),

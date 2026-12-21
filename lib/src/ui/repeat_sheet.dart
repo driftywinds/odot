@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../i18n/catalog.dart' as l10n;
 import '../quickadd/rule.dart' as rules;
 import 'font_variations.dart';
 import 'format.dart';
@@ -46,10 +47,10 @@ const _reminderRepeatChoices = [15, 30, 60, 120, 240];
 
 /// "Every 15 minutes", "Every hour", "Every 2 hours".
 String reminderRepeatLabel(int minutes) {
-  if (minutes == 60) return 'Every hour';
+  if (minutes == 60) return l10n.t('Every hour');
   return minutes % 60 == 0
-      ? 'Every ${minutes ~/ 60} hours'
-      : 'Every $minutes minutes';
+      ? l10n.t('Every {v0} hours', {'v0': minutes ~/ 60})
+      : l10n.t('Every {v0} minutes', {'v0': minutes});
 }
 
 /// The repeat editor: one sheet for the time, the reminder, the rule and how the
@@ -194,7 +195,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                title: const Text('Off'),
+                title: Text(l10n.t('Off')),
                 trailing: _repeatMinutes == null
                     ? const Icon(Icons.check_rounded)
                     : null,
@@ -246,7 +247,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
     if (_rule.isEmpty) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Choose a repeat first.')));
+      ).showSnackBar(SnackBar(content: Text(l10n.t('Choose a repeat first.'))));
       return;
     }
     final parsed = rules.parseRule(_rule);
@@ -262,7 +263,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
           children: [
             ListTile(
               leading: const Icon(Icons.all_inclusive_rounded),
-              title: const Text('Never'),
+              title: Text(l10n.t('Never')),
               trailing: currentUntil == null && currentCount == 0
                   ? const Icon(Icons.check_rounded)
                   : null,
@@ -270,7 +271,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
             ),
             ListTile(
               leading: const Icon(Icons.event_rounded),
-              title: const Text('On a date'),
+              title: Text(l10n.t('On a date')),
               subtitle: currentUntil == null
                   ? null
                   : Text(friendlyDate(currentUntil, widget.today)),
@@ -278,8 +279,10 @@ class _RepeatSheetState extends State<_RepeatSheet> {
             ),
             ListTile(
               leading: const Icon(Icons.numbers_rounded),
-              title: const Text('After a number of times'),
-              subtitle: currentCount == 0 ? null : Text('$currentCount times'),
+              title: Text(l10n.t('After a number of times')),
+              subtitle: currentCount == 0
+                  ? null
+                  : Text(l10n.t('{v0} times', {'v0': currentCount})),
               onTap: () => Navigator.of(context).pop('count'),
             ),
             const SizedBox(height: 8),
@@ -317,13 +320,13 @@ class _RepeatSheetState extends State<_RepeatSheet> {
     final count = await showDialog<int>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('End after'),
+        title: Text(l10n.t('End after')),
         content: TextField(
           controller: controller,
           autofocus: true,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            labelText: 'Number of times',
+          decoration: InputDecoration(
+            labelText: l10n.t('Number of times'),
             suffixText: 'times',
           ),
           onSubmitted: (value) =>
@@ -332,12 +335,12 @@ class _RepeatSheetState extends State<_RepeatSheet> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            child: Text(l10n.t('Cancel')),
           ),
           FilledButton(
             onPressed: () =>
                 Navigator.of(context).pop(int.tryParse(controller.text)),
-            child: const Text('Set'),
+            child: Text(l10n.t('Set')),
           ),
         ],
       ),
@@ -360,13 +363,13 @@ class _RepeatSheetState extends State<_RepeatSheet> {
             Row(
               children: [
                 IconButton(
-                  tooltip: 'Close',
+                  tooltip: l10n.t('Close'),
                   onPressed: () => Navigator.of(context).pop(),
                   icon: const Icon(Icons.close_rounded),
                 ),
                 Expanded(
                   child: Text(
-                    'Repeat',
+                    l10n.t('Repeat'),
                     textAlign: TextAlign.center,
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w700,
@@ -375,7 +378,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Save',
+                  tooltip: l10n.t('Save'),
                   onPressed: () => Navigator.of(context).pop(
                     RepeatSelection(
                       rule: _rule,
@@ -392,49 +395,51 @@ class _RepeatSheetState extends State<_RepeatSheet> {
             const SizedBox(height: 6),
             _SheetRow(
               icon: Icons.schedule_rounded,
-              label: 'Time',
-              value: _time ?? 'No time',
+              label: l10n.t('Time'),
+              value: _time ?? l10n.t('No time'),
               onTap: _pickTime,
               onClear: _time == null ? null : _clearTime,
             ),
             _SheetRow(
               icon: Icons.alarm_rounded,
-              label: 'Reminder',
-              value: _reminderChoices[_reminderMinutes] ?? 'Default',
+              label: l10n.t('Reminder'),
+              value: _reminderChoices[_reminderMinutes] ?? l10n.t('Default'),
               onTap: _pickReminder,
             ),
             if (_reminderMinutes != null)
               _SheetRow(
                 icon: Icons.repeat_one_rounded,
-                label: 'Remind again',
+                label: l10n.t('Remind again'),
                 value: _repeatMinutes == null
-                    ? 'Off'
+                    ? l10n.t('Off')
                     : reminderRepeatLabel(_repeatMinutes!),
                 onTap: _pickReminderRepeat,
               ),
             _SheetRow(
               icon: Icons.repeat_rounded,
-              label: 'Repeat',
-              value: _rule.isEmpty ? 'Never' : repeatPatternLabel(_rule),
+              label: l10n.t('Repeat'),
+              value: _rule.isEmpty
+                  ? l10n.t('Never')
+                  : repeatPatternLabel(_rule),
               onTap: _pickRepeat,
               onClear: _rule.isEmpty ? null : () => setState(() => _rule = ''),
             ),
             _SheetRow(
               icon: Icons.event_repeat_rounded,
-              label: 'Repeat ends',
+              label: l10n.t('Repeat ends'),
               value: repeatEndLabel(_rule, widget.today),
               onTap: _rule.isEmpty ? null : _pickEnd,
             ),
             if (widget.showReopenSubtasks && _rule.isNotEmpty)
               _SheetRow(
                 icon: Icons.checklist_rounded,
-                label: 'Reopen subtasks when it repeats',
-                value: _reopenSubtasks ? 'On' : 'Off',
+                label: l10n.t('Reopen subtasks when it repeats'),
+                value: _reopenSubtasks ? l10n.t('On') : l10n.t('Off'),
                 onTap: () => setState(() => _reopenSubtasks = !_reopenSubtasks),
               ),
             const SizedBox(height: 8),
             Text(
-              'The reminder and repeat rule sync with your account.',
+              l10n.t('The reminder and repeat rule sync with your account.'),
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,
@@ -511,7 +516,7 @@ class _SheetRow extends StatelessWidget {
                   child: onClear == null
                       ? null
                       : IconButton(
-                          tooltip: 'Clear',
+                          tooltip: l10n.t('Clear'),
                           visualDensity: VisualDensity.compact,
                           icon: const Icon(Icons.close_rounded, size: 17),
                           onPressed: onClear,
@@ -541,12 +546,14 @@ class _RepeatChoices extends StatelessWidget {
         '${now.day.toString().padLeft(2, '0')}';
     final weekday = _weekdayName(due ?? fallback);
     final choices = <String, String>{
-      '': 'None',
-      'every day': 'Daily',
-      'every ${weekday.toLowerCase()}': 'Weekly ($weekday)',
-      'every month': 'Monthly',
-      'every year': 'Yearly',
-      'every weekday': 'Every weekday',
+      '': l10n.t('None'),
+      'every day': l10n.t('Daily'),
+      'every ${weekday.toLowerCase()}': l10n.t('Weekly ({v0})', {
+        'v0': weekday,
+      }),
+      'every month': l10n.t('Monthly'),
+      'every year': l10n.t('Yearly'),
+      'every weekday': l10n.t('Every weekday'),
     };
     return SafeArea(
       child: ConstrainedBox(
@@ -568,7 +575,7 @@ class _RepeatChoices extends StatelessWidget {
             const Divider(height: 1),
             ListTile(
               leading: const Icon(Icons.tune_rounded),
-              title: const Text('Custom'),
+              title: Text(l10n.t('Custom')),
               subtitle: current.isNotEmpty && !choices.containsKey(current)
                   ? Text(repeatSummary(current))
                   : null,
@@ -638,22 +645,24 @@ class _CustomRepeatSheetState extends State<_CustomRepeatSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              title: const Text('By Due Date'),
-              subtitle: const Text('Count from the date the task is due'),
+              title: Text(l10n.t('By Due Date')),
+              subtitle: Text(l10n.t('Count from the date the task is due')),
               trailing: _type == 'due' ? const Icon(Icons.check_rounded) : null,
               onTap: () => Navigator.of(context).pop('due'),
             ),
             ListTile(
-              title: const Text('By Completion'),
-              subtitle: const Text('Count from the day you tick it off'),
+              title: Text(l10n.t('By Completion')),
+              subtitle: Text(l10n.t('Count from the day you tick it off')),
               trailing: _type == 'completion'
                   ? const Icon(Icons.check_rounded)
                   : null,
               onTap: () => Navigator.of(context).pop('completion'),
             ),
-            const ListTile(
-              title: Text('By Specific Dates'),
-              subtitle: Text('Not supported by OpenTodo recurrence rules yet'),
+            ListTile(
+              title: Text(l10n.t('By Specific Dates')),
+              subtitle: Text(
+                l10n.t('Not supported by OpenTodo recurrence rules yet'),
+              ),
               enabled: false,
             ),
             const SizedBox(height: 8),
@@ -673,10 +682,10 @@ class _CustomRepeatSheetState extends State<_CustomRepeatSheet> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final units = <String, String>{
-      'day': 'Day',
-      'week': 'Week',
-      'month': 'Month',
-      'year': 'Year',
+      'day': l10n.t('Day'),
+      'week': l10n.t('Week'),
+      'month': l10n.t('Month'),
+      'year': l10n.t('Year'),
     };
     return SafeArea(
       child: Padding(
@@ -687,13 +696,13 @@ class _CustomRepeatSheetState extends State<_CustomRepeatSheet> {
             Row(
               children: [
                 IconButton(
-                  tooltip: 'Close',
+                  tooltip: l10n.t('Close'),
                   onPressed: () => Navigator.of(context).pop(),
                   icon: const Icon(Icons.close_rounded),
                 ),
                 Expanded(
                   child: Text(
-                    'Custom',
+                    l10n.t('Custom'),
                     textAlign: TextAlign.center,
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w700,
@@ -702,7 +711,7 @@ class _CustomRepeatSheetState extends State<_CustomRepeatSheet> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Save',
+                  tooltip: l10n.t('Save'),
                   onPressed: () {
                     if (rules.parseRule(_preview).ok)
                       Navigator.of(context).pop(_preview);
@@ -715,10 +724,10 @@ class _CustomRepeatSheetState extends State<_CustomRepeatSheet> {
               children: [
                 ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14),
-                  title: const Text('Repeat Type'),
+                  title: Text(l10n.t('Repeat Type')),
                   subtitle: Text(switch (_type) {
-                    'completion' => 'By Completion',
-                    _ => 'By Due Date',
+                    'completion' => l10n.t('By Completion'),
+                    _ => l10n.t('By Due Date'),
                   }),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: _pickType,
@@ -728,14 +737,17 @@ class _CustomRepeatSheetState extends State<_CustomRepeatSheet> {
                   padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: Text('Frequency', style: theme.textTheme.labelLarge),
+                    child: Text(
+                      l10n.t('Frequency'),
+                      style: theme.textTheme.labelLarge,
+                    ),
                   ),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 0, 14, 4),
                   child: Row(
                     children: [
-                      const Text('Every'),
+                      Text(l10n.t('Every')),
                       const SizedBox(width: 12),
                       SizedBox(
                         width: 58,
@@ -855,11 +867,12 @@ String repeatPatternLabel(String rule) {
 /// `Never`, `Ends 27 Nov` or `After 10 times`.
 String repeatEndLabel(String rule, String today) {
   final parsed = rules.parseRule(rule);
-  if (!parsed.ok) return 'Never';
+  if (!parsed.ok) return l10n.t('Never');
   final r = parsed.rule!;
-  if (r.until != null) return 'Ends ${friendlyDate(r.until!, today)}';
-  if (r.count > 0) return 'After ${r.count} times';
-  return 'Never';
+  if (r.until != null)
+    return l10n.t('Ends {v0}', {'v0': friendlyDate(r.until!, today)});
+  if (r.count > 0) return l10n.t('After {v0} times', {'v0': r.count});
+  return l10n.t('Never');
 }
 
 /// The same rule with an end date or count. Passing neither clears the end.

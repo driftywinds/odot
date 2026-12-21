@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/list_options.dart';
 import '../data/quick_queries.dart';
+import '../i18n/catalog.dart' as l10n;
 import 'font_variations.dart';
 
 typedef SaveQuery = Future<void> Function(
@@ -121,7 +122,7 @@ class _ListOptionsSheetState extends State<ListOptionsSheet> {
             ),
             const SizedBox(height: 18),
             Text(
-              'View options',
+              l10n.t('View options'),
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w800,
                 fontVariations: alloWeightOrNull(FontWeight.w800),
@@ -129,12 +130,12 @@ class _ListOptionsSheetState extends State<ListOptionsSheet> {
             ),
             if (widget.canGroupByDeadline) ...[
               const SizedBox(height: 18),
-              Text('Group by', style: theme.textTheme.labelLarge),
+              Text(l10n.t('Group by'), style: theme.textTheme.labelLarge),
               const SizedBox(height: 8),
               SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: false, label: Text('Date')),
-                  ButtonSegment(value: true, label: Text('Deadline')),
+                segments: [
+                  ButtonSegment(value: false, label: Text(l10n.t('Date'))),
+                  ButtonSegment(value: true, label: Text(l10n.t('Deadline'))),
                 ],
                 selected: {_group},
                 onSelectionChanged: (value) async {
@@ -147,26 +148,28 @@ class _ListOptionsSheetState extends State<ListOptionsSheet> {
             const SizedBox(height: 18),
             Row(
               children: [
-                Text('Quick filter', style: theme.textTheme.labelLarge),
+                Text(l10n.t('Quick filter'), style: theme.textTheme.labelLarge),
                 const Spacer(),
                 if (widget.onSaveQuery != null)
                   PopupMenuButton<int>(
-                    tooltip: 'Manage saved filters',
+                    tooltip: l10n.t('Manage saved filters'),
                     icon: const Icon(Icons.filter_alt_outlined),
                     onSelected: _manage,
                     itemBuilder: (_) => [
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: -1,
-                        child: Text('Add saved filter'),
+                        child: Text(l10n.t('Add saved filter')),
                       ),
                       for (final entry in widget.queries.keys.indexed)
                         PopupMenuItem(
                           value: entry.$1,
-                          child: Text('Edit ${entry.$2.name}'),
+                          child: Text(
+                            l10n.t('Edit {v0}', {'v0': entry.$2.name}),
+                          ),
                         ),
                     ],
                   ),
-                TextButton(onPressed: _editLayout, child: const Text('Edit')),
+                TextButton(onPressed: _editLayout, child: Text(l10n.t('Edit'))),
               ],
             ),
             const SizedBox(height: 4),
@@ -175,7 +178,7 @@ class _ListOptionsSheetState extends State<ListOptionsSheet> {
               runSpacing: 8,
               children: [
                 ChoiceChip(
-                  label: const Text('All'),
+                  label: Text(l10n.t('All')),
                   selected: _filter == null && _query == null,
                   onSelected: (_) async {
                     setState(() {
@@ -243,8 +246,8 @@ class _ListOptionsSheetState extends State<ListOptionsSheet> {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: widget.showAssignedToOthers,
-                title: const Text('Show tasks assigned to others'),
-                subtitle: const Text('Personal views only'),
+                title: Text(l10n.t('Show tasks assigned to others')),
+                subtitle: Text(l10n.t('Personal views only')),
                 onChanged: (value) async {
                   await widget.onAssignment(value);
                 },
@@ -296,7 +299,7 @@ class _QueryEditorState extends State<_QueryEditor> {
           _busy = false;
           _error = e is FormatException
               ? e.message
-              : 'Could not update filters. Try again.';
+              : l10n.t('Could not update filters. Try again.');
         });
     }
   }
@@ -306,10 +309,10 @@ class _QueryEditorState extends State<_QueryEditor> {
     scrollable: true,
     title: Text(
       _removing
-          ? 'Remove this filter?'
+          ? l10n.t('Remove this filter?')
           : widget.original == null
-          ? 'Add saved filter'
-          : 'Edit saved filter',
+          ? l10n.t('Add saved filter')
+          : l10n.t('Edit saved filter'),
     ),
     content: Column(
       mainAxisSize: MainAxisSize.min,
@@ -320,13 +323,13 @@ class _QueryEditorState extends State<_QueryEditor> {
           TextField(
             controller: _name,
             enabled: !_busy,
-            decoration: const InputDecoration(labelText: 'Name'),
+            decoration: InputDecoration(labelText: l10n.t('Name')),
           ),
           TextField(
             controller: _query,
             enabled: !_busy,
-            decoration: const InputDecoration(
-              labelText: 'Query',
+            decoration: InputDecoration(
+              labelText: l10n.t('Query'),
               hintText: 'p1 & due <= tomorrow',
             ),
           ),
@@ -347,15 +350,15 @@ class _QueryEditorState extends State<_QueryEditor> {
                   _removing = true;
                   _error = null;
                 }),
-          child: const Text('Remove'),
+          child: Text(l10n.t('Remove')),
         ),
       TextButton(
         onPressed: _busy ? null : () => Navigator.of(context).pop(),
-        child: const Text('Cancel'),
+        child: Text(l10n.t('Cancel')),
       ),
       FilledButton(
         onPressed: _busy ? null : _submit,
-        child: Text(_removing ? 'Confirm removal' : 'Save'),
+        child: Text(_removing ? l10n.t('Confirm removal') : l10n.t('Save')),
       ),
     ],
   );
@@ -385,7 +388,7 @@ class _QuickFilterEditorState extends State<_QuickFilterEditor> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Quick filters'),
+      title: Text(l10n.t('Quick filters')),
       contentPadding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
       content: SizedBox(
         width: 420,
@@ -411,12 +414,12 @@ class _QuickFilterEditorState extends State<_QuickFilterEditor> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   IconButton(
-                    tooltip: 'Move up',
+                    tooltip: l10n.t('Move up'),
                     onPressed: index == 0 ? null : () => _move(index, -1),
                     icon: const Icon(Icons.keyboard_arrow_up_rounded),
                   ),
                   IconButton(
-                    tooltip: 'Move down',
+                    tooltip: l10n.t('Move down'),
                     onPressed: index == _entries.length - 1
                         ? null
                         : () => _move(index, 1),
@@ -431,11 +434,11 @@ class _QuickFilterEditorState extends State<_QuickFilterEditor> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n.t('Cancel')),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(_entries),
-          child: const Text('Save'),
+          child: Text(l10n.t('Save')),
         ),
       ],
     );

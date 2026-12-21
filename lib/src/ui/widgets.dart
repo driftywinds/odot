@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
+import '../i18n/catalog.dart' as l10n;
 import 'font_variations.dart';
 import 'theme.dart';
 
@@ -34,16 +35,17 @@ class TaskCheck extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final color = priorityColor(priority, scheme);
     final priorityLabel = switch (priority) {
-      1 => 'highest priority',
-      2 => 'high priority',
-      3 => 'medium priority',
-      4 => 'low priority',
-      _ => 'no priority',
+      1 => l10n.t('highest priority'),
+      2 => l10n.t('high priority'),
+      3 => l10n.t('medium priority'),
+      4 => l10n.t('low priority'),
+      _ => l10n.t('no priority'),
     };
     return Semantics(
       button: true,
       checked: done,
-      label: '${done ? 'Mark not done' : 'Mark done'}, $priorityLabel',
+      label:
+          '${done ? l10n.t('Mark not done') : l10n.t('Mark done')}, $priorityLabel',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onChanged,
@@ -343,7 +345,7 @@ class ValueChip extends StatelessWidget {
                     width: 32,
                     height: height,
                     child: IconButton(
-                      tooltip: 'Clear $label',
+                      tooltip: l10n.t('Clear {v0}', {'v0': label}),
                       padding: EdgeInsets.zero,
                       onPressed: onClear,
                       icon: Icon(Icons.close_rounded, size: 17, color: tint),
@@ -567,7 +569,7 @@ class BrandMark extends StatelessWidget {
       height: size,
       fit: BoxFit.contain,
       filterQuality: FilterQuality.high,
-      semanticLabel: 'Odot logo',
+      semanticLabel: l10n.t('Odot logo'),
       errorBuilder: (_, _, _) => const SizedBox.shrink(),
     );
   }

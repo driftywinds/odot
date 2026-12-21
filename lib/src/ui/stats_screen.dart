@@ -4,6 +4,7 @@ import '../app_state.dart';
 import '../data/models.dart';
 import '../data/recurrence.dart';
 import '../data/stats.dart';
+import '../i18n/catalog.dart' as l10n;
 import 'font_variations.dart';
 
 /// Completion statistics computed from the replica: no network, no server
@@ -81,7 +82,7 @@ class _StatsScreenState extends State<StatsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Statistics'),
+        title: Text(l10n.t('Statistics')),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(48),
           child: SizedBox(
@@ -122,7 +123,7 @@ class _StatsScreenState extends State<StatsScreen> {
                   ),
                   if (stats.perProject.isNotEmpty) ...[
                     const SizedBox(height: 20),
-                    const _SectionTitle('Completed by project'),
+                    _SectionTitle(l10n.t('Completed by project')),
                     for (final project in stats.perProject)
                       _CountRow(
                         project: project,
@@ -131,7 +132,7 @@ class _StatsScreenState extends State<StatsScreen> {
                   ],
                   if (stats.perLabel.isNotEmpty) ...[
                     const SizedBox(height: 20),
-                    const _SectionTitle('Completed by label'),
+                    _SectionTitle(l10n.t('Completed by label')),
                     for (final label in stats.perLabel)
                       _CountRow(
                         project: label,
@@ -140,12 +141,12 @@ class _StatsScreenState extends State<StatsScreen> {
                       ),
                   ],
                   const SizedBox(height: 20),
-                  const _SectionTitle('Streaks'),
+                  _SectionTitle(l10n.t('Streaks')),
                   if (stats.streaks.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Text(
-                        'No repeating task has a streak yet.',
+                        l10n.t('No repeating task has a streak yet.'),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -180,11 +181,11 @@ class _StatsScreenState extends State<StatsScreen> {
   }
 
   String _label(String kind) => switch (kind) {
-    StatsPeriodKind.thisWeek => 'This week',
-    StatsPeriodKind.lastWeek => 'Last week',
-    StatsPeriodKind.thisMonth => 'This month',
-    StatsPeriodKind.thisQuarter => 'This quarter',
-    _ => 'This year',
+    StatsPeriodKind.thisWeek => l10n.t('This week'),
+    StatsPeriodKind.lastWeek => l10n.t('Last week'),
+    StatsPeriodKind.thisMonth => l10n.t('This month'),
+    StatsPeriodKind.thisQuarter => l10n.t('This quarter'),
+    _ => l10n.t('This year'),
   };
 
   /// Daily bars up to a month, then weekly, then monthly, so a year never draws
@@ -269,7 +270,10 @@ class _Hero extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              '${average.toStringAsFixed(1)} per day · ${_range(period)}',
+              l10n.t('{v0} per day · {v1}', {
+                'v0': average.toStringAsFixed(1),
+                'v1': _range(period),
+              }),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
