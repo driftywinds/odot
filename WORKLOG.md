@@ -10,6 +10,28 @@ and avoid unsupported writes on older servers. Each change gets regression
 tests, local formatting, review and GitHub CI. No live account changes.
 Ask about a dev build after merging.
 
+Merged in order after both GitHub jobs passed. Each PR was squash-merged
+after review. The individual fixes and regression tests are in its commits.
+
+- #52 · 11604fe · [account CI](https://github.com/driftywinds/odot/actions/runs/50711311146).
+  Cover three more encrypted fields and reject limited tokens before adoption.
+  Avoid a blind rewrite of previously migrated data.
+- #53 · 857290a · [notes CI](https://github.com/driftywinds/odot/actions/runs/50711465045).
+  Preserve embedded links and section targets when editing nearby text.
+- #56 · 124e14b · [task CI](https://github.com/driftywinds/odot/actions/runs/50712459439).
+  Preserve Android channel overrides and limit creator writes to creation
+  on supported accounts.
+- #54 · e57c178 · [quick entry CI](https://github.com/driftywinds/odot/actions/runs/50712629942).
+  Parse time ranges and Simplified Chinese with mixed-script title tests.
+- #55 · d710734 · [combined CI](https://github.com/driftywinds/odot/actions/runs/50713470728).
+  Honor project and Inbox display preferences, collapse archived sections,
+  and support named filters with version and stale-data checks. Document
+  limitations in [IMPACT](docs/IMPACT.md#current-status).
+
+Combined run passed analysis, 928 tests and Android build. The real-server
+pull test skipped because CI lacks the server and token. No device or live
+account verification. No version bump or release. Awaiting dev build decision.
+
 ## 2026-12-21 07:12 — OpenTodo 1.23.1 through 1.25.1
 
 Review Odot 1.9.13 against the published server releases and intervening
