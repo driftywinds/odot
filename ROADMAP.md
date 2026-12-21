@@ -249,10 +249,10 @@ with upstream when the server adds fields.
 
 **Status: shipped with a field coverage follow-up.** File bytes are in 3.3.
 
-**OpenTodo 1.24 follow-up · todo.** Align the content list for
-`user_prefs.quick_queries`, `form.brand` and `form.intro`. Verify enable,
-disable, unlock and queued writes with existing personal data, preserve the
-shared-scope rules and assess accounts that already ran the old rewrite.
+**OpenTodo 1.24 follow-up · pending release.** The content list now includes
+`user_prefs.quick_queries`, `form.brand` and `form.intro`. Tests cover enable,
+disable, unlock, queued writes and shared scopes. Assess accounts that
+already ran the old rewrite separately.
 See [field coverage](docs/IMPACT.md#encryption-field-coverage-since-1240).
 
 **Scope**
@@ -490,8 +490,9 @@ choice is a view preference, so do not stamp task fields.
 
 ### 5.2 Quick filters
 
-**Status: doing — duration filters and the synced layout are implemented; the
-custom-query step is still open.**
+**Status: doing.** Duration filters and the synced layout are implemented.
+Named filter management and local evaluation are pending release. Full
+upstream syntax and one-off custom queries remain open.
 
 **Why** OpenTodo 1.13's Filter button opens a compact panel of quick filters, with
 a custom query and a synced order. OpenTodo 1.24 adds named queries alongside

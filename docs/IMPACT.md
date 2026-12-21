@@ -17,10 +17,40 @@ Last checked: **21 December 2026** against OpenTodo **v1.25.1**.
 - **Credentials.** Use a session or a token permitted to sync the account.
   A [workspace-limited token](sign-in.md#workspace-limited-tokens) can pass
   identity verification but cannot sync.
-- **Encryption follow-up.** Before enabling or disabling encryption from
-  Odot on accounts using saved quick queries or custom form text, see the
-  [field coverage caveat](#encryption-field-coverage-since-1240). The app's
-  field list predates those additions.
+- **Encryption follow-up.** Users of 1.9.13 should read the
+  [field coverage caveat](#encryption-field-coverage-since-1240) before
+  changing encryption on accounts with saved queries or custom forms.
+
+### Odot after 1.9.13 — 21 December 2026, pending release
+
+The server release entries below describe the original 1.9.13 review.
+The following client changes supersede those findings on the development branch.
+
+- **Accounts.** New sign-ins reject workspace tokens before account adoption.
+  A restricted sync error on an existing account points to the credential.
+  Personal encryption now covers saved queries, form brand and introduction.
+  Shared scopes keep their existing rules. No automatic historical rewrite.
+- **Projects.** Open tasks in archived sections move to a collapsed group in
+  project lists. Synced `sub_projects` includes live descendants in the same
+  workspace. Inbox and project lists respect undated-first in supported date
+  layouts. Label and saved-view layouts remain outside this change.
+- **Filters.** View options can apply named queries within the current list.
+  Try `p1 & today` or `@work | tomorrow`. A query with an unsupported term
+  stays unavailable. Creating, changing or removing a definition requires
+  a recognized server version from 1.24.0 and well-formed settings. Changes
+  preserve other entries and unknown keys. As with other synced preferences,
+  concurrent edits on separate devices can overwrite one another.
+- **Reminders.** An explicit `reminder_sound` of `off` reschedules reminders
+  on a separate quiet Android channel. The existing channel remains the
+  default. Android channel overrides still apply.
+- **Attribution.** On a recognized 1.25.0+ server, new tasks including widget
+  tasks carry the account ID. Recurring copies preserve a known creator.
+  Offline creation can reuse verified support for the same account and server.
+  No existing task is backfilled.
+- **Editing.** [Quick entry](../PARSER_USE.md#times-and-estimates-are-different)
+  handles clock ranges and Simplified Chinese phrases. Editing surrounding
+  Markdown preserves embedded note links and their section targets. Odot
+  still lacks a full upstream block editor.
 
 ## Official client-guide check — 5 December 2026
 
@@ -671,10 +701,9 @@ This matters even without an editor for those values. Existing task titles
 and notes retain their previous field classification.
 
 Use a client that covers these fields for encryption changes on affected
-accounts. Prioritize updating the list and testing enable, disable, unlock
-and outbox handling with populated values and the existing scope rules.
-Check previously migrated accounts separately. Merely adding names to a
-future build does not rewrite earlier data.
+accounts. The post-1.9.13 change covers enable, disable, unlock and queued
+writes. An upgrade alone cannot repair previously skipped values. Review
+earlier migrations separately before making further encryption changes.
 
 ### Encryption: `enc:v1:` and `enc:v2:`
 
@@ -724,11 +753,9 @@ decision for the OpenTodo areas Odot will not support is in
 - **Loop / next-action view** — no Loop home or Next view.
 - **Upstream Inbox widget and iPhone push** — Odot has its own widget and no
   iPhone push relay.
-- **Quick filters and parsing** — the built-in order uses `quick_filters`.
-  Named `quick_queries`, time ranges and Simplified Chinese parsing are open.
-- **Project and list preferences** — archived sections, inclusion of nested
-  projects, undated-first ordering and creator attribution are not implemented.
-- **Reminder sound** — Odot uses Android channel settings independently.
+- **Quick filters** — named filters support a subset of upstream expressions.
+  Built-in order still uses `quick_filters` separately.
+- **List preferences** — label and saved-view ordering remain open.
 
 ## Maintenance rule
 
