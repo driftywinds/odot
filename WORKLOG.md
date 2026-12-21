@@ -1,5 +1,15 @@
 # Work log
 
+## 2026-12-21 — Odot 1.9.14 stable
+
+After device confirmation on dev3 and approval to promote, bumped only
+pubspec.yaml at 79b3c2c. The app code matches dev3. [Release run 50722118298](https://github.com/driftywinds/odot/actions/runs/50722118298)
+completed with diagnostics off. Verified the tag, downloaded all four APKs
+and the AAB, and matched each SHA-256 against the published manifest.
+Published and read back the notes covering changes since 1.9.13. Promoted
+[v1.9.14](https://github.com/driftywinds/odot/releases/tag/v1.9.14) and
+confirmed the GitHub Latest endpoint returned the published stable release.
+
 ## 2026-12-21 — Task swipe Undo placement
 
 Anchor completion, reopening and tomorrow Undo messages above bottom
