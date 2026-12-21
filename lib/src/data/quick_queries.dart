@@ -102,7 +102,15 @@ TaskMatch? compileQuickQuery(
       if (match.start != end) return null;
       end = match.end;
       final token = match[0]!.trim();
-      if (token.isNotEmpty) parser.tokens.add(token.toLowerCase());
+      if (token.isEmpty) {
+        // Spaces may follow a prefix colon, but may not split the prefix
+        // itself or separate a project/label marker from its name.
+        if (const {'@', '#', '##'}.contains(parser.tokens.lastOrNull) ||
+            (end < query.length && query[end] == ':'))
+          return null;
+        continue;
+      }
+      parser.tokens.add(token.toLowerCase());
       if (parser.tokens.length > 256) return null;
     }
     if (end != query.length) return null;
@@ -127,6 +135,7 @@ class _Parser {
   final String? userId;
   final tokens = <String>[];
   int index = 0;
+  int depth = 0;
   bool mentionsState = false;
   String get next => index < tokens.length ? tokens[index] : '';
   bool take(String value) {
@@ -169,12 +178,18 @@ class _Parser {
   }
 
   TaskMatch factor() {
+    if (depth >= 64 && (next == '!' || next == '('))
+      throw const FormatException();
     if (take('!')) {
+      depth++;
       final test = factor();
+      depth--;
       return (task) => !test(task);
     }
     if (take('(')) {
+      depth++;
       final test = or();
+      depth--;
       if (!take(')')) throw const FormatException();
       return test;
     }

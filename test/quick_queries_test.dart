@@ -170,6 +170,18 @@ void main() {
       }
     },
   );
+  test('markers and nesting match the server client grammar', () {
+    expect(compile('search: mail')!(sample), isTrue);
+    expect(compile('search : mail'), isNull);
+    expect(compile('@ "Follow up"'), isNull);
+    expect(compile('# Child'), isNull);
+    expect(compile('## Work'), isNull);
+    expect(compile('${'!' * 64}p2')!(sample), isTrue);
+    expect(compile('${'!' * 65}p2'), isNull);
+    expect(compile('${'(' * 64}p2${')' * 64}')!(sample), isTrue);
+    expect(compile('${'(' * 64}!p2${')' * 64}'), isNull);
+    expect(compile('${'!' * 64}p2 | ${'!' * 64}p1'), isNotNull);
+  });
   test('unsupported expressions do not activate partial filters', () {
     for (final query in [
       '',
