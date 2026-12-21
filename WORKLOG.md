@@ -6,6 +6,14 @@ Anchor completion, reopening and tomorrow Undo messages above bottom
 navigation. Test placement and action handling with the real add menu and
 the floating snackbar theme, then verify in PR CI.
 
+[PR #58](https://github.com/driftywinds/odot/pull/58) merged at 377bdf5.
+[CI](https://github.com/driftywinds/odot/actions/runs/50719553005) passed
+analysis, 933 tests and Android build. The live pull skipped without credentials.
+[Release](https://github.com/driftywinds/odot/actions/runs/50720314593)
+published [v1.9.14-dev3](https://github.com/driftywinds/odot/releases/tag/v1.9.14-dev3).
+Verified the tag, notes, prerelease flag and downloaded ARM64 APK checksum.
+Device testing remains open.
+
 ## 2026-12-21 — Instant task completion
 
 Move the row on tap, serialize local writes and keep widget and reminder
