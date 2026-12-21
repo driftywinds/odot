@@ -6,6 +6,78 @@ void main() {
   Task task(String id, Map<String, Object?> raw) =>
       Task(id, {'id': id, ...raw});
 
+  test('only existing archived sections fold, and only in their project', () {
+    final archived = archivedSections([
+      {'id': 'a', 'project_id': 'p', 'archived_at': 123},
+      {'id': 'b', 'project_id': 'p', 'archived_at': null},
+      {'id': 'c', 'project_id': 'p', 'archived_at': 123, 'deleted_at': 456},
+    ]);
+    final live = task('live', {'project_id': 'p', 'section_id': 'b'});
+    final moved = task('moved', {'project_id': 'q', 'section_id': 'a'});
+    final old = task('old', {'project_id': 'p', 'section_id': 'a'});
+    final rows = splitArchivedSections([live, old, moved], archived);
+    expect(archived, {('p', 'a')});
+    expect(rows.active, [live, moved]);
+    expect(rows.archived, [old]);
+    expect(old.isDeleted, isFalse);
+  });
+
+  test('sub-projects are opt-in and traverse only live descendants once', () {
+    final projects = [
+      Project('p', {'parent_id': 'leaf'}),
+      Project('child', {'parent_id': 'p'}),
+      Project('leaf', {'parent_id': 'child'}),
+      Project('hidden', {'parent_id': 'p', 'archived': true}),
+      Project('below-hidden', {'parent_id': 'hidden'}),
+      Project('deleted', {'parent_id': 'p', 'deleted_at': 42}),
+      Project('other', {}),
+    ];
+    expect(projectListIds('p', projects, null), {'p'});
+    expect(projectListIds('p', projects, {'sub_projects': 'true'}), {'p'});
+    expect(projectListIds('p', projects, {'sub_projects': true}), {
+      'p',
+      'child',
+      'leaf',
+    });
+  });
+
+  test('undated-first applies to date orders and deadline groups only', () {
+    final due = task('a', {
+      'due': {'date': '2026-12-20'},
+    });
+    final deadline = task('b', {'deadline': '2026-12-21'});
+    final none = task('c', {});
+    final rows = [due, deadline, none];
+    expect(projectUndatedOrder(rows, null), same(rows));
+    expect(projectUndatedOrder(rows, {'undated': 'first'}), same(rows));
+    expect(
+      projectUndatedOrder(rows, {'undated': 'last', 'sort_by': 'due'}),
+      same(rows),
+    );
+    expect(projectUndatedOrder(rows, {'undated': 'first', 'sort_by': 'due'}), [
+      deadline,
+      none,
+      due,
+    ]);
+    expect(
+      projectUndatedOrder(rows, {'undated': 'first', 'group_by': 'deadline'}),
+      [due, none, deadline],
+    );
+    expect(
+      compareDeadlineBuckets(
+        'No deadline',
+        'Earlier',
+        '2026-12-21',
+        undatedFirst: true,
+      ),
+      lessThan(0),
+    );
+    expect(
+      compareDeadlineBuckets('No deadline', 'Earlier', '2026-12-21'),
+      greaterThan(0),
+    );
+  });
+
   test(
     'an empty quick-filter preference reads as every filter in default order',
     () {

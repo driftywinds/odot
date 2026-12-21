@@ -214,8 +214,8 @@ works](docs/quick-add-parser.md).
   exact-alarm reminders are Android only.
 - **Server (optional):** Odot targets OpenTodo **v1.25.1** and supports core
   task sync from **v1.5.0**. Use a session or a token that permits account
-  sync. See [compatibility notes](docs/IMPACT.md#current-status) before
-  changing encryption on accounts with saved quick queries or form branding.
+  sync. Workspace-only tokens cannot sync. See [compatibility notes](docs/IMPACT.md#current-status)
+  for version requirements, saved filters and encryption on older builds.
   Without a server, the local replica is the whole app.
 
 ## Privacy
