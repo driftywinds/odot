@@ -1,5 +1,11 @@
 # Work log
 
+## 2026-12-21 — Task swipe Undo placement
+
+Anchor completion, reopening and tomorrow Undo messages above bottom
+navigation. Test placement and action handling with the real add menu and
+the floating snackbar theme, then verify in PR CI.
+
 ## 2026-12-21 — Instant task completion
 
 Move the row on tap, serialize local writes and keep widget and reminder
