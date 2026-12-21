@@ -1099,7 +1099,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               const Divider(height: 1),
               if (candidates.isEmpty)
                 Padding(
-                  padding: EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(24),
                   child: Text(
                     l10n.t('No other task in this project can be the parent.'),
                   ),
@@ -1514,20 +1514,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await _load();
   }
 
-  static const _titles = {
-    TaskView.today: 'Today',
-    TaskView.inbox: 'Inbox',
-    TaskView.upcoming: 'Upcoming',
-    TaskView.search: 'Search',
-    TaskView.calendar: 'Calendar',
-    TaskView.anytime: 'Anytime',
-    TaskView.someday: 'Someday',
-    TaskView.history: 'History',
+  static Map<TaskView, String> get _titles => {
+    TaskView.today: l10n.t('Today'),
+    TaskView.inbox: l10n.t('Inbox'),
+    TaskView.upcoming: l10n.t('Upcoming'),
+    TaskView.search: l10n.t('Search'),
+    TaskView.calendar: l10n.t('Calendar'),
+    TaskView.anytime: l10n.t('Anytime'),
+    TaskView.someday: l10n.t('Someday'),
+    TaskView.history: l10n.t('History'),
   };
 
   String get _title => _view == TaskView.project
       ? (_projectNames[_projectId] ?? l10n.t('Project'))
-      : l10n.t(_titles[_view]!);
+      : _titles[_view]!;
 
   /// Today's list splits into what slipped and what is due now; Upcoming groups
   /// by day and ends with Anytime. Inside each group a task whose parent is also
@@ -1561,7 +1561,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               if (!pinned.any((p) => p.id == task.id)) task,
           ];
     final prefix = <Object>[
-      if (pinned.isNotEmpty) ...['Pinned', ..._nest(pinned)],
+      if (pinned.isNotEmpty) ...[l10n.msg('Pinned'), ..._nest(pinned)],
     ];
     if (_groupByDeadline &&
         (_view == TaskView.inbox ||
@@ -1620,7 +1620,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           'Anytime',
           ..._nest(anytime),
         ],
-        if (todayTasks.isNotEmpty) ...['Today', ..._nest(todayTasks)],
+        if (todayTasks.isNotEmpty) ...[l10n.msg('Today'), ..._nest(todayTasks)],
         if (upcoming.isNotEmpty) ...[
           'Upcoming',
           ..._nest([for (final entry in upcoming) entry.$2]),
@@ -1629,8 +1629,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           'Anytime',
           ..._nest(anytime),
         ],
-        if (someday.isNotEmpty) ...['Someday', ..._nest(someday)],
-        if (done.isNotEmpty) ...['Done today', ..._nest(done)],
+        if (someday.isNotEmpty) ...[l10n.msg('Someday'), ..._nest(someday)],
+        if (done.isNotEmpty) ...[l10n.msg('Done today'), ..._nest(done)],
       ];
     }
     if (_view == TaskView.today) {
@@ -1642,9 +1642,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final remaining = open.where((t) => !overdue.contains(t)).toList();
       return [
         ...prefix,
-        if (overdue.isNotEmpty) ...['Overdue', ..._nest(overdue)],
-        if (remaining.isNotEmpty) ...['Today', ..._nest(remaining)],
-        if (done.isNotEmpty) ...['Done today', ..._nest(done)],
+        if (overdue.isNotEmpty) ...[l10n.msg('Overdue'), ..._nest(overdue)],
+        if (remaining.isNotEmpty) ...[l10n.msg('Today'), ..._nest(remaining)],
+        if (done.isNotEmpty) ...[l10n.msg('Done today'), ..._nest(done)],
       ];
     }
     if (_view == TaskView.upcoming) {
@@ -1710,7 +1710,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             : friendlyDate(label, today),
         ..._nest(groups[label]!),
       ],
-      if (done.isNotEmpty) ...['Done today', ..._nest(done)],
+      if (done.isNotEmpty) ...[l10n.msg('Done today'), ..._nest(done)],
     ];
   }
 
@@ -1971,12 +1971,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           segments: [
                             ButtonSegment(
                               value: false,
-                              icon: Icon(Icons.checklist_rounded, size: 18),
+                              icon: const Icon(
+                                Icons.checklist_rounded,
+                                size: 18,
+                              ),
                               label: Text(l10n.t('Tasks')),
                             ),
                             ButtonSegment(
                               value: true,
-                              icon: Icon(
+                              icon: const Icon(
                                 Icons.sticky_note_2_outlined,
                                 size: 18,
                               ),
@@ -2323,12 +2326,14 @@ class _Header extends StatelessWidget {
     final last = state.lastSync;
     final error = state.syncError;
     final sync = [
-      last == null ? l10n.t('not synced yet') : 'synced ${_ago(last)}',
+      last == null
+          ? l10n.t('not synced yet')
+          : l10n.t('synced {v0}', {'v0': _ago(last)}),
       if (state.pending > 0)
         l10n.t('{v0} waiting to send', {'v0': state.pending}),
     ].join(' · ');
     final count = shown == 1
-        ? l10n.t(l10n.t('1 task'))
+        ? l10n.t('1 task')
         : l10n.t('{v0} tasks', {'v0': shown});
 
     return Padding(

@@ -515,7 +515,7 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
                 l10n.t(
                   'I understand that losing this passphrase and the recovery key means losing access to the data.',
                 ),
-                style: TextStyle(fontSize: 12),
+                style: const TextStyle(fontSize: 12),
               ),
               onChanged: (value) => setState(() => _understand = value == true),
             ),
@@ -642,7 +642,7 @@ class _RecoveryKeyDialogState extends State<_RecoveryKeyDialog> {
             controlAffinity: ListTileControlAffinity.leading,
             title: Text(
               l10n.t('I saved the recovery key.'),
-              style: TextStyle(fontSize: 13),
+              style: const TextStyle(fontSize: 13),
             ),
             onChanged: (value) => setState(() => _saved = value == true),
           ),

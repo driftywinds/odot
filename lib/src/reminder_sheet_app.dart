@@ -537,11 +537,11 @@ class _SnoozePane extends StatelessWidget {
   final void Function(String action) onChoose;
   final VoidCallback onCustom;
 
-  static const _choices = [
-    ('snooze_10', '10 minutes', Icons.timer_outlined),
-    ('snooze_30', '30 minutes', Icons.timer_outlined),
-    ('snooze_60', '1 hour', Icons.schedule_rounded),
-    ('snooze_180', '3 hours', Icons.schedule_rounded),
+  static List<(String, String, IconData)> get _choices => [
+    ('snooze_10', l10n.t('10 minutes'), Icons.timer_outlined),
+    ('snooze_30', l10n.t('30 minutes'), Icons.timer_outlined),
+    ('snooze_60', l10n.t('1 hour'), Icons.schedule_rounded),
+    ('snooze_180', l10n.t('3 hours'), Icons.schedule_rounded),
     ('snooze_evening', l10n.t('This evening'), Icons.wb_twilight_rounded),
     ('snooze_tomorrow', l10n.t('Tomorrow'), Icons.wb_sunny_outlined),
     ('snooze_nextweek', l10n.t('Next week'), Icons.event_rounded),

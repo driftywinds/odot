@@ -289,7 +289,7 @@ class _EnrolView extends StatelessWidget {
           textInputAction: TextInputAction.done,
           decoration: InputDecoration(
             labelText: l10n.t('Six-digit code'),
-            prefixIcon: Icon(Icons.pin_outlined),
+            prefixIcon: const Icon(Icons.pin_outlined),
           ),
           onSubmitted: (_) => onConfirm(),
         ),

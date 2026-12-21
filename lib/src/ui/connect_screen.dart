@@ -199,7 +199,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               enabled: false,
-              leading: Icon(Icons.cloud_upload_rounded),
+              leading: const Icon(Icons.cloud_upload_rounded),
               title: Text(l10n.t('Replace the server with this device')),
               subtitle: Text(
                 l10n.t(
@@ -432,7 +432,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
       decoration: InputDecoration(
         labelText: l10n.t('Server address'),
         hintText: 'todo.example.com',
-        prefixIcon: Icon(Icons.dns_outlined),
+        prefixIcon: const Icon(Icons.dns_outlined),
       ),
       onSubmitted: (_) => _connect(),
     ),
@@ -534,12 +534,12 @@ class _ConnectScreenState extends State<ConnectScreen> {
           ButtonSegment(
             value: false,
             label: Text(l10n.t('Password')),
-            icon: Icon(Icons.password),
+            icon: const Icon(Icons.password),
           ),
           ButtonSegment(
             value: true,
             label: Text(l10n.t('API token')),
-            icon: Icon(Icons.key),
+            icon: const Icon(Icons.key),
           ),
         ],
         selected: {_useToken},
@@ -559,7 +559,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
           autofillHints: const [AutofillHints.email],
           decoration: InputDecoration(
             labelText: l10n.t('Email'),
-            prefixIcon: Icon(Icons.mail_outline_rounded),
+            prefixIcon: const Icon(Icons.mail_outline_rounded),
           ),
         ),
         const SizedBox(height: 12),
@@ -572,7 +572,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
           autofillHints: const [AutofillHints.password],
           decoration: InputDecoration(
             labelText: l10n.t('Password'),
-            prefixIcon: Icon(Icons.lock_outline_rounded),
+            prefixIcon: const Icon(Icons.lock_outline_rounded),
           ),
           onSubmitted: (_) => _signInPassword(),
         ),
@@ -591,7 +591,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
             labelText: l10n.t('API token'),
             hintText: 'ot_…',
             helperText: l10n.t('Settings → Integrations → API tokens'),
-            prefixIcon: Icon(Icons.key_rounded),
+            prefixIcon: const Icon(Icons.key_rounded),
           ),
           onSubmitted: (_) => _signInToken(),
         ),

@@ -820,7 +820,7 @@ class _TaskSheetState extends State<TaskSheet> {
                           controller: added,
                           decoration: InputDecoration(
                             hintText: l10n.t('New label by name'),
-                            prefixIcon: Icon(Icons.new_label_outlined),
+                            prefixIcon: const Icon(Icons.new_label_outlined),
                           ),
                           onSubmitted: (text) async {
                             final name = text.trim();
@@ -856,7 +856,7 @@ class _TaskSheetState extends State<TaskSheet> {
                 ),
                 if (_allLabels.isEmpty)
                   Padding(
-                    padding: EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(24),
                     child: Text(
                       l10n.t('No labels yet. Type a name above to make one.'),
                     ),
@@ -1527,7 +1527,9 @@ class _TaskSheetState extends State<TaskSheet> {
                         focusedBorder: InputBorder.none,
                         filled: false,
                         hintText: l10n.t('Title'),
-                        contentPadding: EdgeInsets.symmetric(vertical: 12),
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 12,
+                        ),
                       ),
                       onSubmitted: (_) => _saveTitle(),
                       onTapOutside: (_) => _saveTitle(),

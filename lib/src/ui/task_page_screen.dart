@@ -320,7 +320,10 @@ class _TaskPageScreenState extends State<TaskPageScreen> {
                         value: 30,
                         child: Text(l10n.t('30 days')),
                       ),
-                      DropdownMenuItem(value: 90, child: Text('90 days')),
+                      DropdownMenuItem(
+                        value: 90,
+                        child: Text(l10n.t('90 days')),
+                      ),
                     ],
                     onChanged: (value) =>
                         setState(() => _days = value == 0 ? null : value),

@@ -131,10 +131,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           title: l10n.t('Offline account'),
                           children: [
                             ListTile(
-                              contentPadding: EdgeInsets.symmetric(
+                              contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 16,
                               ),
-                              leading: Icon(Icons.cloud_off_rounded, size: 20),
+                              leading: const Icon(
+                                Icons.cloud_off_rounded,
+                                size: 20,
+                              ),
                               title: Text(l10n.t('This device only')),
                               subtitle: Text(
                                 l10n.t(
@@ -405,7 +408,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   ),
                                 ),
                                 Padding(
-                                  padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    0,
+                                    16,
+                                    12,
+                                  ),
                                   child: Text(
                                     l10n.t(
                                       'Sign in to use end-to-end encryption. App lock remains available.',
@@ -421,7 +429,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       _Section(
                         title: l10n.t('Home screen widget'),
-                        children: [_WidgetCard()],
+                        children: [const _WidgetCard()],
                       ),
                       _Section(
                         title: l10n.t('Your data'),
@@ -608,7 +616,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       const SizedBox(height: 8),
                       _Section(
                         title: l10n.t('About'),
-                        children: [_AboutCard()],
+                        children: [const _AboutCard()],
                       ),
                       const SizedBox(height: 24),
                       if (!widget.state.isLocalOnly) ...[

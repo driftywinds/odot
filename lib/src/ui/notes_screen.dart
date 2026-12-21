@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
@@ -57,24 +58,8 @@ String dailyNoteLabel(String day) {
   if (diff == 0) return l10n.t('Today');
   if (diff == -1) return l10n.t('Yesterday');
   if (diff == 1) return l10n.t('Tomorrow');
-  const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  const months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  final year = parsed.year == now.year ? '' : ' ${parsed.year}';
-  return '${weekdays[parsed.weekday - 1]} ${parsed.day} '
-      '${months[parsed.month - 1]}$year';
+  return (parsed.year == now.year ? DateFormat.MMMEd() : DateFormat.yMMMEd())
+      .format(parsed);
 }
 
 /// Opens the editor for one note document and returns when it is closed.
@@ -778,21 +763,26 @@ class _NotesScreenState extends State<NotesScreen> {
       );
   }
 
-  static const _labels = {
-    _NoteFilter.notes: 'Notes',
-    _NoteFilter.daily: 'Daily',
-    _NoteFilter.projects: 'Projects',
-    _NoteFilter.tasks: 'Tasks',
+  static Map<_NoteFilter, String> get _labels => {
+    _NoteFilter.notes: l10n.t('Notes'),
+    _NoteFilter.daily: l10n.t('Daily'),
+    _NoteFilter.projects: l10n.t('Projects'),
+    _NoteFilter.tasks: l10n.t('Tasks'),
   };
 
-  static const _emptyHints = {
-    _NoteFilter.notes: 'Standalone notes live here. Tap + to write one.',
-    _NoteFilter.daily:
-        "Your daily notes appear here. Open today's from the menu.",
-    _NoteFilter.projects:
-        'Project overviews and notes filed under a project. '
-        'Open a project to write one.',
-    _NoteFilter.tasks: 'Notes written inside tasks. Open a task to add one.',
+  static Map<_NoteFilter, String> get _emptyHints => {
+    _NoteFilter.notes: l10n.t(
+      'Standalone notes live here. Tap + to write one.',
+    ),
+    _NoteFilter.daily: l10n.t(
+      "Your daily notes appear here. Open today's from the menu.",
+    ),
+    _NoteFilter.projects: l10n.t(
+      'Project overviews and notes filed under a project. Open a project to write one.',
+    ),
+    _NoteFilter.tasks: l10n.t(
+      'Notes written inside tasks. Open a task to add one.',
+    ),
   };
 
   @override
@@ -1388,14 +1378,14 @@ class _MentionSheetState extends State<_MentionSheet> {
                   onChanged: (value) => setState(() => _query = value),
                   decoration: InputDecoration(
                     hintText: l10n.t('Link a note, task or project'),
-                    prefixIcon: Icon(Icons.search_rounded),
+                    prefixIcon: const Icon(Icons.search_rounded),
                   ),
                 ),
               ),
               Flexible(
                 child: shown.isEmpty
                     ? Padding(
-                        padding: EdgeInsets.all(32),
+                        padding: const EdgeInsets.all(32),
                         child: Text(l10n.t('Nothing matches')),
                       )
                     : ListView.builder(

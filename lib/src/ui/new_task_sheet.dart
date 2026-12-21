@@ -669,7 +669,9 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
                         filled: false,
-                        contentPadding: EdgeInsets.symmetric(vertical: 12),
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 12,
+                        ),
                       ),
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w600,
@@ -917,7 +919,7 @@ class _ParentPickerState extends State<_ParentPicker> {
                   autofocus: false,
                   decoration: InputDecoration(
                     hintText: l10n.t('Search tasks or projects'),
-                    prefixIcon: Icon(Icons.search_rounded),
+                    prefixIcon: const Icon(Icons.search_rounded),
                     isDense: true,
                   ),
                   onChanged: (_) => setState(() {}),

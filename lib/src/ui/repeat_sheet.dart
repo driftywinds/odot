@@ -31,14 +31,14 @@ class RepeatSelection {
   final bool reopenSubtasks;
 }
 
-const _reminderChoices = <int?, String>{
-  null: 'Default',
-  0: 'On time',
-  5: '5 minutes before',
-  10: '10 minutes before',
-  30: '30 minutes before',
-  60: '1 hour before',
-  1440: '1 day before',
+Map<int?, String> get _reminderChoices => {
+  null: l10n.t('Default'),
+  0: l10n.t('On time'),
+  5: l10n.t('5 minutes before'),
+  10: l10n.t('10 minutes before'),
+  30: l10n.t('30 minutes before'),
+  60: l10n.t('1 hour before'),
+  1440: l10n.t('1 day before'),
 };
 
 /// The intervals the reminder editor offers (repeating-reminders D3): the same
@@ -549,7 +549,7 @@ class _RepeatChoices extends StatelessWidget {
       '': l10n.t('None'),
       'every day': l10n.t('Daily'),
       'every ${weekday.toLowerCase()}': l10n.t('Weekly ({v0})', {
-        'v0': weekday,
+        'v0': l10n.t(weekday),
       }),
       'every month': l10n.t('Monthly'),
       'every year': l10n.t('Yearly'),
