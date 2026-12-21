@@ -8,6 +8,7 @@ import 'quick_add_app.dart' show PopupShell;
 import 'reminders/debug_log.dart';
 import 'reminders/service.dart';
 import 'system_bridge.dart';
+import 'ui/completion_queue.dart';
 import 'ui/task_sheet.dart';
 
 /// Only the latest row tap may finish the shared Android window.
@@ -138,6 +139,9 @@ class _TaskSheetHostState extends State<_TaskSheetHost> {
         refresh: () async {
           if (savedRepo == null || handedToApp) return;
           try {
+            // The window has released input. Finish queued local taps before
+            // taking the final snapshot and closing this Flutter engine.
+            await CompletionQueue.of(savedRepo).settled;
             // The widget and reminder push must not keep the transparent window
             // alive. A slow database read is reported, then the window closes.
             await refreshTaskSurfaces(savedRepo)

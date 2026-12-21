@@ -1,5 +1,11 @@
 # Work log
 
+## 2026-12-21 — Instant task completion
+
+Move the row on tap, serialize local writes and keep widget and reminder
+refresh off the interaction path. Test rapid reversals, stale reads and
+failed writes. Verify with PR CI before merging.
+
 ## 2026-12-21 — OpenTodo 1.25.1 compatibility fixes
 
 Build from Odot 1.9.13 at e03a38c. Lead owns integration and release decision.

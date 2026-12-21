@@ -23,6 +23,7 @@ import '../reminders/service.dart';
 import '../util/log.dart';
 import 'activity_screen.dart';
 import 'calendar_month.dart';
+import 'completion_queue.dart';
 import 'e2ee_unlock_sheet.dart';
 import 'font_variations.dart';
 import 'format.dart';
@@ -381,6 +382,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _load() async {
     final repo = widget.state.repo;
     if (repo == null) return;
+    final queue = CompletionQueue.of(repo);
+    final revision = queue.revision;
+    bool stale() =>
+        !mounted || repo != widget.state.repo || queue.revision != revision;
+    await queue.settled;
+    if (stale()) return;
     final today = _today;
     // Start the independent reads together; serially awaiting eight queries was
     // the visible delay after every tick on a large account.
@@ -411,7 +418,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final quickFilter = quickFilterFromId(await filterFuture);
     final quickRaw = prefs['quick_filters']?.toString() ?? '';
     final collapsedRaw = await collapsedFuture;
-    if (!mounted) return;
+    if (stale()) return;
     // A task completed on another device must lose its local pin too.
     final livePinned = {
       for (final id in pinned)
@@ -422,6 +429,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     };
     if (livePinned.length != pinned.length) {
       await repo.replacePinned(livePinned);
+      if (stale()) return;
       pinned = livePinned;
     }
     final defaultWorkspace =
@@ -715,6 +723,33 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   static double _position(Task task) =>
       (task.raw['position'] as num?)?.toDouble() ?? 0;
 
+  Future<bool> _changeCompletion(Task task, bool done) async {
+    final repo = widget.state.repo;
+    if (repo == null || !mounted) return false;
+    final queue = CompletionQueue.of(repo);
+    try {
+      final latest = await queue.change(task, done, (updated) {
+        setState(() {
+          _tasks = [
+            for (final row in _tasks) row.id == updated.id ? updated : row,
+          ];
+        });
+      });
+      if (!latest || !mounted || widget.state.repo != repo) return false;
+      unawaited(_load());
+      return true;
+    } on Object {
+      if (!mounted || widget.state.repo != repo) return false;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not save task status. Please try again.'),
+        ),
+      );
+      await _load();
+      return false;
+    }
+  }
+
   Future<void> _toggle(Task task) async {
     // In Upcoming a done repeating task is listed on its next occurrence, which
     // is open and not due yet. Ticking it must not reopen the one done today.
@@ -735,10 +770,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     final repo = widget.state.repo;
     if (repo == null) return;
-    final completing = !task.isCompleted;
-    await repo.setCompleted(task, completing);
-    if (completing) await HapticFeedback.lightImpact();
-    await refreshTaskSurfaces(repo);
+    final current = _tasks.where((t) => t.id == task.id).firstOrNull ?? task;
+    final completing = !current.isCompleted;
+    if (completing) unawaited(HapticFeedback.lightImpact());
+    if (!await _changeCompletion(current, completing)) return;
     // Completing the last open subtask never completes the parent silently; offer
     // it instead (the web client's one-key action).
     if (completing && task.parentId != null) {
@@ -756,9 +791,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 action: SnackBarAction(
                   label: 'Complete parent',
                   onPressed: () async {
-                    await repo.setCompleted(parent, true);
-                    await refreshTaskSurfaces(repo);
-                    await _load();
+                    await _changeCompletion(parent, true);
                   },
                 ),
               ),
@@ -766,7 +799,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         }
       }
     }
-    await _load();
   }
 
   Widget _swipeBackground(
@@ -803,10 +835,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (repo == null) return;
     if (action == _SwipeAction.complete) {
       final wasDone = task.isCompleted;
-      await repo.setCompleted(task, !wasDone);
-      await HapticFeedback.mediumImpact();
-      await refreshTaskSurfaces(repo);
-      await _load();
+      unawaited(HapticFeedback.mediumImpact());
+      if (!await _changeCompletion(task, !wasDone)) return;
       if (!mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -820,9 +850,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             action: SnackBarAction(
               label: 'Undo',
               onPressed: () async {
-                await repo.setCompleted(task, wasDone);
-                await refreshTaskSurfaces(repo);
-                await _load();
+                await _changeCompletion(task, wasDone);
               },
             ),
           ),
@@ -2032,7 +2060,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         final task = row.task;
                         final recurrenceRule = recurrenceFor(task, _tasks);
                         return Dismissible(
-                          key: ValueKey('swipe-${task.id}-${row.depth}'),
+                          key: ValueKey(
+                            'swipe-${task.id}-${row.depth}-${task.isCompleted}',
+                          ),
                           // A completed row can only be swiped back open; rescheduling
                           // something already done made it disappear from Done Today.
                           direction: task.isCompleted

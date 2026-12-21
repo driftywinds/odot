@@ -13,6 +13,7 @@ import '../e2ee/attachments.dart';
 import '../e2ee/session.dart';
 import '../quickadd/rule.dart' as rules;
 import '../reminders/service.dart';
+import 'completion_queue.dart';
 import 'font_variations.dart';
 import 'format.dart';
 import 'new_task_sheet.dart';
@@ -146,11 +147,15 @@ class _TaskSheetState extends State<TaskSheet> {
   }
 
   Future<void> _loadProgress() async {
+    final queue = CompletionQueue.of(widget.repo);
+    final revision = queue.revision;
+    await queue.settled;
+    if (!mounted) return;
     final children = [
       for (final child in await widget.repo.childrenOf(widget.task.id))
         if (!child.isDeleted) child,
     ];
-    if (!mounted) return;
+    if (!mounted || revision != queue.revision) return;
     setState(() {
       _children = children;
       _subtaskDone = children.where((c) => c.isCompleted).length;
@@ -160,20 +165,57 @@ class _TaskSheetState extends State<TaskSheet> {
 
   Future<void> _toggleChild(Task child) async {
     final repeats = (child.raw['recurrence']?.toString() ?? '').isNotEmpty;
-    if (repeats) {
-      // Ticking a repeating subtask finishes one occurrence; it comes round again.
-      if (child.isCompleted) return;
-      final messenger = ScaffoldMessenger.of(context);
-      await widget.repo.setCompleted(child, true);
-      await refreshTaskSurfaces(widget.repo);
+    final current =
+        _children.where((t) => t.id == child.id).firstOrNull ?? child;
+    if (repeats && current.isCompleted) return;
+    await _changeCompletion(current, !current.isCompleted, repeats);
+  }
+
+  Future<void> _changeCompletion(Task task, bool done, bool repeats) async {
+    final queue = CompletionQueue.of(widget.repo);
+    final messenger = ScaffoldMessenger.of(context);
+    final main = task.id == widget.task.id;
+    try {
+      final latest = await queue.change(task, done, (updated) {
+        setState(() {
+          if (main) {
+            _completed = updated.isCompleted;
+          } else {
+            _children = [
+              for (final row in _children) row.id == updated.id ? updated : row,
+            ];
+            _subtaskDone = _children.where((c) => c.isCompleted).length;
+          }
+        });
+      });
+      if (!latest) return;
+    } on Object {
+      if (messenger.mounted)
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Could not save task status. Please try again.'),
+          ),
+        );
+      if (!mounted) return;
+      final revision = queue.revision;
+      await queue.settled;
+      if (!mounted) return;
+      final stored = await widget.repo.task(widget.task.id);
+      if (mounted && revision == queue.revision) {
+        setState(
+          () => _completed = stored?.isCompleted ?? widget.task.isCompleted,
+        );
+      }
+      if (mounted) await _loadProgress();
+      return;
+    }
+    if (repeats && messenger.mounted) {
+      if (main && mounted) setState(() => _completed = false);
       messenger.showSnackBar(
         const SnackBar(content: Text('Done for now — it comes round again')),
       );
-    } else {
-      await widget.repo.setCompleted(child, !child.isCompleted);
-      await refreshTaskSurfaces(widget.repo);
     }
-    await _loadProgress();
+    if (mounted) await _loadProgress();
   }
 
   Future<void> _editChild(Task child) async {
@@ -1126,19 +1168,8 @@ class _TaskSheetState extends State<TaskSheet> {
   Future<void> _toggleDone() async {
     // Ticking a repeating task finishes one occurrence: the series stays open and
     // comes round again, so the tick must not stick here.
-    if (_recurrence.isNotEmpty) {
-      if (_completed) return;
-      final messenger = ScaffoldMessenger.of(context);
-      await widget.repo.setCompleted(widget.task, true);
-      await refreshTaskSurfaces(widget.repo);
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Done for now — it comes round again')),
-      );
-      return;
-    }
-    setState(() => _completed = !_completed);
-    await widget.repo.setCompleted(widget.task, _completed);
-    await refreshTaskSurfaces(widget.repo);
+    if (_recurrence.isNotEmpty && _completed) return;
+    await _changeCompletion(widget.task, !_completed, _recurrence.isNotEmpty);
   }
 
   Future<void> _delete() async {
