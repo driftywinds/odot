@@ -43,6 +43,35 @@ void main() {
     }
   });
 
+  test('Your data has translated local and connected copy in every language', () async {
+    for (final language in shipped.where((l) => l.code != 'en')) {
+      final messages = await fetchCatalog(language.code);
+      for (final key in [
+        'Your data',
+        'Back up local data',
+        'Back up this device',
+        'No server copy exists. Keep this file somewhere safe.',
+        'A local JSON copy, separate from the server export',
+        'Restore from backup',
+        'Replaces the local replica with a backup file',
+        'Export your account',
+        'ZIP with attachments, or a JSON document',
+        'Odot local backup',
+        'Keep this file somewhere safe. It is not encrypted by Odot.',
+        'Everything currently on this device will be replaced by the backup.',
+        'Restore this backup?',
+        'Backup created. Store it somewhere safe.',
+        'Backup failed: {v0}',
+        'Restore failed: {v0}',
+        'Restored {v0} fields from the backup.',
+        '{received} KB of {total} KB',
+      ]) {
+        expect(messages[key], isNotEmpty, reason: '${language.code}: $key');
+        expect(messages[key], isNot(key), reason: '${language.code}: $key');
+      }
+    }
+  });
+
   test(
     'every language loads settings, task and navigation strings from assets',
     () async {

@@ -1,5 +1,12 @@
 # Work log
 
+## 2026-12-21 — Your data and Russian
+
+Odot code lane. Cover local and connected backup, restore and export labels
+in every catalog. Add Russian from OpenTodo with Odot-specific translations.
+Check real assets, language switching, formatting and PR CI before dev2.
+Keep translation experimental and leave backup and sync behaviour unchanged.
+
 ## 2026-12-21 — Experimental interface translations
 
 Separated device language resolution from the app selection, added explicit
