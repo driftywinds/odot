@@ -2695,6 +2695,16 @@ class _TwoFactorCardState extends State<_TwoFactorCard> {
     }
 
     final on = status?.enrolled ?? false;
+    final description = on
+        ? l10n.t('Recovery codes remaining: {count}.', {
+            'count': status!.recoveryCodesRemaining,
+          })
+        : l10n.t(
+            'A six-digit code from an authenticator app, asked for after the password.',
+          );
+    final requirement = status?.required == true
+        ? l10n.t('The server owner requires it.')
+        : l10n.t('Optional for this account.');
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Column(
@@ -2727,12 +2737,7 @@ class _TwoFactorCardState extends State<_TwoFactorCard> {
           ),
           const SizedBox(height: 6),
           Text(
-            on
-                ? '${status!.recoveryCodesRemaining} recovery code'
-                      '${status.recoveryCodesRemaining == 1 ? '' : 's'} left. '
-                      '${status.required ? l10n.t('The server owner requires it.') : l10n.t('Optional for this account.')}'
-                : 'A six-digit code from an authenticator app, asked for after the password. '
-                      '${status?.required == true ? l10n.t('The server owner requires it.') : l10n.t('Optional for this account.')}',
+            '$description $requirement',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),

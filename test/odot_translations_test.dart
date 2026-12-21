@@ -136,6 +136,22 @@ void main() {
     },
   );
 
+  test('recovery and reply counts use complete translated messages', () async {
+    for (final language in shipped.where((l) => l.code != 'en')) {
+      await applyLanguagePreference(language.code);
+      for (final key in [
+        'Recovery codes remaining: {count}.',
+        'Pending replies: {count}',
+      ]) {
+        for (final count in [0, 1, 2, 11, 21]) {
+          final text = t(key, {'count': count});
+          expect(text, contains('$count'));
+          expect(text, isNot(contains(key.split(':').first)));
+        }
+      }
+    }
+  });
+
   testWidgets(
     'picker keeps Experimental and offers English independently of System',
     (tester) async {
