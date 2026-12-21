@@ -122,7 +122,10 @@ internal class Snapshot(val name: String, val rows: List<WidgetRow>, val more: I
                 val isTask = type == "task" || (type.isEmpty() && item.has("id") && !item.has("label"))
                 if (!isTask) {
                     val label = item.optString("label")
-                    if (label.isNotBlank()) rows.add(WidgetRow.Section(label))
+                    if (label.isNotBlank()) {
+                        val display = root.optJSONObject("sectionLabels")?.optString(label).orEmpty()
+                        rows.add(WidgetRow.Section(label, display.ifBlank { label }))
+                    }
                     continue
                 }
                 rows.add(
@@ -145,7 +148,7 @@ internal class Snapshot(val name: String, val rows: List<WidgetRow>, val more: I
 }
 
 internal sealed interface WidgetRow {
-    class Section(val label: String) : WidgetRow
+    class Section(val label: String, val displayLabel: String = label) : WidgetRow
     class Task(
         val id: String,
         val title: String,

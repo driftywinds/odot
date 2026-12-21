@@ -92,7 +92,10 @@ class _OdotAppState extends State<OdotApp> with WidgetsBindingObserver {
       updateDeviceLanguages([
         for (final locale in locales ?? const <Locale>[])
           locale.toLanguageTag(),
-      ]),
+      ]).then((_) async {
+        if (mounted && currentPreference == 'system')
+          await _state.afterDataChanged();
+      }),
     );
   }
 

@@ -2,12 +2,34 @@
 // the overdue flag and that a repeating task completed today shows its next day.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:odot/src/data/models.dart';
+import 'package:odot/src/i18n/catalog.dart';
 import 'package:odot/src/widget/snapshot.dart';
 
 Task task(String id, Map<String, Object?> raw) => Task(id, {'id': id, ...raw});
 
 void main() {
   const today = '2026-11-19';
+
+  test('widget localizes headings without changing overlay keys or titles', () {
+    addTearDown(() => applyCatalog('en', 'en', const {}));
+    applyCatalog('zh', 'zh', const {'Today': '今天', 'Done today': '今日完成'});
+    final snapshot = buildWidgetSnapshot(
+      [
+        task('a', {
+          'title': 'Today',
+          'due': {'date': today},
+        }),
+      ],
+      const [],
+      today: today,
+    );
+    final labels = snapshot['sectionLabels'] as Map;
+    expect(labels['Today'], '今天');
+    expect(labels['Done today'], '今日完成');
+    final rows = snapshot['rows'] as List;
+    expect(rows.first['label'], 'Today');
+    expect(rows.last['title'], 'Today');
+  });
 
   test('sections are ordered and only shown when they have rows', () {
     final snapshot = buildWidgetSnapshot(

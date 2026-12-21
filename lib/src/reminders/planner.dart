@@ -2,6 +2,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../data/models.dart';
 import '../data/occurrences.dart';
+import '../i18n/catalog.dart' as l10n;
 
 /// One reminder the OS should hold: a single occurrence of a task.
 class PlannedReminder {
@@ -228,7 +229,7 @@ String _body(
   Map<String, String> projectNames,
 ) {
   final project = projectNames[task.projectId ?? ''];
-  final when = day == today ? 'Today' : _shortDay(day);
+  final when = day == today ? l10n.t('Today') : _shortDay(day);
   final clock = time;
   return [
     if (project != null && project.isNotEmpty) project,
