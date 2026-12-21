@@ -164,7 +164,17 @@ class AuthService {
 
   /// The secondary credential: a pasted API token, verified against `/me`.
   Future<SignedIn> withToken(ApiClient client, String token) async {
-    client.token = token.trim();
+    final credential = token.trim();
+    // Since OpenTodo 1.24 /me accepts workspace tokens but /sync never
+    // does. Reject before adopting an account or offering to merge local data.
+    if (credential.startsWith('otw_')) {
+      throw const ApiException(
+        403,
+        'token_restricted',
+        ApiException.workspaceSyncMessage,
+      );
+    }
+    client.token = credential;
     final json = await client.get('/api/v1/me') as Map<String, dynamic>;
     return SignedIn(
       client: client,

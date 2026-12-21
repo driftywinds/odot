@@ -257,6 +257,27 @@ void main() {
       'dev',
     );
     await db.putField('form', 'form-shared', 'name', 'Request form', 1, 'dev');
+    const queries = '[{"name":"Today","query":"today"}]';
+    await db.putField('user_prefs', 'me', 'quick_queries', queries, 1, 'dev');
+    await db.putField(
+      'user_prefs',
+      'me',
+      'quick_filters',
+      'duration',
+      1,
+      'dev',
+    );
+    for (final field in ['brand', 'intro']) {
+      await db.putField('form', 'personal', field, 'My $field', 1, 'dev');
+      await db.putField(
+        'form',
+        'form-shared',
+        field,
+        'Shared $field',
+        1,
+        'dev',
+      );
+    }
     await db.setMeta(
       'sync.memberships',
       jsonEncode([
@@ -294,10 +315,23 @@ void main() {
       'Shared default',
     );
     expect(wire['form:form-shared:name'], isNull);
+    expect(wire['user_prefs:me:quick_queries'], startsWith('enc:v1:'));
+    expect(wire.containsKey('user_prefs:me:quick_filters'), isFalse);
+    for (final field in ['brand', 'intro']) {
+      expect(wire['form:personal:$field'], startsWith('enc:v1:'));
+      expect(wire.containsKey('form:form-shared:$field'), isFalse);
+      expect(
+        await _rawField(db, 'form', 'form-shared', field),
+        'Shared $field',
+      );
+    }
 
     await lifecycle.disable();
     expect(wire['task:t-origin:origin'], {'kind': 'import', 'from': 'mail'});
     expect(wire['field:f-personal:default_value'], 'Quote');
+    expect(wire['user_prefs:me:quick_queries'], queries);
+    expect(wire['form:personal:brand'], 'My brand');
+    expect(wire['form:personal:intro'], 'My intro');
 
     await db.close();
   });

@@ -1,5 +1,15 @@
 # Work log
 
+## 2026-12-21 — OpenTodo 1.25.1 compatibility fixes
+
+Build from Odot 1.9.13 at e03a38c. Lead owns integration and release decision.
+Start with encryption coverage and workspace-limited tokens. Independent
+branches cover project lists and filters, parser parity, and rich notes.
+Follow with reminder preferences and creator attribution. Preserve defaults
+and avoid unsupported writes on older servers. Each change gets regression
+tests, local formatting, review and GitHub CI. No live account changes.
+Ask about a dev build after merging.
+
 ## 2026-12-21 07:12 — OpenTodo 1.23.1 through 1.25.1
 
 Review Odot 1.9.13 against the published server releases and intervening
