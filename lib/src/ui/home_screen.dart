@@ -102,6 +102,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// Device-local presentation choices. The quick-filter *layout* is synced;
   /// which filter is active and the grouping choice are not.
   bool _groupByDeadline = false;
+  bool _inboxUndatedFirst = false;
+  bool get _undatedFirst => switch (_view) {
+    TaskView.inbox => _inboxUndatedFirst,
+    TaskView.project => _projectPrefs[_projectId]?['undated'] == 'first',
+    _ => false,
+  };
   QuickFilterKind? _quickFilter;
   String _quickFilterRaw = '';
   List<QuickFilterEntry> _quickFilterLayout = quickFilterLayout('');
@@ -453,6 +459,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _showAssignedToOthers = prefs['today_assignees']?.toString() == 'all';
       _pinned = pinned;
       _groupByDeadline = groupByDeadline;
+      _inboxUndatedFirst = prefs['inbox_undated'] == 'first';
       _quickFilter = quickFilter;
       _quickFilterRaw = quickRaw;
       _quickFilterLayout = quickFilterLayout(quickRaw);
@@ -637,13 +644,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           _workspaceProjects,
           _projectPrefs[root],
         );
-        return _tasks
-            .where(
-              (t) =>
-                  !t.isCompleted && !t.isDeleted && ids.contains(t.projectId),
-            )
-            .toList()
-          ..sort((a, b) => _position(a).compareTo(_position(b)));
+        final open =
+            _tasks
+                .where(
+                  (t) =>
+                      !t.isCompleted &&
+                      !t.isDeleted &&
+                      ids.contains(t.projectId),
+                )
+                .toList()
+              ..sort((a, b) => _position(a).compareTo(_position(b)));
+        return _groupByDeadline
+            ? open
+            : projectUndatedOrder(open, _projectPrefs[root]);
       case TaskView.anytime:
         return _tasks
             .where((t) => _isMine(t) && inAnytime(t.raw, today))
@@ -1416,6 +1429,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ? tasks.where((t) => !t.isCompleted && _pinned.contains(t.id)).toList()
         : <Task>[];
     pinned.sort((a, b) {
+      if (_undatedFirst && (a.dueDate == null) != (b.dueDate == null)) {
+        return a.dueDate == null ? -1 : 1;
+      }
       final ak = '${a.dueDate ?? '9999'}${a.dueTime ?? '99:99'}';
       final bk = '${b.dueDate ?? '9999'}${b.dueTime ?? '99:99'}';
       final byDate = ak.compareTo(bk);
@@ -1483,12 +1499,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       };
       return [
         ...prefix,
+        if (_inboxUndatedFirst && anytime.isNotEmpty) ...[
+          'Anytime',
+          ..._nest(anytime),
+        ],
         if (todayTasks.isNotEmpty) ...['Today', ..._nest(todayTasks)],
         if (upcoming.isNotEmpty) ...[
           'Upcoming',
           ..._nest([for (final entry in upcoming) entry.$2]),
         ],
-        if (anytime.isNotEmpty) ...['Anytime', ..._nest(anytime)],
+        if (!_inboxUndatedFirst && anytime.isNotEmpty) ...[
+          'Anytime',
+          ..._nest(anytime),
+        ],
         if (someday.isNotEmpty) ...['Someday', ..._nest(someday)],
         if (done.isNotEmpty) ...['Done today', ..._nest(done)],
       ];
@@ -1546,7 +1569,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       groups.putIfAbsent(deadlineBucket(task, today), () => []).add(task);
     }
     final labels = groups.keys.toList()
-      ..sort((a, b) => compareDeadlineBuckets(a, b, today));
+      ..sort(
+        (a, b) =>
+            compareDeadlineBuckets(a, b, today, undatedFirst: _undatedFirst),
+      );
     for (final list in groups.values) {
       list.sort((a, b) {
         final byDeadline = (a.deadline ?? '9999').compareTo(

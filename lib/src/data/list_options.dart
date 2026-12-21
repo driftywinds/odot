@@ -158,12 +158,17 @@ String deadlineBucket(Task task, String today) {
 
 /// Order for [deadlineBucket] labels: Earlier, today, tomorrow, later dates,
 /// then undated tasks.
-int compareDeadlineBuckets(String a, String b, String today) {
+int compareDeadlineBuckets(
+  String a,
+  String b,
+  String today, {
+  bool undatedFirst = false,
+}) {
   int rank(String label) {
     if (label == 'Earlier') return 0;
     if (label == 'Today') return 1;
     if (label == 'Tomorrow') return 2;
-    if (label == 'No deadline') return 4;
+    if (label == 'No deadline') return undatedFirst ? -1 : 4;
     return 3;
   }
 
@@ -171,4 +176,18 @@ int compareDeadlineBuckets(String a, String b, String today) {
   if (byRank != 0) return byRank;
   if (rank(a) == 3) return a.compareTo(b);
   return 0;
+}
+
+/// Leave manual ordering alone unless the synced date display explicitly
+/// places undated rows first. Preserve the incoming order within both parts.
+List<Task> projectUndatedOrder(List<Task> tasks, Map<String, Object?>? prefs) {
+  if (prefs == null || prefs['undated'] != 'first') return tasks;
+  const supported = {'due', 'deadline'};
+  final field = supported.contains(prefs['group_by'])
+      ? prefs['group_by']
+      : prefs['sort_by'];
+  if (!supported.contains(field)) return tasks;
+  bool missing(Task t) =>
+      (field == 'due' ? t.dueDate : t.deadline)?.isNotEmpty != true;
+  return [...tasks.where(missing), ...tasks.where((task) => !missing(task))];
 }

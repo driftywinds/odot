@@ -41,6 +41,43 @@ void main() {
     });
   });
 
+  test('undated-first applies to date orders and deadline groups only', () {
+    final due = task('a', {
+      'due': {'date': '2026-12-20'},
+    });
+    final deadline = task('b', {'deadline': '2026-12-21'});
+    final none = task('c', {});
+    final rows = [due, deadline, none];
+    expect(projectUndatedOrder(rows, null), same(rows));
+    expect(projectUndatedOrder(rows, {'undated': 'first'}), same(rows));
+    expect(
+      projectUndatedOrder(rows, {'undated': 'last', 'sort_by': 'due'}),
+      same(rows),
+    );
+    expect(projectUndatedOrder(rows, {'undated': 'first', 'sort_by': 'due'}), [
+      deadline,
+      none,
+      due,
+    ]);
+    expect(
+      projectUndatedOrder(rows, {'undated': 'first', 'group_by': 'deadline'}),
+      [due, none, deadline],
+    );
+    expect(
+      compareDeadlineBuckets(
+        'No deadline',
+        'Earlier',
+        '2026-12-21',
+        undatedFirst: true,
+      ),
+      lessThan(0),
+    );
+    expect(
+      compareDeadlineBuckets('No deadline', 'Earlier', '2026-12-21'),
+      greaterThan(0),
+    );
+  });
+
   test(
     'an empty quick-filter preference reads as every filter in default order',
     () {
