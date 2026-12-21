@@ -1,12 +1,32 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:odot/src/data/models.dart';
 import 'package:odot/src/ui/completion_queue.dart';
 import 'package:odot/src/ui/widgets.dart';
 
 void main() {
+  test('closing a sheet waits for the last write but not the widget', () async {
+    final storage = Completer<void>();
+    final widget = Completer<void>();
+    final queue = CompletionQueue(
+      (_, _) => storage.future,
+      () => widget.future,
+    );
+    final write = queue.change(Task('id', {}), true, (_) {});
+    var closed = false;
+    final close = queue.settled.then((_) => closed = true);
+    await Future<void>.delayed(Duration.zero);
+    expect(closed, isFalse);
+    storage.complete();
+    await write;
+    await close;
+    expect(closed, isTrue);
+    expect(widget.isCompleted, isFalse);
+    widget.complete();
+  });
+
   testWidgets(
     'check and reopen render before storage and widget refresh finish',
     (tester) async {

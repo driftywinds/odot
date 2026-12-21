@@ -11,17 +11,23 @@ class CompletionQueue {
   CompletionQueue(this.save, this.refresh);
 
   static final _queues = Expando<CompletionQueue>();
-  static CompletionQueue of(Repo repo) =>
-      _queues[repo] ??= CompletionQueue((task, done) async {
-        // Immediately rechecking a reopened occurrence must advance its
-        // restored series, not just resurrect the old completion record.
-        final series = task.seriesId;
-        if (done && series != null && series.isNotEmpty) {
-          final restored = await repo.task(series);
-          if (restored != null) task = restored;
-        }
-        await repo.setCompleted(task, done);
-      }, () => refreshTaskSurfaces(repo));
+  static CompletionQueue of(Repo repo) => _queues[repo] ??= CompletionQueue(
+    (task, done) async {
+      // Immediately rechecking a reopened occurrence must advance its
+      // restored series, not just resurrect the old completion record.
+      final series = task.seriesId;
+      if (done && series != null && series.isNotEmpty) {
+        final restored = await repo.task(series);
+        if (restored != null) task = restored;
+      }
+      await repo.setCompleted(task, done);
+    },
+    () async {
+      // AppState already schedules both on each local write. Only the
+      // standalone sheet needs to request its own refresh.
+      if (repo.db.onWrite == null) await refreshTaskSurfaces(repo);
+    },
+  );
 
   final Future<void> Function(Task, bool) save;
   final Future<void> Function() refresh;
