@@ -308,7 +308,7 @@ class Repo {
     final now = DateTime.now().millisecondsSinceEpoch;
     final fields = <String, Object?>{
       'title': title.trim(),
-      if (creator != null) 'created_by': creator,
+      'created_by': ?creator,
       'created_at': now,
       'position': now.toDouble(),
       'priority': 4,
