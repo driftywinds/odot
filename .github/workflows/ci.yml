@@ -26,6 +26,9 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Check Odot translation sources
+        run: python3 tool/localize.py --check
+
       - name: Check formatting
         run: dart format --output=none --set-exit-if-changed lib test tool
 

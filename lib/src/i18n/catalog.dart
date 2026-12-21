@@ -67,8 +67,14 @@ String? mirroredLanguagePreference;
 Future<Catalog> fetchCatalog(String code) async {
   if (code == 'en') return const <String, String>{};
   if (!isShipped(code)) throw StateError('no catalog for $code');
-  final raw = await rootBundle.loadString('lib/src/i18n/locales/$code.json');
-  return (jsonDecode(raw) as Map).cast<String, String>();
+  final files = await Future.wait([
+    for (final folder in ['locales', 'odot'])
+      rootBundle.loadString('lib/src/i18n/$folder/$code.json'),
+  ]);
+  // Keep upstream imports independent. A contributor's Odot wording wins.
+  return {
+    for (final raw in files) ...(jsonDecode(raw) as Map).cast<String, String>(),
+  };
 }
 
 /// Makes a catalog active and notifies listeners.

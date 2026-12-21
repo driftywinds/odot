@@ -470,7 +470,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       _Section(
                         title: l10n.t('Appearance'),
                         children: [
-                          _LanguageRow(state: widget.state),
+                          LanguageRow(state: widget.state),
                           SettingsChoiceRow(
                             label: l10n.t('Theme'),
                             value: widget.state.themeChoice,
@@ -1706,8 +1706,8 @@ class _WidgetCardState extends State<_WidgetCard> {
 /// whatever the app currently says.
 ///
 /// Keep experimental until the owner approves removing the marker.
-class _LanguageRow extends StatelessWidget {
-  const _LanguageRow({required this.state});
+class LanguageRow extends StatelessWidget {
+  const LanguageRow({super.key, required this.state});
 
   final AppState state;
 
