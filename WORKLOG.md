@@ -6,6 +6,14 @@ Move the row on tap, serialize local writes and keep widget and reminder
 refresh off the interaction path. Test rapid reversals, stale reads and
 failed writes. Verify with PR CI before merging.
 
+Merged [#57](https://github.com/driftywinds/odot/pull/57) at ad59143.
+List and sheet checks now update before storage. The existing write listener
+handles background refresh in the app. The standalone sheet releases input
+before draining writes. [CI](https://github.com/driftywinds/odot/actions/runs/50716888528)
+passed analysis, 932 tests and the Android build. The live pull skipped
+without credentials. Verified the merged tree against fe9063a. Device timing
+remains unverified. No release yet.
+
 ## 2026-12-21 — OpenTodo 1.25.1 compatibility fixes
 
 Build from Odot 1.9.13 at e03a38c. Lead owns integration and release decision.
