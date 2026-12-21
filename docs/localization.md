@@ -67,18 +67,67 @@ file. It never rewrites contributor files. Review obsolete keys and move any
 still-applicable translations to their new IDs before committing. CI rejects
 stale source files, duplicate keys, blank values and obsolete translations.
 
-## Optional Crowdin workflow
+## Crowdin translation PRs
 
-The [Crowdin file mapping](../crowdin.yml) points to the generated English JSON
-and uses two-letter target filenames. A maintainer can connect a project later.
-Choose the supported targets above, with one Simplified Chinese target mapped
-to `zh.json`. Keep credentials outside the repository.
+Use Crowdin's [GitHub integration](https://support.crowdin.com/github-integration/)
+with the repository's [crowdin.yml](../crowdin.yml). Crowdin handles sync
+and opens PRs. GitHub Actions validates them. No Crowdin secret, second sync
+workflow or connection from the Android app is needed.
 
-Upload the English source and import the existing target files as drafts
-before the first export. Review suggestions in context, especially account,
-backup and encryption messages. Export into a branch and review the diff for
-unexpected removals. Run the same catalog checks and merge through a PR.
-No upload, download or automatic publishing is configured in CI.
+### One-time setup
+
+1. Create a **file-based** project with English as the source. Add German,
+   Spanish, French, Italian, Dutch, Polish, Portuguese (Brazil), Russian,
+   Turkish and Chinese Simplified. Pick only one variant per language.
+   Odot uses the same two-letter file for all regions of a language.
+2. In [Settings → Export](https://support.crowdin.com/project-settings/export/),
+   enable **Skip untranslated strings**. Leave **Skip untranslated files**
+   and **Export only approved translations** off. Otherwise incomplete
+   catalogs can disappear or lose existing drafts. Review changes in PRs.
+3. Open **Integrations → GitHub → Set Up Integration**. Choose **Source and
+   translation files**. Authorize GitHub access for `driftywinds/odot` and
+   select only `master`. Keep the default `l10n_` service branch prefix.
+   Leave automatic selection of new branches off.
+4. Use the existing root configuration. Verify the only source is
+   `lib/src/i18n/odot/en.json` and exports are sibling JSON files named
+   `de`, `es`, `fr`, `it`, `nl`, `pl`, `pt`, `ru`, `tr` and `zh` with the
+   `.json` extension. Leave `lib/src/i18n/locales/` to OpenTodo imports.
+5. Choose **One-time translation import after the branch is connected**.
+   Under **Upload translations options**, allow translations matching the
+   source (such as OK). Leave **Approve added translations**, **Always import
+   new translations** and **Push Sources** off. Clear **Sync Schedule**
+   during setup so you can inspect the import before exporting.
+
+### Verify the first PR
+
+1. Compare imported strings with the repo. Run `python tool/localize.py --check`
+   for current per-language counts. Inspect a few Russian and German messages
+   including `Your data` and a message with a placeholder. Check that
+   incomplete translations are still missing rather than copied from English.
+2. Have a translator improve one actual message in Crowdin. For example,
+   review the German translation of `Run a backup now`. Preserve placeholders.
+   Trigger a sync **to GitHub** or enable the hourly schedule. Importing
+   unchanged files alone may produce no PR.
+3. Expect a PR from `l10n_master` into `master`. Review the JSON diff and CI.
+   If existing translations disappear, pause exports and check the import
+   and export settings before merging. Avoid reimporting over contributors'
+   work. Correct the translation in Crowdin and sync again.
+4. Squash-merge after review and green checks. Delete the service branch
+   after merging. Crowdin recreates it for the next export. Keep the sync
+   schedule enabled for future changes. Users receive updates in app builds.
+
+### Ongoing checks
+
+PRs from branches beginning with `l10n_` run an additional
+[export check](../tool/check_crowdin.py) against the PR base. They can only
+update existing target files and must preserve existing keys. New exact
+copies of English are flagged to catch accidental fallback text. For a
+deliberate source match, review and land that entry in a separate maintainer
+PR before syncing again. Add new languages or change English keys in regular
+development PRs. Keep translation edits in Crowdin once connected.
+
+The ordinary catalog checks and Flutter tests run on every PR. Review
+account, backup and encryption messages in context before merging.
 
 ## Verification
 
