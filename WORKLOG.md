@@ -30,7 +30,13 @@ after review. The individual fixes and regression tests are in its commits.
 
 Combined run passed analysis, 928 tests and Android build. The real-server
 pull test skipped because CI lacks the server and token. No device or live
-account verification. No version bump or release. Awaiting dev build decision.
+account verification.
+
+After approval, dispatched [Release run 50714703591](https://github.com/driftywinds/odot/actions/runs/50714703591)
+at 1279a89 with the dev version supplied by workflow input. Published
+[v1.9.14-dev1](https://github.com/driftywinds/odot/releases/tag/v1.9.14-dev1)
+with testing notes and diagnostics. Verified the tag, downloaded ARM64 APK
+against SHA256SUMS, prerelease flag and unchanged Latest v1.9.13.
 
 ## 2026-12-21 07:12 — OpenTodo 1.23.1 through 1.25.1
 
