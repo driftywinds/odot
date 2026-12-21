@@ -187,6 +187,57 @@ void main() {
       expect(compile(query), isNull, reason: query);
     }
   });
+  testWidgets('landscape list options scroll to saved filters and assignment', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(640, 360);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const choice = (name: 'Soon', query: 'tomorrow');
+    QuickQuery? active;
+    var assigned = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListOptionsSheet(
+            groupByDeadline: true,
+            canGroupByDeadline: true,
+            activeFilter: null,
+            layout: quickFilterLayout(null),
+            rawLayout: '',
+            showAssignedToOthers: false,
+            showAssignment: true,
+            queries: {choice: compile(choice.query)},
+            onQuery: (value) async {
+              active = value;
+            },
+            onSaveQuery: (_, _) async {},
+            onGroup: (_) async {},
+            onAssignment: (value) async {
+              assigned = value;
+            },
+            onLayout: (_, _) async {},
+            onFilter: (_) async {},
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('Deadline'), findsOneWidget);
+    await tester.ensureVisible(find.text('Soon'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Soon'));
+    await tester.pumpAndSettle();
+    expect(active, choice);
+    final assignment = find.text('Show tasks assigned to others');
+    await tester.ensureVisible(assignment);
+    await tester.pumpAndSettle();
+    await tester.tap(assignment);
+    await tester.pumpAndSettle();
+    expect(assigned, isTrue);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     'a synced query can be selected and cleared without editing preferences',
     (tester) async {

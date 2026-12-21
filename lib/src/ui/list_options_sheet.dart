@@ -103,7 +103,7 @@ class _ListOptionsSheetState extends State<ListOptionsSheet> {
         if (entry.shown) entry.kind,
     ];
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
