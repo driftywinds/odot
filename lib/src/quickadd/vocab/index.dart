@@ -1,5 +1,6 @@
 // The bundled vocabularies and the folding the grammar matches against.
 // Ported from web/src/lib/nlp/vocab/index.ts (OpenTodo v1.5.0).
+import '../../i18n/locale.dart' show isSimplifiedChineseTag;
 import 'de.dart';
 import 'en.dart';
 import 'es.dart';
@@ -22,7 +23,7 @@ const Map<String, Vocabulary> vocabularies = {
   'nl': nl,
 };
 
-final List<String> bundledLanguages = vocabularies.keys.toList();
+final List<String> bundledLanguages = [...vocabularies.keys, 'zh'];
 
 /// Letters NFD decomposes into a base letter plus a combining mark, which
 /// `normalize` then strips. Only the decompositions these seven languages use:
@@ -84,11 +85,16 @@ List<String> activeLanguages(List<String> preferred) {
   final out = <String>[];
   for (final tag in preferred) {
     final code = tag.toLowerCase().split(RegExp('[-_]')).first;
-    if (vocabularies.containsKey(code) && !out.contains(code)) out.add(code);
+    if ((vocabularies.containsKey(code) || isSimplifiedChineseTag(tag)) &&
+        !out.contains(code))
+      out.add(code);
   }
   if (!out.contains('en')) out.add('en');
   return out;
 }
 
 List<Vocabulary> vocabulariesFor(List<String> languages) =>
-    activeLanguages(languages).map((code) => vocabularies[code]!).toList();
+    activeLanguages(languages)
+        .map((code) => vocabularies[code])
+        .whereType<Vocabulary>()
+        .toList();

@@ -1,6 +1,7 @@
 // What the composer's preview cards are made of: one card per attribute, and the
 // due chip split into the date card and the time card it really is.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:odot/src/i18n/catalog.dart' show deviceLanguages;
 import 'package:odot/src/quickadd/tokenize.dart';
 import 'package:odot/src/quickadd_bridge.dart';
 
@@ -16,6 +17,25 @@ void main() {
       ParsedChip('time', '15:00'),
     ]);
   });
+
+  test(
+    'explicit language takes precedence and the default follows the device',
+    () {
+      final previous = deviceLanguages;
+      addTearDown(() => deviceLanguages = previous);
+      deviceLanguages = ['en'];
+      const text = '明天开会';
+      expect(line(text).title, text);
+      expect(
+        parseLine(text, language: 'zh-CN', today: '2026-12-13').title,
+        '开会',
+      );
+      deviceLanguages = ['zh_Hans_CN'];
+      expect(line(text).chips, const [ParsedChip('date', '2026-12-14')]);
+      expect(parseLine(text, language: 'en').title, text);
+      expect(line('Call tomorrow').title, 'Call');
+    },
+  );
 
   test('the cards follow the order the words were typed', () {
     expect(line('call Sam 3pm tomorrow').chips, const [
