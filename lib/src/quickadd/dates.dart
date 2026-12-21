@@ -55,12 +55,14 @@ class DateMatch {
 class TimeMatch {
   const TimeMatch({
     required this.time,
+    this.rangeMinutes,
     this.date,
     required this.from,
     required this.to,
   });
 
   final String time;
+  final int? rangeMinutes;
 
   /// Set when the phrase also fixes the day ("in 3 hours" past midnight).
   final String? date;
@@ -921,6 +923,71 @@ TimeMatch? matchTimeAt(List<Token> tokens, int i, DateContext ctx) {
       hourSuffix: anyHourSuffix,
     );
     if (c != null) consider(TimeMatch(time: c.time, from: i, to: j + c.n));
+    consider(_timeRange(tokens, i, j));
+  }
+  return best;
+}
+
+final _rangePattern = RegExp(
+  r'^(\d{1,2})(?::(\d{2}))?(am|pm|a\.m\.|p\.m\.)?[-–]'
+  r'(\d{1,2})(?::(\d{2}))?(am|pm|a\.m\.|p\.m\.)?$',
+);
+final _meridiem = RegExp(r'^(am|pm|a\.m\.|p\.m\.)$');
+
+// OpenTodo 1.24 quick-add-time-ranges. Join only at a dash or am/pm,
+// so a number before the range can never become part of the first hour.
+TimeMatch? _timeRange(List<Token> tokens, int from, int j) {
+  if (j >= tokens.length || !RegExp(r'^\d').hasMatch(tokens[j].norm))
+    return null;
+  var joined = '';
+  TimeMatch? best;
+  for (var k = j; k < tokens.length && k < j + 5; k++) {
+    final word = tokens[k].norm;
+    if (tokens[k].quoted) break;
+    if (k > j &&
+        !word.startsWith('-') &&
+        !word.startsWith('–') &&
+        !joined.endsWith('-') &&
+        !joined.endsWith('–') &&
+        !_meridiem.hasMatch(word))
+      break;
+    joined += word;
+    final m = _rangePattern.firstMatch(joined);
+    if (m == null) continue;
+    final a = int.parse(m[1]!);
+    final b = int.parse(m[4]!);
+    final am = int.parse(m[2] ?? '0');
+    final bm = int.parse(m[5] ?? '0');
+    if (am > 59 || bm > 59 || a > 23 || b > 23) continue;
+    if (from == j &&
+        b < 13 &&
+        m[2] == null &&
+        m[3] == null &&
+        m[5] == null &&
+        m[6] == null)
+      continue;
+    bool twelve(int h) => h >= 1 && h <= 12;
+    if ((m[3] != null && !twelve(a)) || (m[6] != null && !twelve(b))) continue;
+    int minutes(int hour, int minute, String? suffix) =>
+        60 * (suffix == null ? hour : _to24(hour, suffix.startsWith('p'))) +
+        minute;
+    var start = minutes(a, am, m[3]);
+    var end = minutes(b, bm, m[6]);
+    // Share a single suffix only if the interval stays forward ("11-1pm").
+    if (m[3] == null && m[6] != null && twelve(a)) {
+      final candidate = minutes(a, am, m[6]);
+      if (candidate < end) start = candidate;
+    } else if (m[6] == null && m[3] != null && twelve(b)) {
+      final candidate = minutes(b, bm, m[3]);
+      if (candidate > start) end = candidate;
+    }
+    if (end <= start) continue;
+    best = TimeMatch(
+      time: clock(start ~/ 60, start % 60),
+      rangeMinutes: end - start,
+      from: from,
+      to: k + 1,
+    );
   }
   return best;
 }

@@ -282,6 +282,7 @@ ParseResult parse(String line, ParseContext ctx) {
   ({String id, Span span})? project;
   ({int value, Span span})? priority;
   ({int value, Span span})? estimate;
+  ({int value, Span span})? rangeEstimate;
   int? spent;
   ({String value, Span span})? deadline;
   ({String date, String? time, Span span})? startPhrase;
@@ -475,6 +476,8 @@ ParseResult parse(String line, ParseContext ctx) {
       i = part.next;
     } else if (tm != null && tSpan != null) {
       time = (value: tm.time, date: tm.date, span: tSpan);
+      if (tm.rangeMinutes != null)
+        rangeEstimate = (value: tm.rangeMinutes!, span: tSpan);
       i = tm.to;
     } else {
       final sm = ctx.sectors && sector == null
@@ -496,6 +499,8 @@ ParseResult parse(String line, ParseContext ctx) {
       }
     }
   }
+  // An explicit estimate wins even if it follows the time range.
+  estimate ??= rangeEstimate;
   // A sector phrase, like a someday phrase, counts only if the line ends up without a date.
   final sectored =
       sector != null && date == null && time == null && recurrence == null;

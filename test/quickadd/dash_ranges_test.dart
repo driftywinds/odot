@@ -13,6 +13,42 @@ void main() {
       );
 
   group('month-first dashed ranges', () {
+    test('a clock range sets the time and estimate from one source span', () {
+      for (final (phrase, time, length) in [
+        ('6:25 pm - 9 PM', '18:25', 155),
+        ('15:00-16:30', '15:00', 90),
+        ('15-16', '15:00', 60),
+        ('9:30–11', '09:30', 90),
+        ('3-4pm', '15:00', 60),
+        ('11-1pm', '11:00', 120),
+        ('at 3-4', '03:00', 60),
+      ]) {
+        final result = parse('Exam $phrase');
+        expect(result.title, 'Exam', reason: phrase);
+        expect(result.fields['due'], {'date': '2026-01-01', 'time': time});
+        expect(result.fields['estimate_minutes'], length);
+        expect(result.chips.map((c) => c.spans.single.text), [phrase, phrase]);
+      }
+    });
+    test(
+      'duration overrides a range and invalid or quoted ranges stay literal',
+      () {
+        for (final line in ['Call +30m 15:00-16:30', 'Call 15:00-16:30 +30m']) {
+          expect(parse(line).fields['estimate_minutes'], 30);
+        }
+        for (final phrase in [
+          '22:00-02:00',
+          '9:70-11',
+          '24:00-25:00',
+          '"3-4pm"',
+        ]) {
+          expect(
+            parse('Call $phrase').fields.containsKey('estimate_minutes'),
+            isFalse,
+          );
+        }
+      },
+    );
     test('a bare dashed pair stays a quantity range', () {
       final result = parse('Buy 3-4 tomatoes');
       expect(result.title, 'Buy 3-4 tomatoes');
