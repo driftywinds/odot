@@ -62,7 +62,7 @@ String changeQuery({
   return rows.isEmpty ? '' : jsonEncode(rows);
 }
 
-/// Read-only: other clients own the query definitions and any extra keys.
+/// Project names and queries for display. Edits preserve extra keys in [changeQuery].
 List<QuickQuery> quickQueries(Object? raw) {
   if (raw is! String || raw.isEmpty) return const [];
   try {
@@ -107,7 +107,13 @@ TaskMatch? compileQuickQuery(
     }
     if (end != query.length) return null;
     final result = parser.or();
-    return parser.index == parser.tokens.length ? result : null;
+    if (parser.index != parser.tokens.length) return null;
+    final openOnly = !parser.mentionsState;
+    return (task) =>
+        !task.isDeleted &&
+        !task.skipped &&
+        (!openOnly || !task.isCompleted) &&
+        result(task);
   } on FormatException {
     return null;
   }
@@ -121,6 +127,7 @@ class _Parser {
   final String? userId;
   final tokens = <String>[];
   int index = 0;
+  bool mentionsState = false;
   String get next => index < tokens.length ? tokens[index] : '';
   bool take(String value) {
     if (next != value) return false;
@@ -193,6 +200,8 @@ class _Parser {
     }
     if (next.startsWith('"')) throw const FormatException();
     final key = take('no') ? 'no ${word()}' : word();
+    // Inspect terms rather than text, including inside ! and parentheses.
+    if (key == 'open' || key == 'completed') mentionsState = true;
     if (RegExp(r'^p[1-4]$').hasMatch(key)) {
       final priority = int.parse(key[1]);
       return (t) => t.priority == priority;
@@ -241,7 +250,7 @@ class _Parser {
     final tomorrow = addDays(today, 1);
     return switch (key) {
       'open' => (t) => !t.isCompleted,
-      'completed' => (t) => t.isCompleted && !t.skipped,
+      'completed' => (t) => t.isCompleted,
       'overdue' => (t) => t.dueDate != null && t.dueDate!.compareTo(today) < 0,
       'today' => (t) => t.dueDate == today,
       'tomorrow' => (t) => t.dueDate == tomorrow,

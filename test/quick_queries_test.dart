@@ -144,6 +144,32 @@ void main() {
     expect(compile('due after 2026-12-31 & no deadline')!(sample), isTrue);
     expect(compile('due=tomorrow')!(Task('blank', {})), isFalse);
   });
+  test(
+    'queries default to open rows unless a term mentions completion state',
+    () {
+      final done = Task('done', {
+        'title': 'completed',
+        'priority': 1,
+        'completed_at': DateTime(2026, 12, 31, 12).millisecondsSinceEpoch,
+      });
+      final skipped = Task('skipped', {...done.raw, 'skipped': true});
+      final deleted = Task('deleted', {...done.raw, 'deleted_at': 1});
+      expect(compile('p1')!(Task('open', {'priority': 1})), isTrue);
+      expect(compile('p1')!(done), isFalse);
+      expect(compile('search:completed')!(done), isFalse);
+      for (final query in [
+        'completed & p1',
+        'completed = today',
+        '!(open)',
+        'open | p1',
+      ]) {
+        final matches = compile(query)!;
+        expect(matches(done), isTrue, reason: query);
+        expect(matches(skipped), isFalse, reason: query);
+        expect(matches(deleted), isFalse, reason: query);
+      }
+    },
+  );
   test('unsupported expressions do not activate partial filters', () {
     for (final query in [
       '',
