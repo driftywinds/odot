@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/list_options.dart';
+import '../data/quick_queries.dart';
 import 'font_variations.dart';
 
 /// The compact view-options surface shared by Inbox, Today, Upcoming and the
@@ -12,6 +13,9 @@ class ListOptionsSheet extends StatefulWidget {
     required this.groupByDeadline,
     required this.canGroupByDeadline,
     required this.activeFilter,
+    this.activeQuery,
+    this.queries = const {},
+    this.onQuery,
     required this.layout,
     required this.rawLayout,
     required this.showAssignedToOthers,
@@ -25,6 +29,9 @@ class ListOptionsSheet extends StatefulWidget {
   final bool groupByDeadline;
   final bool canGroupByDeadline;
   final QuickFilterKind? activeFilter;
+  final QuickQuery? activeQuery;
+  final Map<QuickQuery, TaskMatch?> queries;
+  final Future<void> Function(QuickQuery)? onQuery;
   final List<QuickFilterEntry> layout;
   final String rawLayout;
   final bool showAssignedToOthers;
@@ -41,6 +48,7 @@ class ListOptionsSheet extends StatefulWidget {
 class _ListOptionsSheetState extends State<ListOptionsSheet> {
   late bool _group = widget.groupByDeadline;
   late QuickFilterKind? _filter = widget.activeFilter;
+  late QuickQuery? _query = widget.activeQuery;
   late List<QuickFilterEntry> _layout = widget.layout;
   late String _raw = widget.rawLayout;
 
@@ -127,9 +135,12 @@ class _ListOptionsSheetState extends State<ListOptionsSheet> {
               children: [
                 ChoiceChip(
                   label: const Text('All'),
-                  selected: _filter == null,
+                  selected: _filter == null && _query == null,
                   onSelected: (_) async {
-                    setState(() => _filter = null);
+                    setState(() {
+                      _filter = null;
+                      _query = null;
+                    });
                     await widget.onFilter(null);
                   },
                 ),
@@ -138,12 +149,45 @@ class _ListOptionsSheetState extends State<ListOptionsSheet> {
                     label: Text(kind.label),
                     selected: _filter == kind,
                     onSelected: (_) async {
-                      setState(() => _filter = kind);
+                      setState(() {
+                        _filter = kind;
+                        _query = null;
+                      });
                       await widget.onFilter(kind);
                     },
                   ),
               ],
             ),
+            if (widget.queries.isNotEmpty)
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final entry in widget.queries.entries)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(
+                            entry.value == null
+                                ? '${entry.key.name} (unavailable)'
+                                : entry.key.name,
+                          ),
+                          tooltip: entry.key.query,
+                          selected: _query == entry.key,
+                          onSelected: entry.value == null
+                              ? null
+                              : (_) async {
+                                  setState(() {
+                                    _filter = null;
+                                    _query = entry.key;
+                                  });
+                                  await widget.onQuery?.call(entry.key);
+                                },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             if (_filter != null) ...[
               const SizedBox(height: 4),
               Text(

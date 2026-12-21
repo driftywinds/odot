@@ -11,6 +11,7 @@ import '../data/db.dart' show RejectedChange;
 import '../data/list_options.dart';
 import '../data/models.dart';
 import '../data/occurrences.dart';
+import '../data/quick_queries.dart';
 import '../data/recurrence.dart';
 import '../data/series.dart' show addDays;
 import '../data/start_clock.dart';
@@ -109,6 +110,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _ => false,
   };
   QuickFilterKind? _quickFilter;
+  QuickQuery? _activeQuery;
+  Map<QuickQuery, TaskMatch?> _queries = const {};
   String _quickFilterRaw = '';
   List<QuickFilterEntry> _quickFilterLayout = quickFilterLayout('');
 
@@ -400,6 +403,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final workspaces = await workspacesFuture;
     final memberships = await membershipsFuture;
     final prefs = await prefsFuture;
+    final queries = quickQueries(prefs['quick_queries']);
+    final labels = queries.isEmpty ? const <Label>[] : await repo.labels();
     var pinned = await pinnedFuture;
     final groupByDeadline = await groupFuture == '1';
     final quickFilter = quickFilterFromId(await filterFuture);
@@ -483,6 +488,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           (p.workspaceId ?? defaultWorkspace) == _workspaceId ||
           _workspaceId == null;
       _workspaceProjects = projects.where(here).toList();
+      _queries = {
+        for (final choice in queries)
+          choice: compileQuickQuery(
+            choice.query,
+            today: todayNow,
+            projects: _workspaceProjects,
+            labels: labels,
+            userId: widget.state.account?.userId,
+          ),
+      };
+      if (_queries[_activeQuery] == null || quickFilter != null)
+        _activeQuery = null;
       _projectPrefs = {
         for (final row in projectPrefs) row['id'] as String: row,
       };
@@ -1315,7 +1332,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _view == TaskView.project;
 
   bool get _hasViewOptions =>
-      _showAssignedToOthers || _groupByDeadline || _quickFilter != null;
+      _showAssignedToOthers ||
+      _groupByDeadline ||
+      _quickFilter != null ||
+      _activeQuery != null;
 
   Future<void> _showListOptions() async {
     final repo = widget.state.repo;
@@ -1328,6 +1348,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         groupByDeadline: _groupByDeadline,
         canGroupByDeadline: _canGroupByDeadline,
         activeFilter: _quickFilter,
+        activeQuery: _activeQuery,
+        queries: _queries,
+        onQuery: (choice) async {
+          await repo.db.setMeta('ui.quick_filter', '');
+          if (mounted)
+            setState(() {
+              _quickFilter = null;
+              _activeQuery = choice;
+            });
+        },
         layout: _quickFilterLayout,
         rawLayout: _quickFilterRaw,
         showAssignedToOthers: _showAssignedToOthers,
@@ -1338,7 +1368,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         },
         onFilter: (value) async {
           await repo.db.setMeta('ui.quick_filter', value?.id ?? '');
-          if (mounted) setState(() => _quickFilter = value);
+          if (mounted)
+            setState(() {
+              _quickFilter = value;
+              _activeQuery = null;
+            });
         },
         onLayout: (entries, raw) async {
           await repo.setUserPref('quick_filters', raw);
@@ -1656,7 +1690,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final visible = _visible;
-    final tasks = _quickFilter == null
+    final match = _canViewOptions ? _queries[_activeQuery] : null;
+    final tasks = match != null
+        ? visible.where(match).toList()
+        : _quickFilter == null
         ? visible
         : visible.where((task) => _quickFilter!.matches(task)).toList();
     final split = _view == TaskView.project && _archivedSections.isNotEmpty

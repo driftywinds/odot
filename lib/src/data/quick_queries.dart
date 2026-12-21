@@ -1,0 +1,233 @@
+import 'dart:convert';
+
+import 'list_options.dart';
+import 'models.dart';
+import 'series.dart' show addDays;
+
+typedef QuickQuery = ({String name, String query});
+typedef TaskMatch = bool Function(Task);
+
+/// Read-only: other clients own the query definitions and any extra keys.
+List<QuickQuery> quickQueries(Object? raw) {
+  if (raw is! String || raw.isEmpty) return const [];
+  try {
+    final items = jsonDecode(raw);
+    if (items is! List) return const [];
+    final results = <QuickQuery>{};
+    for (final item in items) {
+      if (item case {'name': String name, 'query': String query}) {
+        if (name.trim().isNotEmpty && query.trim().isNotEmpty) {
+          results.add((name: name.trim(), query: query.trim()));
+        }
+      }
+    }
+    return results.toList();
+  } on FormatException {
+    return const [];
+  }
+}
+
+/// Compile the task-list subset of OpenTodo filters. Decline the entire
+/// expression on an unknown term, even in a negated or disjunctive branch.
+TaskMatch? compileQuickQuery(
+  String query, {
+  required String today,
+  required List<Project> projects,
+  required List<Label> labels,
+  required String? userId,
+}) {
+  if (query.length > 4096) return null;
+  try {
+    final parser = _Parser(today, projects, labels, userId);
+    final tokens = RegExp(
+      r'\s+|"(?:\\.|[^"\\])*"|##|[@#()!&|:]|[<>]=?|=|[^\s"@#()!&|:<>=]+',
+    );
+    var end = 0;
+    for (final match in tokens.allMatches(query)) {
+      if (match.start != end) return null;
+      end = match.end;
+      final token = match[0]!.trim();
+      if (token.isNotEmpty) parser.tokens.add(token.toLowerCase());
+      if (parser.tokens.length > 256) return null;
+    }
+    if (end != query.length) return null;
+    final result = parser.or();
+    return parser.index == parser.tokens.length ? result : null;
+  } on FormatException {
+    return null;
+  }
+}
+
+class _Parser {
+  _Parser(this.today, this.projects, this.labels, this.userId);
+  final String today;
+  final List<Project> projects;
+  final List<Label> labels;
+  final String? userId;
+  final tokens = <String>[];
+  int index = 0;
+  String get next => index < tokens.length ? tokens[index] : '';
+  bool take(String value) {
+    if (next != value) return false;
+    index++;
+    return true;
+  }
+
+  String word() {
+    if (next.isEmpty) throw const FormatException();
+    final token = tokens[index++];
+    if (token.startsWith('"')) {
+      final value = jsonDecode(token) as String;
+      if (value.isEmpty) throw const FormatException();
+      return value;
+    }
+    if ('()!&|:@#<>='.contains(token) || token == '<=' || token == '>=')
+      throw const FormatException();
+    return token;
+  }
+
+  TaskMatch or() {
+    final tests = [and()];
+    while (take('|')) {
+      tests.add(and());
+    }
+    return tests.length == 1
+        ? tests.first
+        : (task) => tests.any((test) => test(task));
+  }
+
+  TaskMatch and() {
+    final tests = [factor()];
+    while (take('&')) {
+      tests.add(factor());
+    }
+    return tests.length == 1
+        ? tests.first
+        : (task) => tests.every((test) => test(task));
+  }
+
+  TaskMatch factor() {
+    if (take('!')) {
+      final test = factor();
+      return (task) => !test(task);
+    }
+    if (take('(')) {
+      final test = or();
+      if (!take(')')) throw const FormatException();
+      return test;
+    }
+    if (take('@')) {
+      final name = word();
+      final ids = {
+        for (final l in labels)
+          if (!l.isDeleted && l.name.toLowerCase() == name) l.id,
+      };
+      if (ids.isEmpty) throw const FormatException();
+      return (t) => t.labels.any(ids.contains);
+    }
+    final nested = take('##');
+    if (nested || take('#')) {
+      final name = word();
+      final ids = <String>{};
+      for (final p in projects) {
+        if (p.isDeleted || p.name.toLowerCase() != name) continue;
+        ids.addAll(projectListIds(p.id, projects, {'sub_projects': nested}));
+      }
+      if (ids.isEmpty) throw const FormatException();
+      return (t) => ids.contains(t.projectId);
+    }
+    if (next.startsWith('"')) throw const FormatException();
+    final key = take('no') ? 'no ${word()}' : word();
+    if (RegExp(r'^p[1-4]$').hasMatch(key)) {
+      final priority = int.parse(key[1]);
+      return (t) => t.priority == priority;
+    }
+    if (take(':')) {
+      final value = word();
+      if (key == 'search')
+        return (t) =>
+            t.title.toLowerCase().contains(value) || notes(t).contains(value);
+      if (key == 'notes') return (t) => notes(t).contains(value);
+      if (key == 'energy' && const {'low', 'medium', 'deep'}.contains(value))
+        return (t) => t.raw['energy'] == value;
+      if (key == 'assigned' && value == 'me' && userId?.isNotEmpty == true)
+        return (t) => t.raw['assignee_id'] == userId;
+      throw const FormatException();
+    }
+    if (const {
+          'due',
+          'start',
+          'deadline',
+          'created',
+          'completed',
+        }.contains(key) &&
+        const {'=', '<', '>', '<=', '>=', 'before', 'after'}.contains(next)) {
+      final operator = tokens[index++];
+      final target = date(word());
+      return (task) {
+        final day = switch (key) {
+          'due' => task.dueDate,
+          'start' => task.startDate,
+          'created' => localDay(task.createdAt),
+          'completed' => localDay(task.completedAt),
+          _ => task.deadline,
+        };
+        if (day == null || day.isEmpty) return false;
+        final order = day.compareTo(target);
+        return switch (operator) {
+          '<' || 'before' => order < 0,
+          '>' || 'after' => order > 0,
+          '<=' => order <= 0,
+          '>=' => order >= 0,
+          _ => order == 0,
+        };
+      };
+    }
+    final tomorrow = addDays(today, 1);
+    return switch (key) {
+      'open' => (t) => !t.isCompleted,
+      'completed' => (t) => t.isCompleted && !t.skipped,
+      'overdue' => (t) => t.dueDate != null && t.dueDate!.compareTo(today) < 0,
+      'today' => (t) => t.dueDate == today,
+      'tomorrow' => (t) => t.dueDate == tomorrow,
+      'no date' => (t) => t.dueDate == null,
+      'no time' => (t) => t.dueDate != null && t.dueTime == null,
+      'no project' => (t) => t.projectId == null,
+      'no labels' => (t) => t.labels.isEmpty,
+      'no deadline' => (t) => t.deadline == null,
+      'no start' => (t) => t.startDate == null && !t.isSomeday,
+      'no section' => (t) => t.sectionId == null,
+      'someday' => (t) => t.isSomeday,
+      'deferred' => (
+        t,
+      ) => t.startDate != null && t.startDate!.compareTo(today) > 0,
+      'evening' => (t) => t.isEvening,
+      'recurring' => (t) => t.recurrence.isNotEmpty,
+      'subtask' => (t) => t.parentId != null,
+      'notes' => (t) => notes(t).trim().isNotEmpty,
+      'no notes' => (t) => notes(t).trim().isEmpty,
+      'assigned' => (t) => t.raw['assignee_id'] != null,
+      'unassigned' => (t) => t.raw['assignee_id'] == null,
+      _ => throw const FormatException(),
+    };
+  }
+
+  String date(String token) {
+    if (token == 'today') return today;
+    if (token == 'tomorrow') return addDays(today, 1);
+    if (token == 'yesterday') return addDays(today, -1);
+    if (RegExp(r'^\d{4}-\d\d-\d\d$').hasMatch(token) &&
+        DateTime.tryParse(token)?.toIso8601String().startsWith(token) == true)
+      return token;
+    throw const FormatException();
+  }
+
+  static String? localDay(int? ms) => ms == null
+      ? null
+      : DateTime.fromMillisecondsSinceEpoch(ms)
+            .toIso8601String()
+            .split('T')
+            .first;
+  static String notes(Task task) =>
+      task.raw['description']?.toString().toLowerCase() ?? '';
+}
