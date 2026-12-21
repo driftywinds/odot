@@ -932,7 +932,7 @@ final _rangePattern = RegExp(
   r'^(\d{1,2})(?::(\d{2}))?(am|pm|a\.m\.|p\.m\.)?[-–]'
   r'(\d{1,2})(?::(\d{2}))?(am|pm|a\.m\.|p\.m\.)?$',
 );
-final _meridiem = RegExp(r'^(am|pm|a\.m\.|p\.m\.)$');
+final _rangeMeridiem = RegExp(r'^(am|pm|a\.m\.|p\.m\.)$');
 
 // OpenTodo 1.24 quick-add-time-ranges. Join only at a dash or am/pm,
 // so a number before the range can never become part of the first hour.
@@ -949,7 +949,7 @@ TimeMatch? _timeRange(List<Token> tokens, int from, int j) {
         !word.startsWith('–') &&
         !joined.endsWith('-') &&
         !joined.endsWith('–') &&
-        !_meridiem.hasMatch(word))
+        !_rangeMeridiem.hasMatch(word))
       break;
     joined += word;
     final m = _rangePattern.firstMatch(joined);
