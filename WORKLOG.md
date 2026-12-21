@@ -1,5 +1,12 @@
 # Work log
 
+## 2026-12-21 — Crowdin translation PRs
+
+Prepare the native GitHub integration on master. Keep English generation and
+OpenTodo imports separate. Check a simulated translation export, reject lost
+messages and out-of-scope changes, and run PR CI. Account connection and
+the first live sync remain with the owner.
+
 ## 2026-12-21 — Odot 1.9.16 stable
 
 After the owner tested dev2, bumped pubspec to 1.9.16+16 and kept the

@@ -15,6 +15,16 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          # Compare GitHub's PR merge tree with its first parent (the base).
+          fetch-depth: 2
+
+      - name: Test translation export checks
+        run: python3 -B -m unittest discover -s tool -p test_crowdin.py
+
+      - name: Check Crowdin translation PR
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'l10n_')
+        run: python3 -B tool/check_crowdin.py
 
       - name: Set up Flutter
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
