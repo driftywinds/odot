@@ -111,6 +111,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   };
   QuickFilterKind? _quickFilter;
   QuickQuery? _activeQuery;
+  Object? _rawQueries;
   Map<QuickQuery, TaskMatch?> _queries = const {};
   String _quickFilterRaw = '';
   List<QuickFilterEntry> _quickFilterLayout = quickFilterLayout('');
@@ -488,6 +489,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           (p.workspaceId ?? defaultWorkspace) == _workspaceId ||
           _workspaceId == null;
       _workspaceProjects = projects.where(here).toList();
+      _rawQueries = prefs['quick_queries'];
       _queries = {
         for (final choice in queries)
           choice: compileQuickQuery(
@@ -1340,6 +1342,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _showListOptions() async {
     final repo = widget.state.repo;
     if (repo == null) return;
+    final expected = _rawQueries;
+    final choices = _queries;
+    final editable =
+        !widget.state.isLocalOnly &&
+        canEditQueries(widget.state.server?.version, expected);
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -1349,7 +1356,47 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         canGroupByDeadline: _canGroupByDeadline,
         activeFilter: _quickFilter,
         activeQuery: _activeQuery,
-        queries: _queries,
+        queries: choices,
+        onSaveQuery: !editable
+            ? null
+            : (original, replacement) async {
+                if (replacement != null) {
+                  final labels = await repo.labels();
+                  if (!mounted) return;
+                  if (compileQuickQuery(
+                        replacement.query,
+                        today: _today,
+                        projects: _workspaceProjects,
+                        labels: labels,
+                        userId: widget.state.account?.userId,
+                      ) ==
+                      null) {
+                    throw const FormatException(
+                      'Check your query. Some filters are unavailable in Odot.',
+                    );
+                  }
+                }
+                final current = (await repo.userPrefs())['quick_queries'];
+                if (!mounted ||
+                    widget.state.repo != repo ||
+                    widget.state.isLocalOnly) {
+                  throw const FormatException(
+                    'Account changed. Reopen View options.',
+                  );
+                }
+                final raw = changeQuery(
+                  version: widget.state.server?.version,
+                  expected: expected,
+                  current: current,
+                  original: original,
+                  replacement: replacement,
+                );
+                await repo.setUserPref('quick_queries', raw);
+                if (!mounted) return;
+                if (original != null && _activeQuery == original)
+                  _activeQuery = replacement;
+                await _load();
+              },
         onQuery: (choice) async {
           await repo.db.setMeta('ui.quick_filter', '');
           if (mounted)

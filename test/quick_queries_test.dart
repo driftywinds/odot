@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:odot/src/data/list_options.dart';
@@ -6,6 +8,96 @@ import 'package:odot/src/data/quick_queries.dart';
 import 'package:odot/src/ui/list_options_sheet.dart';
 
 void main() {
+  test(
+    'only supported servers with a valid editable snapshot allow writes',
+    () {
+      for (final version in [null, '', 'dev', '1.23.1', '1.24.0-dev']) {
+        expect(canEditQueries(version, null), isFalse);
+      }
+      expect(canEditQueries('v1.24.0', ''), isTrue);
+      expect(canEditQueries('v1.25.1', null), isTrue);
+      for (final raw in [
+        'enc:v1:opaque',
+        'broken',
+        '[null]',
+        '[{}]',
+        '{}',
+        42,
+      ]) {
+        expect(canEditQueries('1.25.1', raw), isFalse);
+      }
+    },
+  );
+
+  test('manage saved queries without losing future properties or replacing a fresher snapshot', () {
+    const raw =
+        '[{"name":"A","query":"p1","extra":{"keep":true}},{"name":"B","query":"today"}]';
+    const first = (name: 'A', query: 'p1');
+    const updated = (name: 'Soon', query: 'tomorrow');
+    String change(
+      String before,
+      QuickQuery? original,
+      QuickQuery? replacement, {
+      String? current,
+    }) => changeQuery(
+      version: '1.24.0',
+      expected: before,
+      current: current ?? before,
+      original: original,
+      replacement: replacement,
+    );
+    final edited = change(raw, first, updated);
+    expect((jsonDecode(edited) as List).first['extra'], {'keep': true});
+    expect(quickQueries(edited).map((q) => q.name), ['Soon', 'B']);
+    final added = change(edited, null, first);
+    expect(quickQueries(added).map((q) => q.name), ['Soon', 'B', 'A']);
+    expect(change(added, first, null), edited);
+    expect(change(change('', null, first), first, null), '');
+    expect(
+      () => change(raw, first, null, current: edited),
+      throwsFormatException,
+    );
+    expect(() => change(raw, null, first), throwsFormatException);
+    expect(() => change('invalid', null, first), throwsFormatException);
+  });
+
+  testWidgets('the saved filter menu opens the editor and submits one query', (
+    tester,
+  ) async {
+    final saved = <QuickQuery?>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListOptionsSheet(
+            groupByDeadline: false,
+            canGroupByDeadline: false,
+            activeFilter: null,
+            layout: quickFilterLayout(null),
+            rawLayout: '',
+            showAssignedToOthers: false,
+            showAssignment: false,
+            onSaveQuery: (original, next) async {
+              expect(original, isNull);
+              saved.add(next);
+            },
+            onGroup: (_) async {},
+            onAssignment: (_) async {},
+            onLayout: (_, _) async {},
+            onFilter: (_) async {},
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('Manage saved filters'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add saved filter'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Soon');
+    await tester.enterText(find.byType(TextField).last, 'tomorrow');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(saved, [(name: 'Soon', query: 'tomorrow')]);
+  });
   TaskMatch? compile(String query) => compileQuickQuery(
     query,
     today: '2026-12-31',
@@ -102,6 +194,7 @@ void main() {
           ),
         ),
       );
+      expect(find.byTooltip('Manage saved filters'), findsNothing);
       await tester.tap(find.text('Soon'));
       await tester.pump();
       expect(active, choice);

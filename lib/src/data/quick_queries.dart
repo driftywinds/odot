@@ -3,9 +3,64 @@ import 'dart:convert';
 import 'list_options.dart';
 import 'models.dart';
 import 'series.dart' show addDays;
+import 'server_version.dart' show supportsServerVersion;
 
 typedef QuickQuery = ({String name, String query});
 typedef TaskMatch = bool Function(Task);
+
+bool canEditQueries(String? version, Object? raw) {
+  if (!supportsServerVersion(version, 1, 24, 0)) return false;
+  if (raw == null || raw == '') return true;
+  if (raw is! String) return false;
+  try {
+    final rows = jsonDecode(raw);
+    return rows is List && rows.length == quickQueries(raw).length;
+  } on FormatException {
+    return false;
+  }
+}
+
+/// Compare the raw version the editor saw against a fresh local read. Never
+/// rebuild the whole preference from projection rows: preserve future keys.
+String changeQuery({
+  required String? version,
+  required Object? expected,
+  required Object? current,
+  required QuickQuery? original,
+  required QuickQuery? replacement,
+}) {
+  if (current != expected || !canEditQueries(version, current)) {
+    throw const FormatException('Filters changed. Reopen View options.');
+  }
+  final rows = current == null || current == ''
+      ? <dynamic>[]
+      : jsonDecode(current as String) as List;
+  final choices = quickQueries(current);
+  final index = original == null ? -1 : choices.indexOf(original);
+  if (original != null && index < 0)
+    throw const FormatException('Filter not found.');
+  if (replacement == null) {
+    if (index < 0) throw const FormatException('Filter not found.');
+    rows.removeAt(index);
+  } else {
+    final name = replacement.name.trim();
+    final query = replacement.query.trim();
+    if (name.isEmpty || query.isEmpty)
+      throw const FormatException('Enter a name and query.');
+    if (choices.any(
+      (q) => q != original && q.name.toLowerCase() == name.toLowerCase(),
+    )) {
+      throw const FormatException('Choose a different filter name.');
+    }
+    if (index < 0) {
+      rows.add({'name': name, 'query': query});
+    } else {
+      rows[index]['name'] = name;
+      rows[index]['query'] = query;
+    }
+  }
+  return rows.isEmpty ? '' : jsonEncode(rows);
+}
 
 /// Read-only: other clients own the query definitions and any extra keys.
 List<QuickQuery> quickQueries(Object? raw) {
