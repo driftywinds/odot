@@ -11,7 +11,9 @@ import '../data/db.dart' show RejectedChange;
 import '../data/list_options.dart';
 import '../data/models.dart';
 import '../data/occurrences.dart';
+import '../data/quick_queries.dart';
 import '../data/recurrence.dart';
+import '../data/series.dart' show addDays;
 import '../data/start_clock.dart';
 import '../data/stats.dart';
 import '../data/views.dart';
@@ -21,11 +23,13 @@ import '../reminders/service.dart';
 import '../util/log.dart';
 import 'activity_screen.dart';
 import 'calendar_month.dart';
+import 'completion_queue.dart';
 import 'e2ee_unlock_sheet.dart';
 import 'font_variations.dart';
 import 'format.dart';
 import 'home/speed_dial.dart';
 import 'home/sync_chip.dart';
+import 'home/task_undo.dart';
 import 'invitations_screen.dart';
 import 'list_options_sheet.dart';
 import 'new_task_sheet.dart';
@@ -77,6 +81,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// The project whose list is showing, for [TaskView.project].
   String? _projectId;
+  List<Project> _workspaceProjects = const [];
+  Map<String, Map<String, Object?>> _projectPrefs = const {};
+  Set<(String, String)> _archivedSections = const {};
+  bool _showArchivedSections = false;
   final _searchField = TextEditingController();
   String _query = '';
   List<Workspace> _workspaces = const [];
@@ -97,7 +105,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// Device-local presentation choices. The quick-filter *layout* is synced;
   /// which filter is active and the grouping choice are not.
   bool _groupByDeadline = false;
+  bool _inboxUndatedFirst = false;
+  bool get _undatedFirst => switch (_view) {
+    TaskView.inbox => _inboxUndatedFirst,
+    TaskView.project => _projectPrefs[_projectId]?['undated'] == 'first',
+    _ => false,
+  };
   QuickFilterKind? _quickFilter;
+  QuickQuery? _activeQuery;
+  Object? _rawQueries;
+  Map<QuickQuery, TaskMatch?> _queries = const {};
   String _quickFilterRaw = '';
   List<QuickFilterEntry> _quickFilterLayout = quickFilterLayout('');
 
@@ -366,11 +383,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _load() async {
     final repo = widget.state.repo;
     if (repo == null) return;
+    final queue = CompletionQueue.of(repo);
+    final revision = queue.revision;
+    bool stale() =>
+        !mounted || repo != widget.state.repo || queue.revision != revision;
+    await queue.settled;
+    if (stale()) return;
     final today = _today;
     // Start the independent reads together; serially awaiting eight queries was
     // the visible delay after every tick on a large account.
     final tasksFuture = repo.tasks();
     final projectsFuture = repo.projects();
+    final sectionsFuture = repo.db.entities('section');
+    final projectPrefsFuture = repo.db.entities('project_prefs');
     final workspacesFuture = repo.workspaces();
     final membershipsFuture = repo.memberships();
     final prefsFuture = repo.userPrefs();
@@ -382,15 +407,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // A timed start that passed while the app was not ticking is due now.
     advanceStartClock(tasks.map((task) => task.raw), DateTime.now());
     final projects = await projectsFuture;
+    final sections = archivedSections(await sectionsFuture);
+    final projectPrefs = await projectPrefsFuture;
     final workspaces = await workspacesFuture;
     final memberships = await membershipsFuture;
     final prefs = await prefsFuture;
+    final queries = quickQueries(prefs['quick_queries']);
+    final labels = queries.isEmpty ? const <Label>[] : await repo.labels();
     var pinned = await pinnedFuture;
     final groupByDeadline = await groupFuture == '1';
     final quickFilter = quickFilterFromId(await filterFuture);
     final quickRaw = prefs['quick_filters']?.toString() ?? '';
     final collapsedRaw = await collapsedFuture;
-    if (!mounted) return;
+    if (stale()) return;
     // A task completed on another device must lose its local pin too.
     final livePinned = {
       for (final id in pinned)
@@ -401,6 +430,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     };
     if (livePinned.length != pinned.length) {
       await repo.replacePinned(livePinned);
+      if (stale()) return;
       pinned = livePinned;
     }
     final defaultWorkspace =
@@ -420,6 +450,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     setState(() {
       _tasks = tasks;
+      _archivedSections = sections;
       _collapsed = (collapsedRaw ?? '')
           .split(',')
           .where((id) => id.isNotEmpty)
@@ -443,6 +474,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _showAssignedToOthers = prefs['today_assignees']?.toString() == 'all';
       _pinned = pinned;
       _groupByDeadline = groupByDeadline;
+      _inboxUndatedFirst = prefs['inbox_undated'] == 'first';
       _quickFilter = quickFilter;
       _quickFilterRaw = quickRaw;
       _quickFilterLayout = quickFilterLayout(quickRaw);
@@ -465,6 +497,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       bool here(Project p) =>
           (p.workspaceId ?? defaultWorkspace) == _workspaceId ||
           _workspaceId == null;
+      _workspaceProjects = projects.where(here).toList();
+      _rawQueries = prefs['quick_queries'];
+      _queries = {
+        for (final choice in queries)
+          choice: compileQuickQuery(
+            choice.query,
+            today: todayNow,
+            projects: _workspaceProjects,
+            labels: labels,
+            userId: widget.state.account?.userId,
+          ),
+      };
+      if (_queries[_activeQuery] == null || quickFilter != null)
+        _activeQuery = null;
+      _projectPrefs = {
+        for (final row in projectPrefs) row['id'] as String: row,
+      };
       _projectNames = {
         for (final p in projects)
           if (!p.isDeleted && here(p)) p.id: p.name,
@@ -616,13 +665,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           (a, b) => (a.dueTime ?? '99:99').compareTo(b.dueTime ?? '99:99'),
         );
       case TaskView.project:
-        return _tasks
-            .where(
-              (t) =>
-                  !t.isCompleted && !t.isDeleted && t.projectId == _projectId,
-            )
-            .toList()
-          ..sort((a, b) => _position(a).compareTo(_position(b)));
+        final root = _projectId;
+        if (root == null) return [];
+        final ids = projectListIds(
+          root,
+          _workspaceProjects,
+          _projectPrefs[root],
+        );
+        final open =
+            _tasks
+                .where(
+                  (t) =>
+                      !t.isCompleted &&
+                      !t.isDeleted &&
+                      ids.contains(t.projectId),
+                )
+                .toList()
+              ..sort((a, b) => _position(a).compareTo(_position(b)));
+        return _groupByDeadline
+            ? open
+            : projectUndatedOrder(open, _projectPrefs[root]);
       case TaskView.anytime:
         return _tasks
             .where((t) => _isMine(t) && inAnytime(t.raw, today))
@@ -662,6 +724,33 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   static double _position(Task task) =>
       (task.raw['position'] as num?)?.toDouble() ?? 0;
 
+  Future<bool> _changeCompletion(Task task, bool done) async {
+    final repo = widget.state.repo;
+    if (repo == null || !mounted) return false;
+    final queue = CompletionQueue.of(repo);
+    try {
+      final latest = await queue.change(task, done, (updated) {
+        setState(() {
+          _tasks = [
+            for (final row in _tasks) row.id == updated.id ? updated : row,
+          ];
+        });
+      });
+      if (!latest || !mounted || widget.state.repo != repo) return false;
+      unawaited(_load());
+      return true;
+    } on Object {
+      if (!mounted || widget.state.repo != repo) return false;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not save task status. Please try again.'),
+        ),
+      );
+      await _load();
+      return false;
+    }
+  }
+
   Future<void> _toggle(Task task) async {
     // In Upcoming a done repeating task is listed on its next occurrence, which
     // is open and not due yet. Ticking it must not reopen the one done today.
@@ -682,10 +771,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     final repo = widget.state.repo;
     if (repo == null) return;
-    final completing = !task.isCompleted;
-    await repo.setCompleted(task, completing);
-    if (completing) await HapticFeedback.lightImpact();
-    await refreshTaskSurfaces(repo);
+    final current = _tasks.where((t) => t.id == task.id).firstOrNull ?? task;
+    final completing = !current.isCompleted;
+    if (completing) unawaited(HapticFeedback.lightImpact());
+    if (!await _changeCompletion(current, completing)) return;
     // Completing the last open subtask never completes the parent silently; offer
     // it instead (the web client's one-key action).
     if (completing && task.parentId != null) {
@@ -703,9 +792,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 action: SnackBarAction(
                   label: 'Complete parent',
                   onPressed: () async {
-                    await repo.setCompleted(parent, true);
-                    await refreshTaskSurfaces(repo);
-                    await _load();
+                    await _changeCompletion(parent, true);
                   },
                 ),
               ),
@@ -713,7 +800,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         }
       }
     }
-    await _load();
   }
 
   Widget _swipeBackground(
@@ -750,28 +836,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (repo == null) return;
     if (action == _SwipeAction.complete) {
       final wasDone = task.isCompleted;
-      await repo.setCompleted(task, !wasDone);
-      await HapticFeedback.mediumImpact();
-      await refreshTaskSurfaces(repo);
-      await _load();
+      unawaited(HapticFeedback.mediumImpact());
+      if (!await _changeCompletion(task, !wasDone)) return;
       if (!mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(
-            content: Text(
-              wasDone
-                  ? 'Marked “${task.title}” not done'
-                  : 'Completed “${task.title}”',
-            ),
-            action: SnackBarAction(
-              label: 'Undo',
-              onPressed: () async {
-                await repo.setCompleted(task, wasDone);
-                await refreshTaskSurfaces(repo);
-                await _load();
-              },
-            ),
+          taskUndoBar(
+            wasDone
+                ? 'Marked “${task.title}” not done'
+                : 'Completed “${task.title}”',
+            () async {
+              await _changeCompletion(task, wasDone);
+            },
           ),
         );
       return;
@@ -788,15 +865,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       return;
     }
     final oldDue = task.raw['due'];
-    final tomorrow = DateTime.now().add(const Duration(days: 1));
-    final due =
-        <String, Object?>{
-            if (oldDue is Map) ...Map<String, Object?>.from(oldDue),
-          }
-          ..['date'] =
-              '${tomorrow.year.toString().padLeft(4, '0')}-'
-              '${tomorrow.month.toString().padLeft(2, '0')}-'
-              '${tomorrow.day.toString().padLeft(2, '0')}';
+    final due = <String, Object?>{
+      if (oldDue is Map) ...Map<String, Object?>.from(oldDue),
+      'date': addDays(_today, 1),
+    };
     await repo.setField('task', task.id, 'due', due);
     await refreshTaskSurfaces(repo);
     await _load();
@@ -804,17 +876,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(
-          content: Text('“${task.title}” moved to tomorrow'),
-          action: SnackBarAction(
-            label: 'Undo',
-            onPressed: () async {
-              await repo.setField('task', task.id, 'due', oldDue);
-              await refreshTaskSurfaces(repo);
-              await _load();
-            },
-          ),
-        ),
+        taskUndoBar('“${task.title}” moved to tomorrow', () async {
+          await repo.setField('task', task.id, 'due', oldDue);
+          await refreshTaskSurfaces(repo);
+          await _load();
+        }),
       );
   }
 
@@ -1286,11 +1352,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _view == TaskView.project;
 
   bool get _hasViewOptions =>
-      _showAssignedToOthers || _groupByDeadline || _quickFilter != null;
+      _showAssignedToOthers ||
+      _groupByDeadline ||
+      _quickFilter != null ||
+      _activeQuery != null;
 
   Future<void> _showListOptions() async {
     final repo = widget.state.repo;
     if (repo == null) return;
+    final expected = _rawQueries;
+    final choices = _queries;
+    final editable =
+        !widget.state.isLocalOnly &&
+        canEditQueries(widget.state.server?.version, expected);
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -1299,6 +1373,56 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         groupByDeadline: _groupByDeadline,
         canGroupByDeadline: _canGroupByDeadline,
         activeFilter: _quickFilter,
+        activeQuery: _activeQuery,
+        queries: choices,
+        onSaveQuery: !editable
+            ? null
+            : (original, replacement) async {
+                if (replacement != null) {
+                  final labels = await repo.labels();
+                  if (!mounted) return;
+                  if (compileQuickQuery(
+                        replacement.query,
+                        today: _today,
+                        projects: _workspaceProjects,
+                        labels: labels,
+                        userId: widget.state.account?.userId,
+                      ) ==
+                      null) {
+                    throw const FormatException(
+                      'Check your query. Some filters are unavailable in Odot.',
+                    );
+                  }
+                }
+                final current = (await repo.userPrefs())['quick_queries'];
+                if (!mounted ||
+                    widget.state.repo != repo ||
+                    widget.state.isLocalOnly) {
+                  throw const FormatException(
+                    'Account changed. Reopen View options.',
+                  );
+                }
+                final raw = changeQuery(
+                  version: widget.state.server?.version,
+                  expected: expected,
+                  current: current,
+                  original: original,
+                  replacement: replacement,
+                );
+                await repo.setUserPref('quick_queries', raw);
+                if (!mounted) return;
+                if (original != null && _activeQuery == original)
+                  _activeQuery = replacement;
+                await _load();
+              },
+        onQuery: (choice) async {
+          await repo.db.setMeta('ui.quick_filter', '');
+          if (mounted)
+            setState(() {
+              _quickFilter = null;
+              _activeQuery = choice;
+            });
+        },
         layout: _quickFilterLayout,
         rawLayout: _quickFilterRaw,
         showAssignedToOthers: _showAssignedToOthers,
@@ -1309,7 +1433,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         },
         onFilter: (value) async {
           await repo.db.setMeta('ui.quick_filter', value?.id ?? '');
-          if (mounted) setState(() => _quickFilter = value);
+          if (mounted)
+            setState(() {
+              _quickFilter = value;
+              _activeQuery = null;
+            });
         },
         onLayout: (entries, raw) async {
           await repo.setUserPref('quick_filters', raw);
@@ -1339,6 +1467,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (target != TaskView.project ||
           (projectId != null && projectId != _projectId)) {
         _projectNotesTab = false;
+        _showArchivedSections = false;
       }
       _view = target;
       _projectId = projectId ?? _projectId;
@@ -1399,6 +1528,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ? tasks.where((t) => !t.isCompleted && _pinned.contains(t.id)).toList()
         : <Task>[];
     pinned.sort((a, b) {
+      if (_undatedFirst && (a.dueDate == null) != (b.dueDate == null)) {
+        return a.dueDate == null ? -1 : 1;
+      }
       final ak = '${a.dueDate ?? '9999'}${a.dueTime ?? '99:99'}';
       final bk = '${b.dueDate ?? '9999'}${b.dueTime ?? '99:99'}';
       final byDate = ak.compareTo(bk);
@@ -1466,12 +1598,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       };
       return [
         ...prefix,
+        if (_inboxUndatedFirst && anytime.isNotEmpty) ...[
+          'Anytime',
+          ..._nest(anytime),
+        ],
         if (todayTasks.isNotEmpty) ...['Today', ..._nest(todayTasks)],
         if (upcoming.isNotEmpty) ...[
           'Upcoming',
           ..._nest([for (final entry in upcoming) entry.$2]),
         ],
-        if (anytime.isNotEmpty) ...['Anytime', ..._nest(anytime)],
+        if (!_inboxUndatedFirst && anytime.isNotEmpty) ...[
+          'Anytime',
+          ..._nest(anytime),
+        ],
         if (someday.isNotEmpty) ...['Someday', ..._nest(someday)],
         if (done.isNotEmpty) ...['Done today', ..._nest(done)],
       ];
@@ -1529,7 +1668,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       groups.putIfAbsent(deadlineBucket(task, today), () => []).add(task);
     }
     final labels = groups.keys.toList()
-      ..sort((a, b) => compareDeadlineBuckets(a, b, today));
+      ..sort(
+        (a, b) =>
+            compareDeadlineBuckets(a, b, today, undatedFirst: _undatedFirst),
+      );
     for (final list in groups.values) {
       list.sort((a, b) {
         final byDeadline = (a.deadline ?? '9999').compareTo(
@@ -1613,10 +1755,30 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final visible = _visible;
-    final tasks = _quickFilter == null
+    final match = _canViewOptions ? _queries[_activeQuery] : null;
+    final tasks = match != null
+        ? visible.where(match).toList()
+        : _quickFilter == null
         ? visible
         : visible.where((task) => _quickFilter!.matches(task)).toList();
-    final entries = _entries(tasks);
+    final split = _view == TaskView.project && _archivedSections.isNotEmpty
+        ? splitArchivedSections(tasks, _archivedSections)
+        : null;
+    final entries = _entries(split?.active ?? tasks);
+    final archived = split?.archived ?? const <Task>[];
+    if (archived.isNotEmpty) {
+      entries.add(
+        ListTile(
+          title: Text('Archived sections (${archived.length})'),
+          trailing: Icon(
+            _showArchivedSections ? Icons.expand_less : Icons.expand_more,
+          ),
+          onTap: () =>
+              setState(() => _showArchivedSections = !_showArchivedSections),
+        ),
+      );
+      if (_showArchivedSections) entries.addAll(_nest(archived));
+    }
 
     return PopScope(
       // Back goes to Today from anywhere and only leaves the app from Today; a
@@ -1872,6 +2034,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     SliverList(
                       delegate: SliverChildBuilderDelegate((context, index) {
                         final entry = entries[index];
+                        if (entry is Widget) return entry;
                         if (entry is String) {
                           return SectionLabel(
                             entry,
@@ -1887,7 +2050,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         final task = row.task;
                         final recurrenceRule = recurrenceFor(task, _tasks);
                         return Dismissible(
-                          key: ValueKey('swipe-${task.id}-${row.depth}'),
+                          key: ValueKey(
+                            'swipe-${task.id}-${row.depth}-${task.isCompleted}',
+                          ),
                           // A completed row can only be swiped back open; rescheduling
                           // something already done made it disappear from Done Today.
                           direction: task.isCompleted
@@ -1928,10 +2093,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             details: widget.state.rowDetails,
                             compact: widget.state.compact,
                             recurrenceRule: recurrenceRule,
-                            // Inside a project every row is in it; naming it again is noise.
+                            // Descendant rows still need their own project name.
                             projectName:
                                 task.projectId == null ||
-                                    _view == TaskView.project
+                                    (_view == TaskView.project &&
+                                        task.projectId == _projectId)
                                 ? null
                                 : _projectNames[task.projectId],
                             projectColor: task.projectId == null

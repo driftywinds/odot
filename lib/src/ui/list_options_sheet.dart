@@ -1,7 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/list_options.dart';
+import '../data/quick_queries.dart';
 import 'font_variations.dart';
+
+typedef SaveQuery = Future<void> Function(
+  QuickQuery? original,
+  QuickQuery? replacement,
+);
 
 /// The compact view-options surface shared by Inbox, Today, Upcoming and the
 /// project/Anytime/Someday lists: grouping, duration quick filters and the
@@ -12,6 +18,10 @@ class ListOptionsSheet extends StatefulWidget {
     required this.groupByDeadline,
     required this.canGroupByDeadline,
     required this.activeFilter,
+    this.activeQuery,
+    this.queries = const {},
+    this.onQuery,
+    this.onSaveQuery,
     required this.layout,
     required this.rawLayout,
     required this.showAssignedToOthers,
@@ -25,6 +35,10 @@ class ListOptionsSheet extends StatefulWidget {
   final bool groupByDeadline;
   final bool canGroupByDeadline;
   final QuickFilterKind? activeFilter;
+  final QuickQuery? activeQuery;
+  final Map<QuickQuery, TaskMatch?> queries;
+  final Future<void> Function(QuickQuery)? onQuery;
+  final SaveQuery? onSaveQuery;
   final List<QuickFilterEntry> layout;
   final String rawLayout;
   final bool showAssignedToOthers;
@@ -41,8 +55,26 @@ class ListOptionsSheet extends StatefulWidget {
 class _ListOptionsSheetState extends State<ListOptionsSheet> {
   late bool _group = widget.groupByDeadline;
   late QuickFilterKind? _filter = widget.activeFilter;
+  late QuickQuery? _query = widget.activeQuery;
   late List<QuickFilterEntry> _layout = widget.layout;
   late String _raw = widget.rawLayout;
+
+  Future<void> _manage(int index) async {
+    final saved = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _QueryEditor(
+        original: index < 0 ? null : widget.queries.keys.elementAt(index),
+        save: widget.onSaveQuery!,
+      ),
+    );
+    if (saved == true &&
+        mounted &&
+        ModalRoute.of(context)?.isCurrent == true &&
+        Navigator.canPop(context)) {
+      Navigator.of(context).pop();
+    }
+  }
 
   Future<void> _editLayout() async {
     final result = await showDialog<List<QuickFilterEntry>>(
@@ -71,7 +103,7 @@ class _ListOptionsSheetState extends State<ListOptionsSheet> {
         if (entry.shown) entry.kind,
     ];
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -117,6 +149,23 @@ class _ListOptionsSheetState extends State<ListOptionsSheet> {
               children: [
                 Text('Quick filter', style: theme.textTheme.labelLarge),
                 const Spacer(),
+                if (widget.onSaveQuery != null)
+                  PopupMenuButton<int>(
+                    tooltip: 'Manage saved filters',
+                    icon: const Icon(Icons.filter_alt_outlined),
+                    onSelected: _manage,
+                    itemBuilder: (_) => [
+                      const PopupMenuItem(
+                        value: -1,
+                        child: Text('Add saved filter'),
+                      ),
+                      for (final entry in widget.queries.keys.indexed)
+                        PopupMenuItem(
+                          value: entry.$1,
+                          child: Text('Edit ${entry.$2.name}'),
+                        ),
+                    ],
+                  ),
                 TextButton(onPressed: _editLayout, child: const Text('Edit')),
               ],
             ),
@@ -127,9 +176,12 @@ class _ListOptionsSheetState extends State<ListOptionsSheet> {
               children: [
                 ChoiceChip(
                   label: const Text('All'),
-                  selected: _filter == null,
+                  selected: _filter == null && _query == null,
                   onSelected: (_) async {
-                    setState(() => _filter = null);
+                    setState(() {
+                      _filter = null;
+                      _query = null;
+                    });
                     await widget.onFilter(null);
                   },
                 ),
@@ -138,12 +190,45 @@ class _ListOptionsSheetState extends State<ListOptionsSheet> {
                     label: Text(kind.label),
                     selected: _filter == kind,
                     onSelected: (_) async {
-                      setState(() => _filter = kind);
+                      setState(() {
+                        _filter = kind;
+                        _query = null;
+                      });
                       await widget.onFilter(kind);
                     },
                   ),
               ],
             ),
+            if (widget.queries.isNotEmpty)
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final entry in widget.queries.entries)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(
+                            entry.value == null
+                                ? '${entry.key.name} (unavailable)'
+                                : entry.key.name,
+                          ),
+                          tooltip: entry.key.query,
+                          selected: _query == entry.key,
+                          onSelected: entry.value == null
+                              ? null
+                              : (_) async {
+                                  setState(() {
+                                    _filter = null;
+                                    _query = entry.key;
+                                  });
+                                  await widget.onQuery?.call(entry.key);
+                                },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             if (_filter != null) ...[
               const SizedBox(height: 4),
               Text(
@@ -171,6 +256,109 @@ class _ListOptionsSheetState extends State<ListOptionsSheet> {
       ),
     );
   }
+}
+
+class _QueryEditor extends StatefulWidget {
+  const _QueryEditor({required this.original, required this.save});
+  final QuickQuery? original;
+  final SaveQuery save;
+
+  @override
+  State<_QueryEditor> createState() => _QueryEditorState();
+}
+
+class _QueryEditorState extends State<_QueryEditor> {
+  late final _name = TextEditingController(text: widget.original?.name);
+  late final _query = TextEditingController(text: widget.original?.query);
+  bool _busy = false;
+  bool _removing = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _query.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await widget.save(
+        widget.original,
+        _removing ? null : (name: _name.text.trim(), query: _query.text.trim()),
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } on Object catch (e) {
+      if (mounted)
+        setState(() {
+          _busy = false;
+          _error = e is FormatException
+              ? e.message
+              : 'Could not update filters. Try again.';
+        });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
+    title: Text(
+      _removing
+          ? 'Remove this filter?'
+          : widget.original == null
+          ? 'Add saved filter'
+          : 'Edit saved filter',
+    ),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (_removing)
+          Text(widget.original!.name)
+        else ...[
+          TextField(
+            controller: _name,
+            enabled: !_busy,
+            decoration: const InputDecoration(labelText: 'Name'),
+          ),
+          TextField(
+            controller: _query,
+            enabled: !_busy,
+            decoration: const InputDecoration(
+              labelText: 'Query',
+              hintText: 'p1 & due <= tomorrow',
+            ),
+          ),
+        ],
+        if (_error != null)
+          Text(
+            _error!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+      ],
+    ),
+    actions: [
+      if (widget.original != null && !_removing)
+        TextButton(
+          onPressed: _busy
+              ? null
+              : () => setState(() {
+                  _removing = true;
+                  _error = null;
+                }),
+          child: const Text('Remove'),
+        ),
+      TextButton(
+        onPressed: _busy ? null : () => Navigator.of(context).pop(),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: _busy ? null : _submit,
+        child: Text(_removing ? 'Confirm removal' : 'Save'),
+      ),
+    ],
+  );
 }
 
 class _QuickFilterEditor extends StatefulWidget {

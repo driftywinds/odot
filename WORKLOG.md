@@ -1,5 +1,217 @@
 # Work log
 
+## 2026-12-21 — Odot 1.9.14 stable
+
+After device confirmation on dev3 and approval to promote, bumped only
+pubspec.yaml at 79b3c2c. The app code matches dev3. [Release run 50722118298](https://github.com/driftywinds/odot/actions/runs/50722118298)
+completed with diagnostics off. Verified the tag, downloaded all four APKs
+and the AAB, and matched each SHA-256 against the published manifest.
+Published and read back the notes covering changes since 1.9.13. Promoted
+[v1.9.14](https://github.com/driftywinds/odot/releases/tag/v1.9.14) and
+confirmed the GitHub Latest endpoint returned the published stable release.
+
+## 2026-12-21 — Task swipe Undo placement
+
+Anchor completion, reopening and tomorrow Undo messages above bottom
+navigation. Test placement and action handling with the real add menu and
+the floating snackbar theme, then verify in PR CI.
+
+[PR #58](https://github.com/driftywinds/odot/pull/58) merged at 377bdf5.
+[CI](https://github.com/driftywinds/odot/actions/runs/50719553005) passed
+analysis, 933 tests and Android build. The live pull skipped without credentials.
+[Release](https://github.com/driftywinds/odot/actions/runs/50720314593)
+published [v1.9.14-dev3](https://github.com/driftywinds/odot/releases/tag/v1.9.14-dev3).
+Verified the tag, notes, prerelease flag and downloaded ARM64 APK checksum.
+Device testing remains open.
+
+## 2026-12-21 — Instant task completion
+
+Move the row on tap, serialize local writes and keep widget and reminder
+refresh off the interaction path. Test rapid reversals, stale reads and
+failed writes. Verify with PR CI before merging.
+
+Merged [#57](https://github.com/driftywinds/odot/pull/57) at ad59143.
+List and sheet checks now update before storage. The existing write listener
+handles background refresh in the app. The standalone sheet releases input
+before draining writes. [CI](https://github.com/driftywinds/odot/actions/runs/50716888528)
+passed analysis, 932 tests and the Android build. The live pull skipped
+without credentials. Verified the merged tree against fe9063a. Device timing
+remains unverified. Published [v1.9.14-dev2](https://github.com/driftywinds/odot/releases/tag/v1.9.14-dev2)
+from 8955a3c via [Release](https://github.com/driftywinds/odot/actions/runs/50717910468).
+Verified the downloaded ARM64 APK against SHA256SUMS, the testing notes,
+tag and prerelease flag. Latest stays at v1.9.13.
+
+## 2026-12-21 — OpenTodo 1.25.1 compatibility fixes
+
+Build from Odot 1.9.13 at e03a38c. Lead owns integration and release decision.
+Start with encryption coverage and workspace-limited tokens. Independent
+branches cover project lists and filters, parser parity, and rich notes.
+Follow with reminder preferences and creator attribution. Preserve defaults
+and avoid unsupported writes on older servers. Each change gets regression
+tests, local formatting, review and GitHub CI. No live account changes.
+Ask about a dev build after merging.
+
+Merged in order after both GitHub jobs passed. Each PR was squash-merged
+after review. The individual fixes and regression tests are in its commits.
+
+- #52 · 11604fe · [account CI](https://github.com/driftywinds/odot/actions/runs/50711311146).
+  Cover three more encrypted fields and reject limited tokens before adoption.
+  Avoid a blind rewrite of previously migrated data.
+- #53 · 857290a · [notes CI](https://github.com/driftywinds/odot/actions/runs/50711465045).
+  Preserve embedded links and section targets when editing nearby text.
+- #56 · 124e14b · [task CI](https://github.com/driftywinds/odot/actions/runs/50712459439).
+  Preserve Android channel overrides and limit creator writes to creation
+  on supported accounts.
+- #54 · e57c178 · [quick entry CI](https://github.com/driftywinds/odot/actions/runs/50712629942).
+  Parse time ranges and Simplified Chinese with mixed-script title tests.
+- #55 · d710734 · [combined CI](https://github.com/driftywinds/odot/actions/runs/50713470728).
+  Honor project and Inbox display preferences, collapse archived sections,
+  and support named filters with version and stale-data checks. Document
+  limitations in [IMPACT](docs/IMPACT.md#current-status).
+
+Combined run passed analysis, 928 tests and Android build. The real-server
+pull test skipped because CI lacks the server and token. No device or live
+account verification.
+
+After approval, dispatched [Release run 50714703591](https://github.com/driftywinds/odot/actions/runs/50714703591)
+at 1279a89 with the dev version supplied by workflow input. Published
+[v1.9.14-dev1](https://github.com/driftywinds/odot/releases/tag/v1.9.14-dev1)
+with testing notes and diagnostics. Verified the tag, downloaded ARM64 APK
+against SHA256SUMS, prerelease flag and unchanged Latest v1.9.13.
+
+## 2026-12-21 07:12 — OpenTodo 1.23.1 through 1.25.1
+
+Review Odot 1.9.13 against the published server releases and intervening
+tags. Update the running impact record, README, sign-in guide and roadmap.
+Docs only. No app change, server operation or release.
+
+- [x] Compare tagged OpenAPI operations, sync schema, content table, client
+  minimum, migrations and parser changes against v1.23.0 and Odot sources.
+- [x] Record the unchanged core sync contract, workspace token limitation,
+  missing encryption coverage and task display differences.
+- [x] Verify 18 links, formatting and diff whitespace. Both PR jobs passed.
+
+**Result.** [PR #51](https://github.com/driftywinds/odot/pull/51) merged at
+434728d. [CI](https://github.com/driftywinds/odot/actions/runs/50709443838)
+passed analysis, non-integration tests and Android build. Read back the
+merged docs. Of 55 upstream named content fields, three are absent in Odot.
+The support assessment is based on source comparison without a live sync.
+
+## 2026-12-20 19:08 — Odot v1.9.13
+
+The maintainer tested rapid widget entry in dev2 and confirmed it works
+well. Release the tested Android changes with diagnostics off. Only the
+work log changed between dev2 and the version bump.
+
+- [x] Compare dev2 to master and bump the package to 1.9.13+13.
+- [x] Build the full Android release and verify notes, assets and checksums.
+- [x] Promote to Latest with explicit maintainer approval.
+
+**Result.** [Odot v1.9.13](https://github.com/driftywinds/odot/releases/tag/v1.9.13)
+is the latest stable GitHub release. The published notes cover rapid widget
+entry, recurrence, statistics, sync, accessibility and choosing an APK.
+The Play bundle is attached to GitHub. No store rollout was requested.
+
+**Validation.** [Release 50632375433](https://github.com/driftywinds/odot/actions/runs/50632375433)
+ran from annotated tag v1.9.13 at 70a80a9. Signing setup, non-integration
+tests and builds succeeded. Downloaded all four APKs and the AAB, matched
+each against SHA256SUMS and GitHub digests, then verified the final notes,
+six assets, public page, cleared prerelease flag and Latest designation.
+
+## 2026-12-20 18:53 — Odot v1.9.13-dev2
+
+Publish the widget follow-up for testing on an existing Android launcher
+widget. Keep the stable release unchanged and use the diagnostics-enabled
+ARM64 dev workflow.
+
+- [x] Dispatch [Release 50630766328](https://github.com/driftywinds/odot/actions/runs/50630766328)
+  and confirm master at 9d0a1e7 includes PR #50.
+- [x] Verify signing, tests, release notes, tag, prerelease flag and APK hash.
+
+**Result.** [Odot v1.9.13-dev2](https://github.com/driftywinds/odot/releases/tag/v1.9.13-dev2)
+published as a prerelease. The notes cover repeat entry, draft retry and
+the device test sequence. Stable remains v1.9.12.
+
+**Validation.** Signing configuration, tests and build succeeded. Confirmed
+the tag at 9d0a1e7, read back the notes and checked the release page. The
+downloaded APK matched SHA256SUMS and the GitHub asset digest. Launcher
+timing and the reported flash still require device verification.
+
+## 2026-12-20 — Rapid widget entry after dev1
+
+The device recording shows repeated plus touches after saving around 3.2 s
+and a blank sheet around 8.3 s. The user reports a flash of the prior text.
+Dev1 isolated launches but left the old activity alive for up to five seconds.
+The timing suggests a connection without proving which layer delayed taps.
+
+**Result.** [PR #50](https://github.com/driftywinds/odot/pull/50) merged at
+b80215a. Remove the window after the local write while retaining only its
+refresh engine, version the widget intent and accept input while the replica
+opens. The widget sheet skips animations. A pending save blocks pickers so
+they cannot intercept dismissal. A failed replica open leaves the draft
+available for retry.
+
+**Validation.** The initial analysis flagged two constructor style issues.
+After correcting them, [CI](https://github.com/driftywinds/odot/actions/runs/50630061322)
+passed formatting, analysis, tests and the Android build. The Flutter test
+checks dismissal before release, a fresh editable field during delayed refresh
+and startup, and one write per submitted draft. The Android launch check
+inspects source. Neither check reproduces the launcher or measures tap latency.
+Repeat the recorded sequence on a device with an existing widget and check
+that both tasks appear once and reminders still fire. Dev2 approved for testing.
+
+## 2026-12-20 18:26 — Odot v1.9.13-dev1
+
+Build the merged fixes for Android device testing. The dev tag supplies
+the build name and enables diagnostics for the ARM64 APK. Keep the stable
+version unchanged. Prioritize rapid widget entry in the testing notes.
+
+- [x] Dispatch [Release 50627967540](https://github.com/driftywinds/odot/actions/runs/50627967540)
+  from master at 6f8d851 and review the changes since v1.9.12.
+- [x] Verify the build, release notes, prerelease flag and checksum.
+
+**Result.** [Odot v1.9.13-dev1](https://github.com/driftywinds/odot/releases/tag/v1.9.13-dev1)
+is a prerelease. The notes cover quick entry, recurring tasks, sync and
+accessibility, omitting internal documentation changes. Stable stays v1.9.12.
+
+**Validation.** The release tests and ARM64 build passed. Verified the tag
+at 6f8d851, read back the edited notes, checked the release page and matched
+the downloaded APK against SHA256SUMS and GitHub's asset digest.
+
+## 2026-12-20 — Android audit and fixes
+
+Lead owns integration and verification. Review 1.9.12+12 at 84a111e,
+record findings in docs/audit-2026-12-20.md before code edits, then isolate
+widget launches, flush composer edits and guard drawer ownership. Separate
+branches cover sync, recurrence, statistics and accessibility. Each item
+gets a regression check and a reversible commit. Verify formatting locally,
+then PR analysis, tests and Android CI. Release pending user decision.
+
+**Outcome.** All 12 findings have individual fix commits and regression
+coverage in the PRs. Squash merges landed one at a time after both
+analyze-and-test and android-build passed on each PR.
+
+- [#47](https://github.com/driftywinds/odot/pull/47) · 159dc26 ·
+  [CI](https://github.com/driftywinds/odot/actions/runs/50626715034).
+  Separate Android tasks isolate rapid plus launches. Done parses the current
+  input and a previous drawer cannot close the next during refresh.
+- [#49](https://github.com/driftywinds/odot/pull/49) · 340330e ·
+  [CI](https://github.com/driftywinds/odot/actions/runs/50626983750).
+  Sync cleanup covers setup failures. Skips no longer inflate statistics
+  or bridge streaks. Calendar shifts use civil days. Undo preserves earlier
+  records and moves linked dates back with the occurrence.
+- [#48](https://github.com/driftywinds/odot/pull/48) · d32d4aa ·
+  [CI](https://github.com/driftywinds/odot/actions/runs/50627200024).
+  Hidden actions leave keyboard traversal, chip removal is named and
+  focusable, and calendar dates announce workload. The first run caught a
+  redundant semantics handle. The rerun passed using the test framework's
+  managed handle.
+
+Local checks covered formatting and diff whitespace. CI ran per PR and
+excluded integration tests. Device launcher timing, TalkBack, a DST-zone
+runtime and live-server behaviour remain unverified. Defensive controls
+were reviewed statically. No version bump or release.
+
 ## 2026-12-17 15:20 — Impact of OpenTodo v1.22.2 and v1.23.0
 
 **Goal:** Check the new OpenTodo versions against Odot, update the target and

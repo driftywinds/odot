@@ -1,5 +1,6 @@
 // The task sheet's value chips: one height for every chip, whether it has a cross, a chevron or
 // neither, and a grid of two equal columns instead of a ragged flow.
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:odot/src/ui/widgets.dart';
@@ -62,6 +63,32 @@ void main() {
     expect(rects[2].top, rects[3].top);
     expect(rects[2].top, greaterThan(rects[0].bottom));
     expect(rects[1].left, greaterThan(rects[0].right));
+  });
+
+  testWidgets('the named clear button acts independently of editing', (
+    tester,
+  ) async {
+    final actions = <String>[];
+    await tester.pumpWidget(
+      host([
+        ValueChip(
+          label: 'Aug 31',
+          onTap: () => actions.add('edit'),
+          onClear: () => actions.add('clear'),
+        ),
+      ]),
+    );
+    await tester.tap(find.byTooltip('Clear Aug 31'));
+    expect(actions, ['clear']);
+    await tester.tap(find.text('Aug 31'));
+    expect(actions, ['clear', 'edit']);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(actions, ['clear', 'edit', 'clear']);
   });
 
   testWidgets('a long label takes a whole row', (tester) async {

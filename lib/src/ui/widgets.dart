@@ -339,13 +339,14 @@ class ValueChip extends StatelessWidget {
                 if (onClear != null) ...[
                   const SizedBox(width: 2),
                   // A square slot of its own, so the cross never changes the chip's height.
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onClear,
-                    child: SizedBox(
-                      width: 32,
-                      height: height,
-                      child: Icon(Icons.close_rounded, size: 17, color: tint),
+                  SizedBox(
+                    width: 32,
+                    height: height,
+                    child: IconButton(
+                      tooltip: 'Clear $label',
+                      padding: EdgeInsets.zero,
+                      onPressed: onClear,
+                      icon: Icon(Icons.close_rounded, size: 17, color: tint),
                     ),
                   ),
                 ] else if (dropdown) ...[

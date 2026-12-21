@@ -3,28 +3,54 @@
 One running compatibility record, kept up to date after each OpenTodo release.
 **Do not create a new `opentodo-x.y-impact.md`; add a new entry here.**
 
-Last checked: **17 December 2026** against OpenTodo **v1.23.0**.
+Last checked: **21 December 2026** against OpenTodo **v1.25.1**.
 
 ## Current status
 
-- **Odot target:** OpenTodo **v1.23.0** (`/api/v1`).
-- **Supported servers:** OpenTodo **v1.5.0 through v1.23.0**. v1.22.2 is the
-  latest published GitHub Release; v1.23.0 is tagged with its changelog and its
-  GitHub Release is still pending.
-- **Odot build:** sync needs no compatibility change. The v1.21.1/v1.22.1
-  follow-ups shipped in **v1.9.11** (E2EE content table, the recurrence rule
-  forms, reopened subtasks, start time with quick-add `start`, repeating
-  reminders); the pre-sign-in version label and the product gaps below remain.
-  v1.22.2 and v1.23.0 change upstream clients only: no API, sync, quick-add,
-  E2EE or migration change reaches Odot.
-- **Server migrations:** `0084` (1.21.1, one side table for a calendar shared
-  with a workspace) and `0085` (1.22.1, one side table for a task feed without
-  habits). Both are additive, server-only and never synced; no new mandatory
-  setting. Neither v1.22.2 nor v1.23.0 adds a migration.
+- **Target and support.** OpenTodo **v1.25.1**, with core task sync supported
+  from **v1.5.0 through v1.25.1**. Source review of Odot **v1.9.13** found
+  no required protocol or local database change for existing task operations.
+  This check did not run a live server or exercise an upgrade.
+- **Upgrade order.** Upgrade the server before clients that write new fields.
+  Older servers can reject those writes. No new required settings. Migration
+  `0085` remains the latest and `MinClientVersion` stays at 1.
+- **Credentials.** Use a session or a token permitted to sync the account.
+  A [workspace-limited token](sign-in.md#workspace-limited-tokens) can pass
+  identity verification but cannot sync.
+- **Encryption follow-up.** Users of 1.9.13 should read the
+  [field coverage caveat](#encryption-field-coverage-since-1240) before
+  changing encryption on accounts with saved queries or custom forms.
 
-The OpenTodo 1.x promise still holds: routes, task fields and error codes are
-added, not removed or changed. Odot keeps its field-level local replica and
-tolerates fields it does not display.
+### Odot after 1.9.13 — 21 December 2026, pending release
+
+The server release entries below describe the original 1.9.13 review.
+The following client changes supersede those findings on the development branch.
+
+- **Accounts.** New sign-ins reject workspace tokens before account adoption.
+  A restricted sync error on an existing account points to the credential.
+  Personal encryption now covers saved queries, form brand and introduction.
+  Shared scopes keep their existing rules. No automatic historical rewrite.
+- **Projects.** Open tasks in archived sections move to a collapsed group in
+  project lists. Synced `sub_projects` includes live descendants in the same
+  workspace. Inbox and project lists respect undated-first in supported date
+  layouts. Label and saved-view layouts remain outside this change.
+- **Filters.** View options can apply named queries within the current list.
+  Try `p1 & today` or `@work | tomorrow`. A query with an unsupported term
+  stays unavailable. Creating, changing or removing a definition requires
+  a recognized server version from 1.24.0 and well-formed settings. Changes
+  preserve other entries and unknown keys. As with other synced preferences,
+  concurrent edits on separate devices can overwrite one another.
+- **Reminders.** An explicit `reminder_sound` of `off` reschedules reminders
+  on a separate quiet Android channel. The existing channel remains the
+  default. Android channel overrides still apply.
+- **Attribution.** On a recognized 1.25.0+ server, new tasks including widget
+  tasks carry the account ID. Recurring copies preserve a known creator.
+  Offline creation can reuse verified support for the same account and server.
+  No existing task is backfilled.
+- **Editing.** [Quick entry](../PARSER_USE.md#times-and-estimates-are-different)
+  handles clock ranges and Simplified Chinese phrases. Editing surrounding
+  Markdown preserves embedded note links and their section targets. Odot
+  still lacks a full upstream block editor.
 
 ## Official client-guide check — 5 December 2026
 
@@ -56,6 +82,67 @@ guide. Odot is a **Path 3 (full offline)** client.
 No guide change is required for OpenTodo 1.20 compatibility.
 
 ## Version history
+
+### 1.25.1 — 20 December 2026
+
+[Release notes](https://github.com/OpenTodoApp/OpenTodo/releases/tag/v1.25.1)
+and [source comparison](https://github.com/OpenTodoApp/OpenTodo/compare/v1.24.0...v1.25.1).
+The v1.25.0 tag did not produce a public release. Its server changes shipped
+in v1.25.1. Both tags have the same server code under `internal/`.
+
+- **API.** Still 338 paths and 487 operations. The existing Task, Label and
+  View schemas gain fields. Away can select workspaces and map lookup gains
+  provider options. The OpenAPI diff for `POST /api/v1/sync` changes only
+  example cursors. The [operation schema](https://github.com/OpenTodoApp/OpenTodo/blob/v1.25.1/internal/sync/ops.go)
+  does change. No migration or new E2EE content field since 1.24.0.
+- **Creator attribution.** [Sync rules](https://github.com/OpenTodoApp/OpenTodo/blob/v1.25.1/docs/sync.md)
+  allow nullable `task.created_by`. Server-side creation can supply it, but
+  sync does not fill it in. Odot creates tasks via sync without that field,
+  so upstream can show an unknown creator. Existing tasks still sync. Any
+  future implementation should set it only at creation, carry it into series
+  records and avoid backfills that can trigger `created_by_set`.
+- **Ordering.** Odot does not apply `undated` on labels, saved views or
+  project preferences, or `user_prefs.inbox_undated`. A list set to show
+  undated tasks first upstream can appear in a different order here.
+- **Client differences.** Upstream adds Simplified Chinese quick entry and
+  richer notes, including callouts and embedded notes. Odot uses its own
+  parser and Markdown editor. Do not assume rich blocks round-trip through
+  an Odot edit without a mixed-client test. Upstream Android keyboard and
+  widget fixes do not modify Odot's separate Flutter and Android code.
+
+### 1.24.0 — 18 December 2026
+
+[Release notes](https://github.com/OpenTodoApp/OpenTodo/releases/tag/v1.24.0)
+and [source comparison](https://github.com/OpenTodoApp/OpenTodo/compare/v1.23.1...v1.24.0).
+
+- **API.** 336 → 338 paths and 483 → 487 operations. Four form-logo
+  operations account for the increase. No removals. Existing backup
+  settings, public form responses and section writes expand. No migration.
+  Setup token files and additional backup retention options are optional.
+- **Identity and sync.** The [API guide](https://github.com/OpenTodoApp/OpenTodo/blob/v1.24.0/docs/api.md)
+  now permits a limited `GET /api/v1/me` response for workspace-scoped
+  tokens. Odot's `AuthService.withToken` checks that endpoint. A subsequent
+  `POST /api/v1/sync` still fails with HTTP 403 `token_restricted`.
+- **Lists and reminders.** Odot can still show tasks from archived sections
+  in the ordinary project list. It ignores `section.archived_at` and
+  `project_prefs.sub_projects`. An upstream project may therefore show
+  fewer archived tasks or more descendant tasks. Muting reminders upstream
+  with `user_prefs.reminder_sound` does not silence Odot's Android channels.
+- **Quick entry.** OpenTodo can derive the due time and estimate from a range
+  such as `15:00-16:30`. In Odot, [enter the time and estimate separately](../PARSER_USE.md#times-and-estimates-are-different).
+  Saved queries use a different field from the filter order.
+- **Forms.** The synced logo version, accent, brand and introduction are
+  additive. Odot has no service desk editor. Two form fields still matter
+  to the account-wide encryption process described below.
+
+### 1.23.1 — 17 December 2026
+
+[Release notes](https://github.com/OpenTodoApp/OpenTodo/releases/tag/v1.23.1)
+and [source comparison](https://github.com/OpenTodoApp/OpenTodo/compare/v1.23.0...v1.23.1).
+This was the published Calma release after the v1.23.0 tag failed checks.
+The first-sync performance fix is in the upstream client. No change under
+`internal/`, no migration and no change to the 336 paths or 483 operations.
+Odot's own first-copy implementation is unaffected.
 
 ### 1.23.0 — 17 December 2026
 
@@ -599,9 +686,24 @@ opaque in the replica.
 
 ### API surface Odot relies on
 
-The v1.5-era `/api/v1` routes Odot calls remain present through v1.23.0. Unknown
+The v1.5-era `/api/v1` routes Odot calls remain present through v1.25.1. Unknown
 fields are preserved in `Task.raw`, `Project.raw` and the other decoded maps, so
 an upstream-only field does not require a client migration.
+
+### Encryption field coverage since 1.24.0
+
+The [upstream content table](https://github.com/OpenTodoApp/OpenTodo/blob/v1.25.1/internal/e2ee/contentfields.go)
+adds **`user_prefs.quick_queries`, `form.brand` and `form.intro`**.
+Odot 1.9.13's [field list](../lib/src/e2ee/fields.dart) lacks all three.
+The [account rewrite](../lib/src/e2ee/lifecycle.dart) selects rows by that
+list. It can skip existing values when enabling or disabling encryption.
+This matters even without an editor for those values. Existing task titles
+and notes retain their previous field classification.
+
+Use a client that covers these fields for encryption changes on affected
+accounts. The post-1.9.13 change covers enable, disable, unlock and queued
+writes. An upgrade alone cannot repair previously skipped values. Review
+earlier migrations separately before making further encryption changes.
 
 ### Encryption: `enc:v1:` and `enc:v2:`
 
@@ -651,8 +753,9 @@ decision for the OpenTodo areas Odot will not support is in
 - **Loop / next-action view** — no Loop home or Next view.
 - **Upstream Inbox widget and iPhone push** — Odot has its own widget and no
   iPhone push relay.
-- **Custom quick-filter queries** — duration filters and their synced order are
-  implemented; the upstream query step is not.
+- **Quick filters** — named filters support a subset of upstream expressions.
+  Built-in order still uses `quick_filters` separately.
+- **List preferences** — label and saved-view ordering remain open.
 
 ## Maintenance rule
 

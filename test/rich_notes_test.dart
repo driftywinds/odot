@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:odot/src/api/api_client.dart';
 import 'package:odot/src/api/cookie_jar.dart';
@@ -56,6 +58,65 @@ void main() {
     final second = await RichNotes.fold(first, firstText!, 2000, 'device');
     expect(await RichNotes.project(second), firstText);
   }, timeout: const Timeout(Duration(minutes: 2)));
+
+  test(
+    'OpenTodo note embeds survive edits with their original link marks',
+    () async {
+      // Independent Yjs fixture: two paragraphs in b:000000000000000:, with
+      // OpenTodo 1.25.1 link marks for a section and a whole note respectively.
+      const fixture =
+          'ydoc:v1:AQp7AAcBEmI6MDAwMDAwMDAwMDAwMDAwOgMJcGFyYWdyYXBoBwB7AAYG'
+          'AHsBBGxpbmskeyJocmVmIjoiP25vdGU9bjEiLCJlbWJlZCI6IkJ1ZGdldCJ9hHsC'
+          'DktpdGNoZW4jQnVkZ2V0hnsQBGxpbmsEbnVsbId7AAMJcGFyYWdyYXBoBwB7EgYG'
+          'AHsTBGxpbmseeyJocmVmIjoiP25vdGU9bjEiLCJlbWJlZCI6IiJ9hHsUCEMjIG5v'
+          'dGVzhnscBGxpbmsEbnVsbAA=';
+      const embeds = '![Kitchen#Budget](?note=n1)\n\n![C# notes](?note=n1)';
+      expect(await RichNotes.project(fixture), embeds);
+      const edited = 'Before\n\n$embeds\n\nAfter';
+      final doc = await RichNotes.fold(fixture, edited, 1000, 'device');
+      expect(await RichNotes.project(doc), edited);
+      // A literal bang before a plain link looks identical in Markdown. Verify
+      // the link attributes in a fresh update with no older document history.
+      final fresh = await RichNotes.fold('', edited, 1000, 'device');
+      final wire = latin1.decode(
+        base64Decode(fresh.substring('ydoc:v1:'.length)),
+      );
+      expect(wire, contains('"embed":"Budget"'));
+      expect(wire, contains('"embed":""'));
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
+
+  test('only standalone note embeds receive the embed mark', () async {
+    const ordinary =
+        '[Kitchen](?note=n1)\n\nSee ![Kitchen](?note=n1) here\n\n![](?note=n1)';
+    final doc = await RichNotes.fold('', ordinary, 1000, 'device');
+    expect(await RichNotes.project(doc), ordinary);
+    expect(
+      latin1.decode(base64Decode(doc.substring('ydoc:v1:'.length))),
+      isNot(contains('"embed":')),
+    );
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
+  test(
+    'callouts, formula and diagram source survive a neighboring edit',
+    () async {
+      const blocks =
+          '> [!WARNING]\n> **Friday** only\n\n'
+          '```math\na^2 + b^2 = c^2\n```\n\n'
+          '```mermaid\nflowchart LR\n  A --> B\n```';
+      final first = await RichNotes.fold('', blocks, 1000, 'device');
+      expect(await RichNotes.project(first), blocks);
+      final edited = await RichNotes.fold(
+        first,
+        'Title\n\n$blocks',
+        2000,
+        'device',
+      );
+      expect(await RichNotes.project(edited), 'Title\n\n$blocks');
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 
   test('merge reports whether the other document added state', () async {
     final a = await RichNotes.fold('', 'First body', 1000, 'device-a');

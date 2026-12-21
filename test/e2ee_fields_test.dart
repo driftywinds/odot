@@ -1,5 +1,5 @@
 // The content-field table must match the server's generated one
-// (internal/e2ee/contentfields.go, OpenTodo v1.22.1): a field missing here
+// (internal/e2ee/contentfields.go, OpenTodo v1.25.1): a field missing here
 // travels in plaintext. Pinned as a test so a future upstream field cannot be
 // forgotten silently.
 import 'dart:convert';
@@ -9,7 +9,7 @@ import 'package:odot/src/e2ee/fields.dart';
 import 'package:odot/src/e2ee/keys.dart';
 import 'package:odot/src/e2ee/session.dart';
 
-/// Entity -> content fields, copied from OpenTodo v1.22.1
+/// Entity -> content fields, copied from OpenTodo v1.25.1
 /// `internal/e2ee/contentfields.go` (what `docs/sync.md` marks Content).
 const _server = <String, Set<String>>{
   'project': {'name', 'description', 'notes_doc'},
@@ -28,7 +28,7 @@ const _server = <String, Set<String>>{
   },
   'section': {'name'},
   'field': {'name', 'options', 'default_value'},
-  'form': {'name', 'fields', 'confirmation'},
+  'form': {'name', 'fields', 'confirmation', 'brand', 'intro'},
   'note': {'title', 'notes_doc', 'description'},
   'label': {'name'},
   'view': {'name', 'query'},
@@ -45,6 +45,7 @@ const _server = <String, Set<String>>{
     'priority_name_3',
     'priority_name_4',
     'app_link_schemes',
+    'quick_queries',
     'billing_snippets',
   },
   'objective': {'title'},
@@ -55,7 +56,7 @@ const _server = <String, Set<String>>{
 };
 
 void main() {
-  test('every content field the v1.22.1 server marks is content here', () {
+  test('every content field the v1.25.1 server marks is content here', () {
     for (final entity in _server.keys) {
       for (final field in _server[entity]!) {
         expect(
@@ -81,8 +82,13 @@ void main() {
         'completed_at',
       ],
       'field': ['project_id', 'workspace_id', 'type', 'position'],
-      'form': ['project_id'],
-      'user_prefs': ['language', 'time_format'],
+      'form': ['project_id', 'accent', 'logo'],
+      'user_prefs': [
+        'language',
+        'time_format',
+        'quick_filters',
+        'reminder_sound',
+      ],
       'note': ['project_id', 'shelved_at'],
       'comment': ['task_id', 'note_id', 'resolved_at'],
       'attachment': ['size', 'sha256', 'task_id'],

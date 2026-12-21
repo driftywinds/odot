@@ -1,4 +1,55 @@
 import 'models.dart';
+import 'series.dart' show addDays;
+
+/// Pass only the projects of the active workspace. Follow live edges once,
+/// even if a malformed parent link points back to an ancestor.
+Set<String> projectListIds(
+  String root,
+  Iterable<Project> projects,
+  Map<String, Object?>? preferences,
+) {
+  final ids = {root};
+  if (preferences?['sub_projects'] != true) return ids;
+  final children = <String, List<String>>{};
+  for (final project in projects) {
+    final parent = project.parentId;
+    if (parent != null && !project.isDeleted && !project.isArchived) {
+      children.putIfAbsent(parent, () => []).add(project.id);
+    }
+  }
+  final pending = [root];
+  while (pending.isNotEmpty) {
+    for (final child in children[pending.removeLast()] ?? const <String>[]) {
+      if (ids.add(child)) pending.add(child);
+    }
+  }
+  return ids;
+}
+
+/// Key by project as well as section so a moved task never inherits a stale
+/// archive flag from its previous project.
+Set<(String, String)> archivedSections(List<Map<String, Object?>> rows) => {
+  for (final row in rows)
+    if (row['deleted_at'] == null &&
+        row['archived_at'] is num &&
+        row['project_id'] is String &&
+        row['id'] is String)
+      (row['project_id'] as String, row['id'] as String),
+};
+
+({List<Task> active, List<Task> archived}) splitArchivedSections(
+  List<Task> tasks,
+  Set<(String, String)> archived,
+) {
+  final active = <Task>[];
+  final folded = <Task>[];
+  for (final task in tasks) {
+    (archived.contains((task.projectId, task.sectionId)) ? folded : active).add(
+      task,
+    );
+  }
+  return (active: active, archived: folded);
+}
 
 /// One duration quick filter, matching OpenTodo's ids and predicates.
 enum QuickFilterKind { quick, under30, over60, unestimated }
@@ -101,24 +152,23 @@ String deadlineBucket(Task task, String today) {
   if (deadline == null || deadline.isEmpty) return 'No deadline';
   if (deadline.compareTo(today) < 0) return 'Earlier';
   if (deadline == today) return 'Today';
-  final tomorrow = DateTime.tryParse(today)?.add(const Duration(days: 1));
-  final tomorrowKey = tomorrow == null
-      ? ''
-      : '${tomorrow.year.toString().padLeft(4, '0')}-'
-            '${tomorrow.month.toString().padLeft(2, '0')}-'
-            '${tomorrow.day.toString().padLeft(2, '0')}';
-  if (deadline == tomorrowKey) return 'Tomorrow';
+  if (deadline == addDays(today, 1)) return 'Tomorrow';
   return deadline;
 }
 
 /// Order for [deadlineBucket] labels: Earlier, today, tomorrow, later dates,
 /// then undated tasks.
-int compareDeadlineBuckets(String a, String b, String today) {
+int compareDeadlineBuckets(
+  String a,
+  String b,
+  String today, {
+  bool undatedFirst = false,
+}) {
   int rank(String label) {
     if (label == 'Earlier') return 0;
     if (label == 'Today') return 1;
     if (label == 'Tomorrow') return 2;
-    if (label == 'No deadline') return 4;
+    if (label == 'No deadline') return undatedFirst ? -1 : 4;
     return 3;
   }
 
@@ -126,4 +176,18 @@ int compareDeadlineBuckets(String a, String b, String today) {
   if (byRank != 0) return byRank;
   if (rank(a) == 3) return a.compareTo(b);
   return 0;
+}
+
+/// Leave manual ordering alone unless the synced date display explicitly
+/// places undated rows first. Preserve the incoming order within both parts.
+List<Task> projectUndatedOrder(List<Task> tasks, Map<String, Object?>? prefs) {
+  if (prefs == null || prefs['undated'] != 'first') return tasks;
+  const supported = {'due', 'deadline'};
+  final field = supported.contains(prefs['group_by'])
+      ? prefs['group_by']
+      : prefs['sort_by'];
+  if (!supported.contains(field)) return tasks;
+  bool missing(Task t) =>
+      (field == 'due' ? t.dueDate : t.deadline)?.isNotEmpty != true;
+  return [...tasks.where(missing), ...tasks.where((task) => !missing(task))];
 }

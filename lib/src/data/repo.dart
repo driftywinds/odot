@@ -12,6 +12,7 @@ import 'models.dart';
 import 'note_appends.dart';
 import 'rich_notes.dart';
 import 'series.dart';
+import 'server_version.dart';
 import 'sync_engine.dart';
 
 /// Reads the replica and writes through it: every change is a field write plus
@@ -302,17 +303,20 @@ class Repo {
     Map<String, Object?> extra = const {},
   }) async {
     final id = newId();
+    final creator = engine.localOnly ? null : await taskCreator(db);
     final ts = await clock.next();
     final now = DateTime.now().millisecondsSinceEpoch;
     final fields = <String, Object?>{
       'title': title.trim(),
+      'created_by': ?creator,
       'created_at': now,
       'position': now.toDouble(),
       'priority': 4,
       'labels': const <String>[],
       'blocked_by': const <String>[],
       'project_id': projectId,
-      ...extra,
+      for (final entry in extra.entries)
+        if (entry.key != 'created_by') entry.key: entry.value,
     };
     await db.putFields('task', id, fields, ts, engine.device);
     return Task(id, {'id': id, ...fields});
@@ -715,11 +719,10 @@ class Repo {
           ts,
           engine.device,
         );
-        await db.putField(
+        await db.putFields(
           'task',
           seriesId,
-          'due',
-          movedDue(series, recordDate),
+          movedDates(series, recordDate, _todayString()),
           ts,
           engine.device,
         );
@@ -779,11 +782,25 @@ class Repo {
         currentOccurrence(task, tasks, today) ?? occurrenceDateOf(task, today);
 
     if (!completed) {
+      final stored = tasks.where((row) => row.id == task.id).firstOrNull;
+      // The final tick completed the series itself. Its most recent record
+      // belongs to a previous day, even if the caller still holds an open row.
+      if (stored != null && stored.isCompleted) {
+        await db.putField(
+          'task',
+          task.id,
+          'completed_at',
+          null,
+          await clock.next(),
+          engine.device,
+        );
+        return;
+      }
+
       // Undoing the last tick: the series has already moved on, so the occurrence
       // to go back to is the one its newest live record stands for.
-      final rows = await db.entities('task');
       Map<String, Object?>? record;
-      for (final row in rows) {
+      for (final row in all) {
         if (row['series_id']?.toString() == task.id &&
             row['deleted_at'] == null &&
             row['completed_at'] != null &&
@@ -815,11 +832,10 @@ class Repo {
         ts,
         engine.device,
       );
-      await db.putField(
+      await db.putFields(
         'task',
         task.id,
-        'due',
-        movedDue(task, back),
+        movedDates(stored ?? task, back, today),
         ts,
         engine.device,
       );
@@ -874,7 +890,13 @@ class Repo {
 
     final ts = await clock.next();
     final recordId = occurrenceIdOf(task.id, date);
-    final fields = occurrenceFields(task, date, now, today);
+    final fields = occurrenceFields(
+      task,
+      date,
+      now,
+      today,
+      includeCreator: !engine.localOnly && await taskCreator(db) != null,
+    );
     odotLog(
       'complete: series ${task.id} date=$date record=$recordId next=$next '
       'due=${fields['due']} completed_at=${fields['completed_at']}',
@@ -937,6 +959,7 @@ class Repo {
       date,
       DateTime.now().millisecondsSinceEpoch,
       today,
+      includeCreator: !engine.localOnly && await taskCreator(db) != null,
     );
     // The id is derived from series and date, so an earlier undo may have tombstoned this very row.
     fields['deleted_at'] = null;

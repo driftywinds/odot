@@ -196,6 +196,14 @@ stays the title. To mean a time you need `at 9`, `9pm`, `9:00`, etc.
 
 ### Times and estimates are different
 
+Odot parses quick entry on your device. For a 90-minute task at 15:00,
+type `Draft 15:00 +90m`. After Odot 1.9.13, `Draft 15:00-16:30` also works.
+A same-day range sets the due time and estimate. An explicit estimate
+overrides the duration. Use explicit clock times to avoid date ambiguity.
+
+With Simplified Chinese active, try `明天下午3点开会`. The title is `开会`
+and the due time is tomorrow at 15:00. Quote a phrase to keep it literal.
+
 In English:
 
 | You type | Result |

@@ -49,18 +49,12 @@ String addDays(String day, int days) {
 
 /// `date` moved by as many calendar days as [from] is from [to].
 String shiftDate(String date, String from, String to) {
-  final d = DateTime.tryParse(date);
   final f = DateTime.tryParse(from);
   final t = DateTime.tryParse(to);
-  if (d == null || f == null || t == null) return date;
-  final moved = DateTime.utc(
-    d.year,
-    d.month,
-    d.day,
-  ).add(Duration(days: t.difference(f).inDays));
-  return '${moved.year.toString().padLeft(4, '0')}-'
-      '${moved.month.toString().padLeft(2, '0')}-'
-      '${moved.day.toString().padLeft(2, '0')}';
+  if (f == null || t == null) return date;
+  final start = DateTime.utc(f.year, f.month, f.day);
+  final end = DateTime.utc(t.year, t.month, t.day);
+  return addDays(date, end.difference(start).inDays);
 }
 
 /// The due date on another occurrence, keeping the time and zone it had.
@@ -96,8 +90,9 @@ Map<String, Object?> occurrenceFields(
   Task series,
   String date,
   int now,
-  String today,
-) {
+  String today, {
+  bool includeCreator = false,
+}) {
   final raw = series.raw;
   final fields = <String, Object?>{...movedDates(series, date, today)};
   for (final key in const [
@@ -116,6 +111,10 @@ Map<String, Object?> occurrenceFields(
   }
   // A someday start is a value, not a date to move.
   if (raw['start'] == 'someday') fields['start'] = 'someday';
+  // A completion can be made by a different person. Never substitute the
+  // completing account for an unknown creator of a legacy series.
+  if (includeCreator && raw['created_by'] is String)
+    fields['created_by'] = raw['created_by'];
   fields['created_at'] = now;
   fields['recurrence'] = null; // a record is one occurrence, not a series
   fields['series_id'] = series.id;

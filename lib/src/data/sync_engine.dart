@@ -228,19 +228,19 @@ class SyncEngine {
     // so the offending change is found, recorded as rejected and dropped,
     // instead of blocking every other change (and retrying forever).
     var isolate = false;
-    final scope = E2eeSession.instance.enabled
-        ? await E2eeScope.load(db)
-        : null;
-    // The head is a cheap push-only exchange (no pull). Its cursor is the last
-    // position of this account's log, so `head - start` is what this copy has to
-    // cover: enough for a progress bar. A server that does not know push_only
-    // answers with a page instead; then the total stays unknown.
-    final head = fullSync ? await _probeHead() : null;
-    final total = head != null && head > startCursor
-        ? head - startCursor
-        : null;
-
     try {
+      final scope = E2eeSession.instance.enabled
+          ? await E2eeScope.load(db)
+          : null;
+      // The head is a cheap push-only exchange (no pull). Its cursor is the last
+      // position of this account's log, so `head - start` is what this copy has to
+      // cover: enough for a progress bar. A server that does not know push_only
+      // answers with a page instead; then the total stays unknown.
+      final head = fullSync ? await _probeHead() : null;
+      final total = head != null && head > startCursor
+          ? head - startCursor
+          : null;
+
       final maxPages = fullSync ? _maxFullSyncPages : _maxPages;
       while (pages < maxPages) {
         final queued = await db.pendingOps();
@@ -248,6 +248,12 @@ class SyncEngine {
         final ops = <Map<String, dynamic>>[];
         final batchIds = <String>[];
         for (final row in queued) {
+          // Keep the adjacent created_by and created_at writes in one batch.
+          // The server refuses a late creator once a task already exists.
+          if (ops.length == 499 &&
+              row['entity'] == 'task' &&
+              row['field'] == 'created_by')
+            break;
           if (!sent.add(row['id'] as String))
             continue; // already pushed, not yet acknowledged
           final requestEntity = row['entity'] as String;

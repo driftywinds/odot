@@ -47,6 +47,12 @@ class ReminderService {
   static final instance = ReminderService._();
 
   static const channelReminders = 'reminders';
+  static const channelQuiet = 'reminders_quiet';
+  static bool soundEnabled(Map<String, Object?> prefs) =>
+      prefs['reminder_sound'] != 'off';
+
+  static String channelFor(bool sound) =>
+      sound ? channelReminders : channelQuiet;
   static const channelDueToday = 'due_today';
   static const channelOverdue = 'overdue';
   static const _accent = Color(0xFF34D399);
@@ -162,6 +168,18 @@ class ReminderService {
         enableVibration: true,
       ),
     );
+    // Sound is fixed when Android creates a channel. Leave the existing
+    // channel (and the person's OS overrides) intact when switching.
+    await android.createNotificationChannel(
+      const AndroidNotificationChannel(
+        channelQuiet,
+        'Quiet reminders',
+        description: 'Task reminders with sound off in OpenTodo',
+        importance: Importance.high,
+        playSound: false,
+        enableVibration: true,
+      ),
+    );
     await android.createNotificationChannel(
       const AndroidNotificationChannel(
         channelDueToday,
@@ -189,13 +207,15 @@ class ReminderService {
   /// The live Android channel, for Settings to show whether vibration or sound
   /// was switched off in the system. Android 8+ keeps those choices outside the
   /// app, so this is a read of the channel rather than a preference we own.
-  Future<AndroidNotificationChannel?> reminderChannel() async {
+  Future<AndroidNotificationChannel?> reminderChannel({
+    bool sound = true,
+  }) async {
     try {
       await init();
       final channels = await _android?.getNotificationChannels();
       if (channels == null) return null;
       for (final channel in channels) {
-        if (channel.id == channelReminders) return channel;
+        if (channel.id == channelFor(sound)) return channel;
       }
     } on Object {
       // Android < 8 has no channels; Settings shows "…" rather than failing.
@@ -318,6 +338,7 @@ class ReminderService {
     final repeats = await repo.reminderRepeats();
     await rearm(
       tasks,
+      sound: soundEnabled(await repo.userPrefs()),
       projectNames: {for (final project in projects) project.id: project.name},
       snoozes: snoozes,
       offsets: offsets,
@@ -329,13 +350,14 @@ class ReminderService {
   /// a re-arm asked for during another one is not lost.
   Future<void> rearm(
     List<Task> tasks, {
+    bool sound = true,
     Map<String, String> projectNames = const {},
     Map<String, DateTime> snoozes = const {},
     Map<String, int> offsets = const {},
     Map<String, int> repeats = const {},
   }) {
     final run = _queue.then(
-      (_) => _rearmNow(tasks, projectNames, snoozes, offsets, repeats),
+      (_) => _rearmNow(tasks, projectNames, snoozes, offsets, repeats, sound),
     );
     _queue = run.catchError((Object _) {});
     return run;
@@ -347,6 +369,7 @@ class ReminderService {
     Map<String, DateTime> snoozes,
     Map<String, int> offsets,
     Map<String, int> repeats,
+    bool sound,
   ) async {
     try {
       await init();
@@ -422,8 +445,7 @@ class ReminderService {
       );
       String? firstFailure;
       for (final reminder in plan) {
-        final signature =
-            '${reminder.title}\u0000${reminder.body}\u0000${reminder.at.millisecondsSinceEpoch}';
+        final signature = scheduleSignature(reminder, sound: sound);
         if (_scheduledSignature[reminder.id] == signature) continue;
         try {
           await _schedule(
@@ -434,6 +456,7 @@ class ReminderService {
             reminder.payload,
             exact,
             alarmClock: alarmClock,
+            sound: sound,
           );
           _scheduledSignature[reminder.id] = signature;
           await DebugLog.addVerbose(
@@ -468,6 +491,12 @@ class ReminderService {
     }
   }
 
+  static String scheduleSignature(
+    PlannedReminder reminder, {
+    required bool sound,
+  }) =>
+      '${reminder.title}\u0000${reminder.body}\u0000${reminder.at.millisecondsSinceEpoch}\u0000${channelFor(sound)}';
+
   Future<void> _schedule(
     int id,
     String title,
@@ -477,13 +506,17 @@ class ReminderService {
     bool exact, {
     bool autoCancel = false,
     bool? alarmClock,
+    required bool sound,
   }) async {
     Future<void> go(AndroidScheduleMode mode) => _plugin.zonedSchedule(
       id: id,
       title: title,
       body: body,
       scheduledDate: at,
-      notificationDetails: _details(autoCancel: autoCancel),
+      notificationDetails: reminderDetails(
+        autoCancel: autoCancel,
+        sound: sound,
+      ),
       androidScheduleMode: mode,
       payload: payload,
     );
@@ -515,44 +548,45 @@ class ReminderService {
   /// [autoCancel] false (the default) keeps the notification after a tap: a tap opens the bottom
   /// drawer, and the reminder stays until the task is completed or snoozed, from the drawer or from the
   /// notification's own buttons. The Settings test notifications have no drawer and clear on tap.
-  NotificationDetails _details({bool autoCancel = false}) =>
-      NotificationDetails(
-        android: AndroidNotificationDetails(
-          channelReminders,
-          'Reminders',
-          channelDescription: 'A task reminder at its own time',
-          importance: Importance.high,
-          priority: Priority.high,
-          color: _accent,
-          category: AndroidNotificationCategory.reminder,
-          onlyAlertOnce: true,
-          enableVibration: true,
-          autoCancel: autoCancel,
-          actions: const [
-            AndroidNotificationAction(
-              'complete',
-              'Complete',
-              showsUserInterface: false,
-              cancelNotification: true,
-            ),
-            AndroidNotificationAction(
-              'snooze_10',
-              'Snooze 10 min',
-              showsUserInterface: false,
-              cancelNotification: true,
-            ),
-            AndroidNotificationAction(
-              'snooze_tomorrow',
-              'Tomorrow',
-              showsUserInterface: false,
-              cancelNotification: true,
-            ),
-          ],
+  static NotificationDetails reminderDetails({
+    bool autoCancel = false,
+    required bool sound,
+  }) => NotificationDetails(
+    android: AndroidNotificationDetails(
+      channelFor(sound),
+      sound ? 'Reminders' : 'Quiet reminders',
+      playSound: sound,
+      channelDescription: 'A task reminder at its own time',
+      importance: Importance.high,
+      priority: Priority.high,
+      color: _accent,
+      category: AndroidNotificationCategory.reminder,
+      onlyAlertOnce: true,
+      enableVibration: true,
+      autoCancel: autoCancel,
+      actions: const [
+        AndroidNotificationAction(
+          'complete',
+          'Complete',
+          showsUserInterface: false,
+          cancelNotification: true,
         ),
-        iOS: const DarwinNotificationDetails(
-          threadIdentifier: channelReminders,
+        AndroidNotificationAction(
+          'snooze_10',
+          'Snooze 10 min',
+          showsUserInterface: false,
+          cancelNotification: true,
         ),
-      );
+        AndroidNotificationAction(
+          'snooze_tomorrow',
+          'Tomorrow',
+          showsUserInterface: false,
+          cancelNotification: true,
+        ),
+      ],
+    ),
+    iOS: const DarwinNotificationDetails(threadIdentifier: channelReminders),
+  );
 
   /// Takes a reminder's notification out of the shade, once its task is completed or snoozed. A tap no
   /// longer clears it, so whoever acts on the reminder has to.
@@ -604,7 +638,7 @@ class ReminderService {
       'Notifications are blocked for Odot. Tap "Allow notifications" first.';
 
   /// Posts a notification right now. Proves the permission and the channel.
-  Future<String> sendTestNow() async {
+  Future<String> sendTestNow({bool sound = true}) async {
     await init();
     if (!_ready) return 'Notification setup failed: $lastError';
     if (!await notificationsEnabled()) return _blocked;
@@ -613,7 +647,7 @@ class ReminderService {
       id: _testNowId,
       title: 'Reminder test',
       body: 'If you can read this, notifications are allowed.',
-      notificationDetails: _details(autoCancel: true),
+      notificationDetails: reminderDetails(autoCancel: true, sound: sound),
       payload: 'test',
     );
     return 'Sent. Pull down the notification shade.';
@@ -621,7 +655,7 @@ class ReminderService {
 
   /// Hands a notification to AlarmManager for [after] from now, exactly like a real
   /// reminder. Lock the phone, close the app and wait: this is the realistic check.
-  Future<String> scheduleTest(Duration after) async {
+  Future<String> scheduleTest(Duration after, {bool sound = true}) async {
     await init();
     if (!_ready) return 'Notification setup failed: $lastError';
     if (!await notificationsEnabled()) return _blocked;
@@ -637,6 +671,7 @@ class ReminderService {
         'test',
         exact,
         autoCancel: true,
+        sound: sound,
       );
     } on Object catch (e) {
       await DebugLog.add('test: schedule FAILED: $e', source: _source);

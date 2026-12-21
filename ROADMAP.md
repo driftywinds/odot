@@ -17,8 +17,8 @@ Status values: **todo** · **doing** · **done**.
 (workspaces, project sharing, invitations, public links) and Milestone 4 (export,
 statistics, activity, theming) are done, except that note pages await the notes
 feature. Milestone 3 (enable/disable, resumable rewrite, file encryption and
-biometric unlock) is done; its `enc:v2:` read path (3.5) is also done, with writes
-deliberately left on v1. Milestone 5 is partly done: deadline grouping is done,
+biometric unlock) shipped with `enc:v2:` reads and v1 writes. OpenTodo 1.24
+added three content fields that still need coverage. Milestone 5 is partly done: deadline grouping is done,
 duration quick filters and their synced layout are done, and the custom-query step
 remains. Milestone 6 (Open Loops and the Next action view) is open. The device
 relay is outside this roadmap.
@@ -242,12 +242,18 @@ not a missing public-link route.
 
 ## Milestone 3 — Finish end-to-end encryption
 
-Today the app can unlock and decrypt, but the account lifecycle lives in the web app.
-This milestone closes that.
+Odot manages the account lifecycle. Keep its content field list aligned
+with upstream when the server adds fields.
 
 ### 3.1 Enable and disable
 
-**Status: done (text fields; file bytes are 3.3).**
+**Status: shipped with a field coverage follow-up.** File bytes are in 3.3.
+
+**OpenTodo 1.24 follow-up · pending release.** The content list now includes
+`user_prefs.quick_queries`, `form.brand` and `form.intro`. Tests cover enable,
+disable, unlock, queued writes and shared scopes. Assess accounts that
+already ran the old rewrite separately.
+See [field coverage](docs/IMPACT.md#encryption-field-coverage-since-1240).
 
 **Scope**
 - Enable: passphrase (12+ characters), recovery key shown once, key record stored,
@@ -484,17 +490,19 @@ choice is a view preference, so do not stamp task fields.
 
 ### 5.2 Quick filters
 
-**Status: doing — duration filters and the synced layout are implemented; the
-custom-query step is still open.**
+**Status: doing.** Duration filters and the synced layout are implemented.
+Named filter management and local evaluation are pending release. Full
+upstream syntax and one-off custom queries remain open.
 
 **Why** OpenTodo 1.13's Filter button opens a compact panel of quick filters, with
-a custom query and a synced order. Odot has no quick-filter surface, even though
-the ordered preference arrives through sync.
+a custom query and a synced order. OpenTodo 1.24 adds named queries alongside
+the built-in filters that Odot already displays.
 
 **Scope**
-- Read the synced quick-filter definitions and order from the user preference the
-  upstream client writes; pin the field name from `web/src/lib/ops.ts` before
-  coding.
+- Keep built-in order in `user_prefs.quick_filters`. Read named queries from
+  `user_prefs.quick_queries`, an ordered JSON string of name/query pairs.
+  Preserve unknown keys and handle empty or malformed input. Cover encryption
+  before writing this field and keep it off servers older than 1.24.
 - Show the filter button beside the list controls and the choices in a compact
   panel, not a dialog.
 - Apply a chosen filter locally to the replica; combine it with the existing view

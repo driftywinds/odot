@@ -5,6 +5,17 @@ credential routes), API token second. The token is for scripts and for servers
 where single sign-on has closed password sign-in. Credentials live in the
 platform keystore (`flutter_secure_storage`), never in shared preferences.
 
+## Workspace-limited tokens
+
+Odot needs access to `POST /api/v1/sync` for its offline replica. Since
+OpenTodo 1.24.0 a workspace-limited token (`otw_`) can pass the server's
+`GET /api/v1/me` identity check. Sync still returns HTTP 403
+`token_restricted`. Odot rejects these tokens before sign-in or local data
+merge. Previously saved accounts keep their replica and show a sync message.
+Use a normal session or a token authorized for account sync. If access must
+stay confined to selected workspaces, Odot cannot sync with that credential.
+See the [OpenTodo API guide](https://github.com/OpenTodoApp/OpenTodo/blob/v1.25.1/docs/api.md).
+
 ## Offline accounts
 
 The welcome screen offers **Use the app offline**. That creates a normal

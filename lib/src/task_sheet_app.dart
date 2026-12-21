@@ -8,7 +8,28 @@ import 'quick_add_app.dart' show PopupShell;
 import 'reminders/debug_log.dart';
 import 'reminders/service.dart';
 import 'system_bridge.dart';
+import 'ui/completion_queue.dart';
 import 'ui/task_sheet.dart';
+
+/// Only the latest row tap may finish the shared Android window.
+class TaskSheetRequests {
+  int _generation = 0;
+  bool get started => _generation != 0;
+  int begin() => ++_generation;
+  bool owns(int request) => request == _generation;
+
+  Future<void> finish(
+    int request, {
+    required Future<void> Function() release,
+    required Future<void> Function() refresh,
+    required Future<void> Function() close,
+  }) async {
+    if (!owns(request)) return;
+    await release();
+    await refresh();
+    if (owns(request)) await close();
+  }
+}
 
 /// What a tap on a widget row opens: the task's own sheet (title, date, repeat, project, notes...) as a
 /// bottom drawer over whatever app is in front, instead of starting the whole app. It is the same
@@ -33,8 +54,7 @@ class _TaskSheetHost extends StatefulWidget {
 class _TaskSheetHostState extends State<_TaskSheetHost> {
   Repo? _repo;
 
-  /// Bumped for every task shown, so a slower earlier one never closes the window under a newer tap.
-  int _generation = 0;
+  final _requests = TaskSheetRequests();
 
   @override
   void initState() {
@@ -43,6 +63,7 @@ class _TaskSheetHostState extends State<_TaskSheetHost> {
     SystemBridge.listenTaskSheet(_onNewTask);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final id = await SystemBridge.taskSheetId();
+      if (!mounted || _requests.started) return;
       if (id == null) {
         await SystemBridge.closeTaskSheet();
         return;
@@ -60,7 +81,7 @@ class _TaskSheetHostState extends State<_TaskSheetHost> {
   }
 
   Future<void> _show(String taskId) async {
-    final mine = ++_generation;
+    final mine = _requests.begin();
     var handedToApp = false;
     Repo? repo;
     try {
@@ -68,6 +89,7 @@ class _TaskSheetHostState extends State<_TaskSheetHost> {
       // gate (a task's notes are more than the widget shows). People who use it get the full app, which
       // asks first.
       final prefs = await SharedPreferences.getInstance();
+      if (!mounted || !_requests.owns(mine)) return;
       if (prefs.getBool(AppState.appLockPref) ?? false) {
         handedToApp = true;
         await SystemBridge.openTaskSheetInApp(taskId);
@@ -79,6 +101,7 @@ class _TaskSheetHostState extends State<_TaskSheetHost> {
       // unlocked has no key, and the popup would show ciphertext, so that one asks the app, which asks
       // for the passphrase.
       await E2eeSession.instance.restore();
+      if (!mounted || !_requests.owns(mine)) return;
       if (E2eeSession.instance.enabled && !E2eeSession.instance.unlocked) {
         handedToApp = true;
         await SystemBridge.openTaskSheetInApp(taskId);
@@ -91,7 +114,7 @@ class _TaskSheetHostState extends State<_TaskSheetHost> {
       // Gone since the widget was drawn (deleted on another device, say): nothing to edit.
       if (task == null) return;
       final projects = await repo.projects();
-      if (!mounted || mine != _generation) return;
+      if (!mounted || !_requests.owns(mine)) return;
 
       await showModalBottomSheet<bool>(
         context: context,
@@ -105,29 +128,36 @@ class _TaskSheetHostState extends State<_TaskSheetHost> {
     } finally {
       // A newer tap owns the window now; otherwise the edits must reach the widget and the reminders
       // before the window goes.
-      if (mine == _generation) {
+      final savedRepo = repo;
+      await _requests.finish(
+        mine,
         // The sheet is already off screen; do not let this invisible window eat taps while saving.
-        await SystemBridge.releaseTaskSheet().timeout(
+        release: () => SystemBridge.releaseTaskSheet().timeout(
           const Duration(seconds: 2),
           onTimeout: () {},
-        );
-        if (repo != null && !handedToApp) {
+        ),
+        refresh: () async {
+          if (savedRepo == null || handedToApp) return;
           try {
+            // The window has released input. Finish queued local taps before
+            // taking the final snapshot and closing this Flutter engine.
+            await CompletionQueue.of(savedRepo).settled;
             // The widget and reminder push must not keep the transparent window
             // alive. A slow database read is reported, then the window closes.
-            await refreshTaskSurfaces(repo).timeout(const Duration(seconds: 2));
+            await refreshTaskSurfaces(savedRepo)
+                .timeout(const Duration(seconds: 2));
           } on Object catch (e) {
             await DebugLog.add(
               'task sheet refresh FAILED: $e',
               source: 'popup',
             );
           }
-        }
-        await SystemBridge.closeTaskSheet().timeout(
+        },
+        close: () => SystemBridge.closeTaskSheet().timeout(
           const Duration(seconds: 2),
           onTimeout: () {},
-        );
-      }
+        ),
+      );
     }
   }
 

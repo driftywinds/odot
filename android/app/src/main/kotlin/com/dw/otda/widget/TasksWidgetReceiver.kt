@@ -199,7 +199,10 @@ internal object WidgetRenderer {
     /** The popup composer over the current app; `project` pre-selects the widget's project. */
     private fun quickAdd(context: Context, appWidgetId: Int, projectId: String?): PendingIntent {
         val intent = Intent(context, QuickAddActivity::class.java)
-            .setData(Uri.parse("odot-widget://add/$appWidgetId"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+            // A new identity replaces pre-upgrade launch flags on existing widgets.
+            // FLAG_UPDATE_CURRENT alone only updates the extras.
+            .setData(Uri.parse("odot-widget://add/v2/$appWidgetId"))
         if (!projectId.isNullOrBlank() && projectId != "all") intent.putExtra(QuickAddActivity.EXTRA_PROJECT, projectId)
         return PendingIntent.getActivity(context, appWidgetId * 10 + 6, intent, WidgetIntents.flags(mutable = false))
     }

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_state.dart';
+import 'data/repo.dart';
 import 'localizations.dart';
 import 'reminders/debug_log.dart';
 import 'reminders/service.dart';
@@ -81,6 +82,36 @@ class _PopupShellState extends State<PopupShell> {
   }
 }
 
+/// Present the field before opening the replica. Release Android only once
+/// Flutter has removed the outgoing sheet, before starting any refresh work.
+Future<void> showWidgetComposer(
+  BuildContext context, {
+  required String? projectId,
+  required Future<Repo> Function() openRepo,
+  required Future<void> Function() release,
+  required Future<void> Function(Repo) refresh,
+}) async {
+  late Repo repo;
+  final created = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    sheetAnimationStyle: AnimationStyle.noAnimation,
+    builder: (_) => NewTaskSheet.quickAdd(
+      openRepo: () async => repo = await openRepo(),
+      initialProjectId: projectId,
+    ),
+  );
+  if (created != true) return;
+  // A paused activity may never deliver another frame.
+  await WidgetsBinding.instance.endOfFrame.timeout(
+    const Duration(milliseconds: 150),
+    onTimeout: () {},
+  );
+  await release().timeout(const Duration(seconds: 2), onTimeout: () {});
+  await refresh(repo);
+}
+
 class _QuickAddHost extends StatefulWidget {
   const _QuickAddHost();
 
@@ -97,33 +128,18 @@ class _QuickAddHostState extends State<_QuickAddHost> {
 
   Future<void> _run() async {
     try {
-      final repo = await openHeadlessRepo();
       final projectId = await SystemBridge.quickAddProject();
-      final projects = await repo.projects();
       if (!mounted) return;
-      final created = await showModalBottomSheet<bool>(
-        context: context,
-        isScrollControlled: true,
-        showDragHandle: true,
-        builder: (_) => NewTaskSheet(
-          repo: repo,
-          projects: projects,
-          initialProjectId: projectId,
-        ),
+      await showWidgetComposer(
+        context,
+        projectId: projectId,
+        openRepo: openHeadlessRepo,
+        release: SystemBridge.releaseQuickAdd,
+        refresh: (repo) async {
+          await DebugLog.add('quick add: task created', source: 'popup');
+          await refreshTaskSurfaces(repo);
+        },
       );
-      if (created == true) {
-        // The composer is gone. Hand touches back to the launcher before the
-        // widget push and reminder re-arm; otherwise the transparent activity
-        // keeps swallowing the widget's buttons until the work is done.
-        await SystemBridge.releaseQuickAdd().timeout(
-          const Duration(seconds: 2),
-          onTimeout: () {},
-        );
-        await DebugLog.add('quick add: task created', source: 'popup');
-        // The widget goes first: it must never wait for the reminders.
-        await pushWidgetsFromRepo(repo);
-        await ReminderService.instance.rearmFrom(repo);
-      }
     } on Object catch (e) {
       await DebugLog.add('quick add FAILED: $e', source: 'popup');
     } finally {

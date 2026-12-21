@@ -20,6 +20,7 @@ import 'data/failure_meter.dart';
 import 'data/instance_theme.dart';
 import 'data/repo.dart';
 import 'data/server_history.dart';
+import 'data/server_version.dart';
 import 'data/sync_engine.dart';
 import 'e2ee/fields.dart';
 import 'e2ee/scope.dart';
@@ -897,6 +898,12 @@ class AppState extends ChangeNotifier {
     final name = _replicaName(account);
     odotLog('replica: opening $name');
     final db = await OdotDb.open(path: p.join(dbDir, name));
+    await configureTaskCreator(
+      db,
+      serverUrl: local ? '' : account.serverUrl,
+      userId: local ? '' : account.userId,
+      version: _server?.version,
+    );
     odotLog('replica: open');
     // Seal the outbox copy before the write commits; the local row stays
     // readable. Any local write (a task, a project, a setting) refreshes the
@@ -1233,6 +1240,10 @@ class AppState extends ChangeNotifier {
     _engine?.stopLive();
     final client = _client;
     if (client != null) await _auth.logout(client);
+    final db = _db;
+    if (db != null) {
+      await configureTaskCreator(db, serverUrl: '', userId: '', version: null);
+    }
     await _store.clear();
     await E2eeSession.instance.forget();
     await _db?.close();
