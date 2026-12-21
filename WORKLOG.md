@@ -12,7 +12,10 @@ handles background refresh in the app. The standalone sheet releases input
 before draining writes. [CI](https://github.com/driftywinds/odot/actions/runs/50716888528)
 passed analysis, 932 tests and the Android build. The live pull skipped
 without credentials. Verified the merged tree against fe9063a. Device timing
-remains unverified. No release yet.
+remains unverified. Published [v1.9.14-dev2](https://github.com/driftywinds/odot/releases/tag/v1.9.14-dev2)
+from 8955a3c via [Release](https://github.com/driftywinds/odot/actions/runs/50717910468).
+Verified the downloaded ARM64 APK against SHA256SUMS, the testing notes,
+tag and prerelease flag. Latest stays at v1.9.13.
 
 ## 2026-12-21 — OpenTodo 1.25.1 compatibility fixes
 
