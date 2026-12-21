@@ -81,6 +81,40 @@ void main() {
   );
 
   test(
+    'unlock includes existing query and form text without requeueing',
+    () async {
+      const entries = [
+        ('user_prefs', 'me', 'quick_queries'),
+        ('form', 'f', 'brand'),
+        ('form', 'f', 'intro'),
+      ];
+      for (final (entity, id, field) in entries) {
+        await seedField(
+          entity,
+          id,
+          field,
+          encryptValue(
+            key: key,
+            entity: entity,
+            entityId: id,
+            field: field,
+            plaintext: 'test $field',
+          ),
+        );
+      }
+      await db.dropOutbox(
+        (await db.pendingOps()).map((r) => r['id'] as String).toList(),
+      );
+      E2eeSession.instance.adoptKeyForTest(key);
+      expect(await E2eeSession.instance.openLocalReplica(db), entries.length);
+      for (final (entity, id, field) in entries) {
+        expect(await readField(entity, id, field), 'test $field');
+      }
+      expect(await db.pendingOps(), isEmpty);
+    },
+  );
+
+  test(
     'a ciphertext bound to another field is left alone, not mangled',
     () async {
       final cipher = encryptValue(
