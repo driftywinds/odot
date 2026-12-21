@@ -1,5 +1,17 @@
 # Work log
 
+## 2026-12-21 07:12 — OpenTodo 1.23.1 through 1.25.1
+
+Review Odot 1.9.13 against the published server releases and intervening
+tags. Update the running impact record, README, sign-in guide and roadmap.
+Docs only. No app change, server operation or release.
+
+- [x] Compare tagged OpenAPI operations, sync schema, content table, client
+  minimum, migrations and parser changes against v1.23.0 and Odot sources.
+- [x] Record the unchanged core sync contract, workspace token limitation,
+  missing encryption coverage and task display differences.
+- [ ] Check links, formatting and PR CI. No live-server test planned.
+
 ## 2026-12-20 19:08 — Odot v1.9.13
 
 The maintainer tested rapid widget entry in dev2 and confirmed it works

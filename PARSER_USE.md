@@ -196,6 +196,11 @@ stays the title. To mean a time you need `at 9`, `9pm`, `9:00`, etc.
 
 ### Times and estimates are different
 
+Odot parses quick entry on your device. For a 90-minute task at 15:00,
+type `Draft 15:00 +90m`. Upgrading to OpenTodo 1.24 or later does not add
+its `15:00-16:30` range syntax to Odot. The same applies to Simplified
+Chinese quick entry introduced in OpenTodo 1.25.1.
+
 In English:
 
 | You type | Result |
