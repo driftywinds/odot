@@ -1,6 +1,31 @@
 import 'models.dart';
 import 'series.dart' show addDays;
 
+/// Pass only the projects of the active workspace. Follow live edges once,
+/// even if a malformed parent link points back to an ancestor.
+Set<String> projectListIds(
+  String root,
+  Iterable<Project> projects,
+  Map<String, Object?>? preferences,
+) {
+  final ids = {root};
+  if (preferences?['sub_projects'] != true) return ids;
+  final children = <String, List<String>>{};
+  for (final project in projects) {
+    final parent = project.parentId;
+    if (parent != null && !project.isDeleted && !project.isArchived) {
+      children.putIfAbsent(parent, () => []).add(project.id);
+    }
+  }
+  final pending = [root];
+  while (pending.isNotEmpty) {
+    for (final child in children[pending.removeLast()] ?? const <String>[]) {
+      if (ids.add(child)) pending.add(child);
+    }
+  }
+  return ids;
+}
+
 /// Key by project as well as section so a moved task never inherits a stale
 /// archive flag from its previous project.
 Set<(String, String)> archivedSections(List<Map<String, Object?>> rows) => {

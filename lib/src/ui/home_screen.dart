@@ -78,6 +78,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// The project whose list is showing, for [TaskView.project].
   String? _projectId;
+  List<Project> _workspaceProjects = const [];
+  Map<String, Map<String, Object?>> _projectPrefs = const {};
   Set<(String, String)> _archivedSections = const {};
   bool _showArchivedSections = false;
   final _searchField = TextEditingController();
@@ -375,6 +377,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final tasksFuture = repo.tasks();
     final projectsFuture = repo.projects();
     final sectionsFuture = repo.db.entities('section');
+    final projectPrefsFuture = repo.db.entities('project_prefs');
     final workspacesFuture = repo.workspaces();
     final membershipsFuture = repo.memberships();
     final prefsFuture = repo.userPrefs();
@@ -387,6 +390,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     advanceStartClock(tasks.map((task) => task.raw), DateTime.now());
     final projects = await projectsFuture;
     final sections = archivedSections(await sectionsFuture);
+    final projectPrefs = await projectPrefsFuture;
     final workspaces = await workspacesFuture;
     final memberships = await membershipsFuture;
     final prefs = await prefsFuture;
@@ -471,6 +475,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       bool here(Project p) =>
           (p.workspaceId ?? defaultWorkspace) == _workspaceId ||
           _workspaceId == null;
+      _workspaceProjects = projects.where(here).toList();
+      _projectPrefs = {
+        for (final row in projectPrefs) row['id'] as String: row,
+      };
       _projectNames = {
         for (final p in projects)
           if (!p.isDeleted && here(p)) p.id: p.name,
@@ -622,10 +630,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           (a, b) => (a.dueTime ?? '99:99').compareTo(b.dueTime ?? '99:99'),
         );
       case TaskView.project:
+        final root = _projectId;
+        if (root == null) return [];
+        final ids = projectListIds(
+          root,
+          _workspaceProjects,
+          _projectPrefs[root],
+        );
         return _tasks
             .where(
               (t) =>
-                  !t.isCompleted && !t.isDeleted && t.projectId == _projectId,
+                  !t.isCompleted && !t.isDeleted && ids.contains(t.projectId),
             )
             .toList()
           ..sort((a, b) => _position(a).compareTo(_position(b)));
@@ -1948,10 +1963,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             details: widget.state.rowDetails,
                             compact: widget.state.compact,
                             recurrenceRule: recurrenceRule,
-                            // Inside a project every row is in it; naming it again is noise.
+                            // Descendant rows still need their own project name.
                             projectName:
                                 task.projectId == null ||
-                                    _view == TaskView.project
+                                    (_view == TaskView.project &&
+                                        task.projectId == _projectId)
                                 ? null
                                 : _projectNames[task.projectId],
                             projectColor: task.projectId == null

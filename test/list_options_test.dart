@@ -22,6 +22,25 @@ void main() {
     expect(old.isDeleted, isFalse);
   });
 
+  test('sub-projects are opt-in and traverse only live descendants once', () {
+    final projects = [
+      Project('p', {'parent_id': 'leaf'}),
+      Project('child', {'parent_id': 'p'}),
+      Project('leaf', {'parent_id': 'child'}),
+      Project('hidden', {'parent_id': 'p', 'archived': true}),
+      Project('below-hidden', {'parent_id': 'hidden'}),
+      Project('deleted', {'parent_id': 'p', 'deleted_at': 42}),
+      Project('other', {}),
+    ];
+    expect(projectListIds('p', projects, null), {'p'});
+    expect(projectListIds('p', projects, {'sub_projects': 'true'}), {'p'});
+    expect(projectListIds('p', projects, {'sub_projects': true}), {
+      'p',
+      'child',
+      'leaf',
+    });
+  });
+
   test(
     'an empty quick-filter preference reads as every filter in default order',
     () {
