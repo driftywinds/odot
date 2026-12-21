@@ -7,7 +7,7 @@ English is also an explicit choice. The selection stays on this device under
 `ui.language`. Keep the Experimental badge until the owner approves removing it.
 
 Odot supports English, German, French, Spanish, Italian, Portuguese, Simplified
-Chinese, Dutch, Turkish and Polish. The app loads translations from bundled
+Chinese, Dutch, Turkish, Polish and Russian. The app loads translations from bundled
 assets without contacting a server. Existing [OpenTodo catalogs](../lib/src/i18n/locales)
 provide the baseline. [Odot catalogs](../lib/src/i18n/odot) override matching
 messages. Missing translations fall back to OpenTodo, then to the English
@@ -19,6 +19,10 @@ warnings, diagnostics, parser descriptions and native Android controls still
 use English. The language choice does not translate task titles, notes, project
 names, stored rules or server data. Widget section captions have separate display
 text so the native widget can still group pending actions by stable keys.
+
+Russian uses OpenTodo v1.25.1 community translations for the keys shared
+with the bundled German baseline. Odot-specific Russian messages are in
+[ru.json](../lib/src/i18n/odot/ru.json). Review them in context before approval.
 
 ## Translate a message
 

@@ -1,5 +1,5 @@
 // The shipped interface languages, ported from
-// `web/src/locales/index.ts` at OpenTodo v1.17.2.
+// `web/src/locales/index.ts` at OpenTodo v1.17.2, with Russian from v1.25.1.
 //
 // English is the source text in the code; every other language has a catalog
 // `locales/<code>.json` beside this file, copied from the OpenTodo web app. A
@@ -31,6 +31,7 @@ const List<ShippedLanguage> shipped = <ShippedLanguage>[
   ShippedLanguage('nl', 'Nederlands'),
   ShippedLanguage('tr', 'Türkçe'),
   ShippedLanguage('pl', 'Polski'),
+  ShippedLanguage('ru', 'Русский', community: true),
 ];
 
 bool isShipped(String? code) => shipped.any((l) => l.code == code);
@@ -57,6 +58,7 @@ const List<String> shippedCodes = <String>[
   'nl',
   'tr',
   'pl',
+  'ru',
 ];
 
 ShippedLanguage? _find(String code) {
