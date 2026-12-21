@@ -1,5 +1,15 @@
 # Work log
 
+## 2026-12-21 — Odot 1.9.16 stable
+
+After the owner tested dev2, bumped pubspec to 1.9.16+16 and kept the
+Experimental language badge. Only the version and work log differ from dev2.
+The [release workflow](https://github.com/driftywinds/odot/actions/runs/50820962563)
+ran with diagnostics off at a8c983d. Verified the tag and downloaded all
+four APKs and the AAB to check them against SHA256SUMS. Published the notes
+and promoted [v1.9.16](https://github.com/driftywinds/odot/releases/tag/v1.9.16)
+at the owner's request. GitHub confirmed Latest, stable and the full notes.
+
 ## 2026-12-21 — Your data and Russian
 
 Filled the missing Your data subtitles for both account modes across ten
