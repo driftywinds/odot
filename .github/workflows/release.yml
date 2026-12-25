@@ -205,7 +205,7 @@ jobs:
       # Make the APKs available before the slower AAB build. The release starts as
       # a prerelease; the AAB is added to the same release once it exists.
       - name: Publish GitHub release (APKs)
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3
         with:
           tag_name: v${{ steps.version.outputs.version }}
           name: Odot v${{ steps.version.outputs.version }}
@@ -272,7 +272,7 @@ jobs:
 
       - name: Add AAB to GitHub release
         if: steps.version.outputs.dev != 'true'
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3
         with:
           tag_name: v${{ steps.version.outputs.version }}
           name: Odot v${{ steps.version.outputs.version }}
