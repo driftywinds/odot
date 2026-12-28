@@ -1,5 +1,15 @@
 # Work log
 
+## 2026-12-28 — Odot 1.9.18-dev1 for testing
+
+The owner asked to test the late-repeat and list fixes from #71 on their phone.
+Published [v1.9.18-dev1](https://github.com/driftywinds/odot/releases/tag/v1.9.18-dev1)
+from be5d76a through the
+[release workflow](https://github.com/driftywinds/odot/actions/runs/52309228056)
+with diagnostics on; its tests passed. Pubspec stays 1.9.17+17. Verified the tag,
+notes, prerelease flag and ARM64 checksum. Latest is still v1.9.17. The result on
+the owner's phone remains open, and so does a stable 1.9.18.
+
 ## 2026-12-28 — Late repeats move alone
 
 Fixed the known 1.9.17 issue where rescheduling an overdue repeat moved the
