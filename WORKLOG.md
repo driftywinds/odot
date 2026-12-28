@@ -1,5 +1,30 @@
 # Work log
 
+## 2026-12-28 — Late repeats move alone
+
+Fixed the known 1.9.17 issue where rescheduling an overdue repeat moved the
+whole series, then the other in-scope differences listed in IMPACT.md.
+
+- A late calendar repeat becomes an open occurrence record on the new day and
+  the series goes to its next date, as OpenTodo does since 1.31. The date picker
+  and swipe share `Repo.reschedule`, which returns the undo. A series that is
+  not late, or repeats after completion, still moves as a whole.
+- Open records were treated as finished history. One moved in OpenTodo's app had
+  no reminder or widget row, and ticking it completed the series' next date.
+  Reminders, widget, calendar, History, tick, reopen and delete now handle it.
+- Records keep assignees and similar fields. Anytime subtasks wait with their
+  parent, Today honours `start_time_hold`, and completing drops time blocks that
+  have not started. Quick entry reads a trailing `now` and counts in words.
+
+Left out: habits and take-turns rotation (out-of-scope.md), saved views in Today
+and new quick-entry languages. The widget still ignores `start_time_hold`.
+
+Merged [#71](https://github.com/driftywinds/odot/pull/71) at 8fec36d after CI
+passed analysis and 998 tests with one skipped. The first run failed one
+reminder test, which showed that an unmoved open occurrence must keep its
+reminder; the code was changed. The new translations are drafts. Not released.
+Device testing and a run against a live 1.31 server remain open.
+
 ## 2026-12-28 — Odot 1.9.17 stable
 
 After the owner confirmed dev3 works on their phone, bumped pubspec to
