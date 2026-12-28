@@ -1355,8 +1355,17 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool _disposed = false;
+
+  /// The launch checks can answer after this state is gone.
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
   @override
   void dispose() {
+    _disposed = true;
     _session++;
     _syncController.stop();
     _engine?.stopLive();
