@@ -14,7 +14,7 @@ Last checked: **28 December 2026** against OpenTodo **v1.31.0**.
 - **Upgrade order.** Odot v1.9.16 writes none of the fields added since 1.25.1,
   so moving a server from 1.25.1 to 1.31.0 does not depend on an Odot update.
   Server migrations now run to `0088` and `MinClientVersion` stays at 1.
-- **Open follow-ups.** One encryption field, one repeat bug and co-assignee
+- **Open follow-ups.** One repeat bug, one encryption field and co-assignee
   visibility. See [the 1.31.0 entry](#1252-to-1310--21-to-27-december-2026).
 - **Credentials.** Use a session or a token permitted to sync the account.
   A [workspace-limited token](sign-in.md#workspace-limited-tokens) can pass
@@ -114,16 +114,19 @@ partners and routine hooks, none of which Odot calls.
 
 **Needs a change in Odot**
 
+- **"After completion" repeats can get stuck.** Complete an `every 3 days after
+  completion` task twice on one day and its due date rests on a day that already
+  has a record. Upstream 1.31.0 now keeps that date on purpose. Odot steps past
+  it in `currentOccurrence` ([series.dart](../lib/src/data/series.dart)), then
+  `setCompleted` ([repo.dart](../lib/src/data/repo.dart)) treats every later
+  tick as stale and ignores it. A run of the series functions reproduced this
+  with completions in Odot alone. Giving the task a new due date should free it.
+  A fix needs upstream's `nextFree` rule and a matching `currentOccurrence`.
 - **Encryption coverage.** 1.31.0 adds `user_prefs.workspace_priority_names`
   to the content table and Odot's [field list](../lib/src/e2ee/fields.dart)
   lacks it. Turning encryption on in Odot leaves those names in plaintext.
   Turning it off leaves them as ciphertext after the key record is gone. Only
   accounts that set priority names per workspace are affected.
-- **"After completion" repeats.** Upstream fixed the due date moving further
-  ahead each time such a task is completed again on the same day. Odot's
-  `nextFree` in [series.dart](../lib/src/data/series.dart) has the same logic
-  as upstream before the fix. The next date should stand even when a record
-  already holds it.
 - **Several assignees.** `task.co_assignees` holds everyone after the first
   person. Odot reads only `assignee_id`, so personal views hide the task from
   a co-assignee by default, and the `assigned:me` filter misses it. Both
