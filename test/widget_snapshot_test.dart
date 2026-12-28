@@ -171,6 +171,31 @@ void main() {
     expect(row['overdue'], isTrue);
   });
 
+  test('an occurrence moved to today is listed, a finished old one is not', () {
+    final snapshot = buildWidgetSnapshot(
+      [
+        task('moved', {
+          'title': 'Moved',
+          'due': {'date': today},
+          'series_id': 's',
+          'occurrence_date': '2026-11-12',
+        }),
+        task('old', {
+          'title': 'Old',
+          'due': {'date': '2026-11-05'},
+          'series_id': 's',
+          'occurrence_date': '2026-11-05',
+          'completed_at': 1,
+        }),
+      ],
+      const [],
+      today: today,
+    );
+    final rows = (snapshot['rows'] as List).where((r) => r['t'] == 'task');
+    expect(rows.map((r) => r['title']), ['Moved']);
+    expect(rows.single['occ'], '2026-11-12');
+  });
+
   test('a plain task due today lands in Today', () {
     final snapshot = buildWidgetSnapshot(
       [

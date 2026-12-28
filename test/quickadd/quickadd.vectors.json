@@ -9433,6 +9433,358 @@
     "startDate": "",
     "startTime": ""
    }
+  },
+  {
+   "name": "Count in words: dans deux semaines (fr, #3625)",
+   "line": "Appeler le notaire dans deux semaines",
+   "ctx": {
+    "today": "2026-12-25",
+    "now": "10:00",
+    "languages": [
+     "fr"
+    ],
+    "projects": []
+   },
+   "expect": {
+    "title": "Appeler le notaire",
+    "due": {
+     "date": "2027-01-08"
+    },
+    "projectId": null,
+    "labels": [],
+    "priority": null,
+    "estimateMinutes": null,
+    "spentMinutes": null,
+    "recurrence": null,
+    "reminders": []
+   }
+  },
+  {
+   "name": "Count in words: in three days (en)",
+   "line": "Call mum in three days",
+   "ctx": {
+    "today": "2026-12-25",
+    "now": "10:00",
+    "languages": [
+     "en"
+    ],
+    "projects": []
+   },
+   "expect": {
+    "title": "Call mum",
+    "due": {
+     "date": "2026-12-28"
+    },
+    "projectId": null,
+    "labels": [],
+    "priority": null,
+    "estimateMinutes": null,
+    "spentMinutes": null,
+    "recurrence": null,
+    "reminders": []
+   }
+  },
+  {
+   "name": "Count in words: alle zwei Wochen (de)",
+   "line": "Gießen alle zwei Wochen",
+   "ctx": {
+    "today": "2026-12-25",
+    "now": "10:00",
+    "languages": [
+     "de"
+    ],
+    "projects": []
+   },
+   "expect": {
+    "title": "Gießen",
+    "due": {
+     "date": "2026-12-25"
+    },
+    "projectId": null,
+    "labels": [],
+    "priority": null,
+    "estimateMinutes": null,
+    "spentMinutes": null,
+    "recurrence": "every 2 weeks",
+    "reminders": []
+   }
+  },
+  {
+   "name": "Count in words stay in the title without a unit (en)",
+   "line": "Buy two apples",
+   "ctx": {
+    "today": "2026-12-25",
+    "now": "10:00",
+    "languages": [
+     "en"
+    ],
+    "projects": []
+   },
+   "expect": {
+    "title": "Buy two apples",
+    "due": null,
+    "projectId": null,
+    "labels": [],
+    "priority": null,
+    "estimateMinutes": null,
+    "spentMinutes": null,
+    "recurrence": null,
+    "reminders": []
+   }
+  },
+  {
+   "name": "Now: at the end is today at the current minute",
+   "line": "Call Anna now",
+   "ctx": {
+    "today": "2026-10-09",
+    "now": "16:05",
+    "languages": [
+     "en"
+    ],
+    "projects": []
+   },
+   "expect": {
+    "title": "Call Anna",
+    "due": {
+     "date": "2026-10-09",
+     "time": "16:05"
+    },
+    "projectId": null,
+    "labels": [],
+    "priority": null,
+    "estimateMinutes": null,
+    "spentMinutes": null,
+    "recurrence": null,
+    "reminders": []
+   }
+  },
+  {
+   "name": "Now: right now",
+   "line": "Call Anna right now",
+   "ctx": {
+    "today": "2026-10-09",
+    "now": "16:05",
+    "languages": [
+     "en"
+    ],
+    "projects": []
+   },
+   "expect": {
+    "title": "Call Anna",
+    "due": {
+     "date": "2026-10-09",
+     "time": "16:05"
+    },
+    "projectId": null,
+    "labels": [],
+    "priority": null,
+    "estimateMinutes": null,
+    "spentMinutes": null,
+    "recurrence": null,
+    "reminders": []
+   }
+  },
+  {
+   "name": "Now: attributes may follow it",
+   "line": "Call Anna now #Work p1",
+   "ctx": {
+    "today": "2026-10-09",
+    "now": "16:05",
+    "languages": [
+     "en"
+    ],
+    "projects": [
+     {
+      "id": "p-work",
+      "name": "Work"
+     }
+    ]
+   },
+   "expect": {
+    "title": "Call Anna",
+    "due": {
+     "date": "2026-10-09",
+     "time": "16:05"
+    },
+    "projectId": "p-work",
+    "labels": [],
+    "priority": 1,
+    "estimateMinutes": null,
+    "spentMinutes": null,
+    "recurrence": null,
+    "reminders": []
+   }
+  },
+  {
+   "name": "Now: first word stays text",
+   "line": "Now playing",
+   "ctx": {
+    "today": "2026-10-09",
+    "now": "16:05",
+    "languages": [
+     "en"
+    ],
+    "projects": []
+   },
+   "expect": {
+    "title": "Now playing",
+    "due": null,
+    "projectId": null,
+    "labels": [],
+    "priority": null,
+    "estimateMinutes": null,
+    "spentMinutes": null,
+    "recurrence": null,
+    "reminders": []
+   }
+  },
+  {
+   "name": "Now: in the middle stays text",
+   "line": "Call now about the bill",
+   "ctx": {
+    "today": "2026-10-09",
+    "now": "16:05",
+    "languages": [
+     "en"
+    ],
+    "projects": []
+   },
+   "expect": {
+    "title": "Call now about the bill",
+    "due": null,
+    "projectId": null,
+    "labels": [],
+    "priority": null,
+    "estimateMinutes": null,
+    "spentMinutes": null,
+    "recurrence": null,
+    "reminders": []
+   }
+  },
+  {
+   "name": "Now: with a date stays text",
+   "line": "Call Anna tomorrow now",
+   "ctx": {
+    "today": "2026-10-09",
+    "now": "16:05",
+    "languages": [
+     "en"
+    ],
+    "projects": []
+   },
+   "expect": {
+    "title": "Call Anna now",
+    "due": {
+     "date": "2026-10-10"
+    },
+    "projectId": null,
+    "labels": [],
+    "priority": null,
+    "estimateMinutes": null,
+    "spentMinutes": null,
+    "recurrence": null,
+    "reminders": []
+   }
+  },
+  {
+   "name": "Now: with a time stays text",
+   "line": "Call Anna at 5pm now",
+   "ctx": {
+    "today": "2026-10-09",
+    "now": "16:05",
+    "languages": [
+     "en"
+    ],
+    "projects": []
+   },
+   "expect": {
+    "title": "Call Anna now",
+    "due": {
+     "date": "2026-10-09",
+     "time": "17:00"
+    },
+    "projectId": null,
+    "labels": [],
+    "priority": null,
+    "estimateMinutes": null,
+    "spentMinutes": null,
+    "recurrence": null,
+    "reminders": []
+   }
+  },
+  {
+   "name": "Now: without a reference time stays text",
+   "line": "Call Anna now",
+   "ctx": {
+    "today": "2026-10-09",
+    "languages": [
+     "en"
+    ],
+    "projects": []
+   },
+   "expect": {
+    "title": "Call Anna now",
+    "due": null,
+    "projectId": null,
+    "labels": [],
+    "priority": null,
+    "estimateMinutes": null,
+    "spentMinutes": null,
+    "recurrence": null,
+    "reminders": []
+   }
+  },
+  {
+   "name": "Now: Italian",
+   "line": "Chiamare Anna adesso",
+   "ctx": {
+    "today": "2026-10-09",
+    "now": "16:05",
+    "languages": [
+     "it"
+    ],
+    "projects": []
+   },
+   "expect": {
+    "title": "Chiamare Anna",
+    "due": {
+     "date": "2026-10-09",
+     "time": "16:05"
+    },
+    "projectId": null,
+    "labels": [],
+    "priority": null,
+    "estimateMinutes": null,
+    "spentMinutes": null,
+    "recurrence": null,
+    "reminders": []
+   }
+  },
+  {
+   "name": "Now: German",
+   "line": "Anna anrufen jetzt",
+   "ctx": {
+    "today": "2026-10-09",
+    "now": "16:05",
+    "languages": [
+     "de"
+    ],
+    "projects": []
+   },
+   "expect": {
+    "title": "Anna anrufen",
+    "due": {
+     "date": "2026-10-09",
+     "time": "16:05"
+    },
+    "projectId": null,
+    "labels": [],
+    "priority": null,
+    "estimateMinutes": null,
+    "spentMinutes": null,
+    "recurrence": null,
+    "reminders": []
+   }
   }
  ]
 }

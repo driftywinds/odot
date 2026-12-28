@@ -92,9 +92,18 @@ bool _hardDate(Map<String, Object?> t, String today) =>
     (_dueDate(t).isNotEmpty && _dueDate(t).compareTo(today) <= 0) ||
     (deadline(t).isNotEmpty && deadline(t).compareTo(today) <= 0);
 
+/// A due date or deadline before today.
+bool _pastDate(Map<String, Object?> t, String today) =>
+    (_dueDate(t).isNotEmpty && _dueDate(t).compareTo(today) < 0) ||
+    (deadline(t).isNotEmpty && deadline(t).compareTo(today) < 0);
+
 /// Open, due today or earlier, deadline passed, or the start date has come.
-bool inToday(Map<String, Object?> t, String today) {
+///
+/// [hold] is the account's "Wait for start times" (`start_time_hold`): a start
+/// time later today keeps a task out until then, unless it is overdue.
+bool inToday(Map<String, Object?> t, String today, {bool hold = false}) {
   if (_completed(t)) return false;
+  if (hold && _timeAhead(t, today) && !_pastDate(t, today)) return false;
   return _hardDate(t, today) || isStarted(t, today);
 }
 

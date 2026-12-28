@@ -80,20 +80,18 @@ List<PlannedReminder> planReminders(
     snoozedDays.add(day);
     if (day.compareTo(from) < 0) from = day;
   }
-  // A date a finished (done or skipped) record stands for is not coming up any more. Without this a
-  // completed occurrence other than the series' current one was still armed.
+  // A date with a record of its own is not the series' to remind about any more: done, skipped, or
+  // moved to another day, where the record has its own reminder.
   final finished = <String>{
     for (final task in tasks)
-      if (!task.isDeleted && task.isCompleted && task.raw['series_id'] != null)
+      if (!task.isDeleted && task.raw['series_id'] != null)
         '${task.raw['series_id']}|${task.raw['occurrence_date']}',
   };
   final candidates = tasks
       .where(
         (task) =>
             !task.isDeleted &&
-            !task.isCompleted &&
-            task.raw['series_id'] ==
-                null && // a finished occurrence is history, not a reminder
+            !task.isCompleted && // a finished occurrence is history
             task.dueDate != null,
       )
       .toList();

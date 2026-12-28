@@ -123,4 +123,18 @@ const Vocabulary de = Vocabulary(
   remindWords: ['erinnere mich', 'erinner mich'],
   beforeWords: ['vorher', 'davor', 'früher'],
   afterWords: ['danach', 'nachher', 'später'],
+  nowWords: ['jetzt'],
+  countWords: {
+    'zwei': 2,
+    'drei': 3,
+    'vier': 4,
+    'fünf': 5,
+    'sechs': 6,
+    'sieben': 7,
+    'acht': 8,
+    'neun': 9,
+    'zehn': 10,
+    'elf': 11,
+    'zwölf': 12,
+  },
 );

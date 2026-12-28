@@ -140,4 +140,18 @@ const Vocabulary it = Vocabulary(
   remindWords: ['ricordamelo', 'ricordami'],
   beforeWords: ['prima'],
   afterWords: ['dopo'],
+  nowWords: ['adesso'],
+  countWords: {
+    'due': 2,
+    'tre': 3,
+    'quattro': 4,
+    'cinque': 5,
+    'sei': 6,
+    'sette': 7,
+    'otto': 8,
+    'nove': 9,
+    'dieci': 10,
+    'undici': 11,
+    'dodici': 12,
+  },
 );

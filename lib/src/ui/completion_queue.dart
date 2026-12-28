@@ -14,9 +14,13 @@ class CompletionQueue {
   static CompletionQueue of(Repo repo) => _queues[repo] ??= CompletionQueue(
     (task, done) async {
       // Immediately rechecking a reopened occurrence must advance its
-      // restored series, not just resurrect the old completion record.
+      // restored series, not just resurrect the old completion record. One that
+      // is open on a day of its own is finished there; the series moved on.
       final series = task.seriesId;
-      if (done && series != null && series.isNotEmpty) {
+      if (done &&
+          series != null &&
+          series.isNotEmpty &&
+          (await repo.task(task.id))?.isDeleted != false) {
         final restored = await repo.task(series);
         if (restored != null) task = restored;
       }

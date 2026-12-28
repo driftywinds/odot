@@ -81,6 +81,31 @@ void main() {
     expect(plan.map((p) => p.day), ['2026-11-19', '2026-11-20', '2026-11-21']);
   });
 
+  test('a moved occurrence is armed on its own day, not the series day', () {
+    final plan = planReminders(
+      [
+        task('s', {
+          'title': 'Daily',
+          'due': {'date': '2026-11-19', 'time': '09:00'},
+          'recurrence': 'every day until 2026-11-21',
+        }),
+        task('r', {
+          'title': 'Moved',
+          'due': {'date': '2026-11-21', 'time': '18:00'},
+          'series_id': 's',
+          'occurrence_date': '2026-11-20',
+        }),
+      ],
+      now: now,
+      zone: tz.local,
+    );
+    expect(plan.map((r) => '${r.taskId} ${r.day}'), [
+      's 2026-11-19',
+      's 2026-11-21',
+      'r 2026-11-21',
+    ]);
+  });
+
   test('done tasks and occurrence records are left out', () {
     final plan = planReminders(
       [
@@ -94,6 +119,7 @@ void main() {
           'due': {'date': '2026-11-20'},
           'series_id': 'e',
           'occurrence_date': '2026-11-19',
+          'completed_at': 1,
         }),
       ],
       now: now,

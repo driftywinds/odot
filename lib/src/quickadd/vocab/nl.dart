@@ -116,4 +116,18 @@ const Vocabulary nl = Vocabulary(
   remindWords: ['herinner me', 'herinner mij', 'herinnering'],
   beforeWords: ['van tevoren', 'tevoren', 'vooraf', 'ervoor', 'eerder'],
   afterWords: ['erna', 'daarna', 'later'],
+  nowWords: ['nu'],
+  countWords: {
+    'twee': 2,
+    'drie': 3,
+    'vier': 4,
+    'vijf': 5,
+    'zes': 6,
+    'zeven': 7,
+    'acht': 8,
+    'negen': 9,
+    'tien': 10,
+    'elf': 11,
+    'twaalf': 12,
+  },
 );

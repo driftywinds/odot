@@ -699,7 +699,27 @@ class Repo {
           ts,
           engine.device,
         );
-        await db.putField('task', task.id, 'skipped', false, ts, engine.device);
+        await db.putField(
+          'task',
+          task.id,
+          'skipped',
+          skipped,
+          ts,
+          engine.device,
+        );
+        return;
+      }
+      // An occurrence moved to its own day stays there: the series moved on when
+      // it was moved, not when it was ticked.
+      final stored = await this.task(task.id);
+      if ((stored ?? task).isMovedOccurrence) {
+        await db.putFields(
+          'task',
+          task.id,
+          {'completed_at': null, 'skipped': false},
+          ts,
+          engine.device,
+        );
         return;
       }
       final recordDate =
@@ -743,6 +763,18 @@ class Repo {
           engine.device,
         );
         return;
+      }
+      final own = await db.entity('task', task.id);
+      final blocks = blocksLeftAtCompletion(own?['time_blocks'], now);
+      if (blocks != null) {
+        await db.putField(
+          'task',
+          task.id,
+          'time_blocks',
+          blocks,
+          ts,
+          engine.device,
+        );
       }
       final prefs = await userPrefs();
       if (prefs['complete_subtasks']?.toString() == 'keep') {
@@ -804,6 +836,7 @@ class Repo {
         if (row['series_id']?.toString() == task.id &&
             row['deleted_at'] == null &&
             row['completed_at'] != null &&
+            !Task(row['id'] as String, row).isMovedOccurrence &&
             (record == null ||
                 (row['occurrence_date']?.toString() ?? '').compareTo(
                       record['occurrence_date']?.toString() ?? '',
@@ -959,10 +992,12 @@ class Repo {
     if (until != null && date.compareTo(until) > 0) return false;
     final recordId = occurrenceIdOf(series.id, date);
     final existing = await db.entity('task', recordId);
-    if (existing != null &&
-        existing['deleted_at'] == null &&
-        existing['completed_at'] != null)
-      return false;
+    if (existing != null && existing['deleted_at'] == null) {
+      if (existing['completed_at'] != null) return false;
+      // It was moved to a day of its own: finish it there.
+      await setCompleted(Task(recordId, existing), true);
+      return true;
+    }
     final ts = await clock.next();
     final fields = occurrenceFields(
       series,
@@ -977,6 +1012,115 @@ class Repo {
     return true;
   }
 
+  /// Gives [task] another due date.
+  ///
+  /// A late occurrence of a series that repeats on calendar dates moves alone, as
+  /// in OpenTodo's Schedule sheet (#3650): it becomes an open record due on [due],
+  /// and the series goes on to its next date. Any other series moves as a whole,
+  /// its start and deadline with it, and refuses a date it already used.
+  Future<Reschedule> reschedule(Task task, Map<String, Object?> due) async {
+    final today = _todayString();
+    final date = due['date'].toString();
+    final tasks = [
+      for (final row in await db.entities('task'))
+        Task(row['id'] as String, row),
+    ];
+    final stored = tasks.where((row) => row.id == task.id).firstOrNull ?? task;
+    final late = date == stored.dueDate
+        ? null
+        : lateOccurrence(stored, tasks, today);
+
+    final Map<String, Object?> fields;
+    if (late != null) {
+      fields = movedDates(stored, late.next, today);
+    } else if (stored.recurrence.isEmpty || stored.dueDate == null) {
+      fields = {'due': due};
+    } else {
+      if (!repeatsAfterCompletion(stored) &&
+          exceptionDatesOf(stored.id, tasks).contains(date))
+        return const Reschedule.refused();
+      fields = {...movedDates(stored, date, today), 'due': due};
+    }
+
+    final ts = await clock.next();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final created = <(String, String)>[];
+    if (late != null) {
+      final recordId = occurrenceIdOf(stored.id, late.date);
+      final record = {
+        ...occurrenceFields(
+          stored,
+          late.date,
+          now,
+          today,
+          includeCreator: !engine.localOnly && await taskCreator(db) != null,
+        ),
+        'due': due,
+        'completed_at': null,
+        // The id is derived, so an undone move left this same row deleted.
+        'deleted_at': null,
+      };
+      await db.putFields('task', recordId, record, ts, engine.device);
+      created.add(('task', recordId));
+      for (final row in await db.entities('reminder')) {
+        if (row['deleted_at'] != null ||
+            row['task_id'] != stored.id ||
+            row['kind'] != 'relative')
+          continue;
+        final id = occurrenceReminderIdOf(recordId, row['id'] as String);
+        final offset = row['offset_minutes'];
+        await db.putFields(
+          'reminder',
+          id,
+          {
+            'task_id': recordId,
+            'kind': 'relative',
+            'offset_minutes': offset,
+            'fire_at': _fireAt(due, offset),
+            'repeat_minutes': ?row['repeat_minutes'],
+            'created_at': now,
+            'deleted_at': null,
+          },
+          ts,
+          engine.device,
+        );
+        created.add(('reminder', id));
+      }
+    }
+    final before = {for (final key in fields.keys) key: stored.raw[key]};
+    await db.putFields('task', stored.id, fields, ts, engine.device);
+
+    return Reschedule._(
+      fields: fields,
+      before: before,
+      movedAlone: late != null,
+      undo: () async {
+        final ts = await clock.next();
+        for (final (entity, id) in created) {
+          await db.putField(
+            entity,
+            id,
+            'deleted_at',
+            DateTime.now().millisecondsSinceEpoch,
+            ts,
+            engine.device,
+          );
+        }
+        await db.putFields('task', stored.id, before, ts, engine.device);
+      },
+    );
+  }
+
+  /// When a relative reminder of a task due on [due] fires, or null for a due in
+  /// a named time zone, which other clients work out.
+  static int? _fireAt(Map<String, Object?> due, Object? offset) {
+    if (due['tz'] != null) return null;
+    final at = DateTime.tryParse('${due['date']} ${due['time'] ?? '09:00'}');
+    if (at == null) return null;
+    final minutes = offset is num ? offset.round() : 0;
+    return at.add(Duration(minutes: minutes)).millisecondsSinceEpoch;
+  }
+
   /// Deletes a series in one of the three scopes the model supports.
   ///
   /// One occurrence is a skip: the record says so and the series moves on, exactly
@@ -984,7 +1128,18 @@ class Repo {
   /// Everything from here on is a truncation: the rule ends the day before, and
   /// the series itself completes because nothing of it remains. Deleting every
   /// occurrence tombstones the series and the records it wrote.
+  ///
+  /// [task] may be one of the records. One occurrence is then that record; the
+  /// wider scopes act on its series, and skip the record if it is still open.
   Future<void> deleteSeries(Task task, SeriesScope scope) async {
+    final seriesId = task.seriesId ?? '';
+    if (seriesId.isNotEmpty && scope != SeriesScope.occurrence) {
+      final series = await this.task(seriesId);
+      if (series == null || series.isDeleted) return trash(task);
+      if (scope == SeriesScope.future && !task.isCompleted)
+        await setCompleted(task, true, skipped: true);
+      return deleteSeries(series, scope);
+    }
     switch (scope) {
       case SeriesScope.occurrence:
         await setCompleted(task, true, skipped: true);
@@ -1453,3 +1608,49 @@ class Repo {
 
 /// How much of a repeating task a delete covers.
 enum SeriesScope { occurrence, future, all }
+
+/// What [Repo.reschedule] did.
+class Reschedule {
+  const Reschedule._({
+    required this.fields,
+    required this.before,
+    required this.movedAlone,
+    required this._undo,
+  });
+
+  /// The series already used that date (done, skipped or moved); nothing changed.
+  const Reschedule.refused()
+    : fields = const {},
+      before = const {},
+      movedAlone = false,
+      _undo = null;
+
+  /// The new values on the task itself.
+  final Map<String, Object?> fields;
+
+  /// What [undo] puts back.
+  final Map<String, Object?> before;
+
+  /// Only the late occurrence moved; [fields] is where its series went.
+  final bool movedAlone;
+
+  final Future<void> Function()? _undo;
+
+  bool get isRefused => _undo == null;
+
+  Future<void> undo() async => _undo?.call();
+}
+
+/// The time blocks a finished task keeps: those that had started by [now]. Null
+/// when nothing changes.
+List<Object?>? blocksLeftAtCompletion(Object? blocks, int now) {
+  if (blocks is! List || blocks.isEmpty) return null;
+  final kept = [
+    for (final block in blocks)
+      if (block is Map)
+        if (DateTime.tryParse('${block['date']} ${block['time']}')
+            case final start? when start.millisecondsSinceEpoch <= now)
+          block,
+  ];
+  return kept.length == blocks.length ? null : kept;
+}

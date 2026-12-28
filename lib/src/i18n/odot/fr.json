@@ -390,6 +390,7 @@
   "Move under another task…": "Déplacer sous une autre tâche…",
   "Move up": "Monter",
   "Move “{v0}”": "Mouvement « {v0} »",
+  "Moved only this time, to {v0}. Next: {v1}.": "Déplacée cette fois seulement, au {v0}. Prochaine : {v1}.",
   "NEXT REMINDERS": "Prochains rappels",
   "Name": "Nom",
   "Name (optional)": "Nom (facultatif)",

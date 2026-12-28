@@ -69,6 +69,13 @@ class Task {
   /// The occurrence date of a completion record.
   String? get occurrenceDate => raw['occurrence_date']?.toString();
 
+  /// One occurrence of a series that was moved to another day on its own.
+  bool get isMovedOccurrence =>
+      (seriesId ?? '').isNotEmpty &&
+      occurrenceDate != null &&
+      dueDate != null &&
+      dueDate != occurrenceDate;
+
   /// A kept-open subtask that was skipped when its parent completed.
   bool get skipped => raw['skipped'] == true;
 

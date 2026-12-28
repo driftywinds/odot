@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../api/api_exception.dart';
 import '../app_state.dart';
 import '../data/db.dart' show RejectedChange;
+import '../data/held_back.dart';
 import '../data/list_options.dart';
 import '../data/models.dart';
 import '../data/occurrences.dart';
@@ -106,6 +107,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// which filter is active and the grouping choice are not.
   bool _groupByDeadline = false;
   bool _inboxUndatedFirst = false;
+  bool _startTimeHold = false;
   bool get _undatedFirst => switch (_view) {
     TaskView.inbox => _inboxUndatedFirst,
     TaskView.project => _projectPrefs[_projectId]?['undated'] == 'first',
@@ -475,6 +477,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _pinned = pinned;
       _groupByDeadline = groupByDeadline;
       _inboxUndatedFirst = prefs['inbox_undated'] == 'first';
+      _startTimeHold = prefs['start_time_hold'] == 'on';
       _quickFilter = quickFilter;
       _quickFilterRaw = quickRaw;
       _quickFilterLayout = quickFilterLayout(quickRaw);
@@ -573,7 +576,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             .where(
               (t) =>
                   _isMine(t) &&
-                  (inToday(t.raw, today) || _finishedToday(t, today)),
+                  (inToday(t.raw, today, hold: _startTimeHold) ||
+                      _finishedToday(t, today)),
             )
             .toList()
           ..sort((a, b) {
@@ -619,16 +623,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _upcomingDays = {for (final e in dated) e.$2.id: e.$1};
         // Everything with no date at all comes last, under Anytime, so the view
         // that answers "what is coming" also lists what has no day yet.
-        final anytime =
-            _tasks.where((t) => _isMine(t) && inAnytime(t.raw, today)).toList()
-              ..sort((a, b) => _position(a).compareTo(_position(b)));
+        final anytime = _anytime(today);
         return [for (final e in dated) e.$2, ...anytime];
       case TaskView.history:
         // The occurrence records: what was actually done or skipped, and when.
         final records =
             [
               for (final task in _tasks)
-                if (task.raw['series_id'] != null &&
+                if (task.isCompleted &&
+                    task.raw['series_id'] != null &&
                     (task.raw['occurrence_date']?.toString().isNotEmpty ??
                         false))
                   task,
@@ -684,14 +687,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ? open
             : projectUndatedOrder(open, _projectPrefs[root]);
       case TaskView.anytime:
-        return _tasks
-            .where((t) => _isMine(t) && inAnytime(t.raw, today))
-            .toList()
-          ..sort((a, b) => _position(a).compareTo(_position(b)));
+        return _anytime(today);
       case TaskView.someday:
         return _tasks.where((t) => _isMine(t) && inSomedayView(t.raw)).toList()
           ..sort((a, b) => _position(a).compareTo(_position(b)));
     }
+  }
+
+  /// Undated tasks that can be done now; a subtask waits with its parent.
+  List<Task> _anytime(String today) {
+    final held = HeldBack(_tasks);
+    return _tasks
+        .where(
+          (t) => _isMine(t) && inAnytime(t.raw, today) && !held.holds(t, today),
+        )
+        .toList()
+      ..sort((a, b) => _position(a).compareTo(_position(b)));
   }
 
   /// The day a consolidated-Inbox row belongs under when it is not due today:
@@ -873,7 +884,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (oldDue is Map) ...Map<String, Object?>.from(oldDue),
       'date': addDays(_today, 1),
     };
-    await repo.setField('task', task.id, 'due', due);
+    final moved = await repo.reschedule(task, due);
+    if (moved.isRefused) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n.t('{v0} is already done for this series.', {
+                'v0': friendlyDate(due['date'].toString(), _today),
+              }),
+            ),
+          ),
+        );
+      return;
+    }
     await refreshTaskSurfaces(repo);
     await _load();
     if (!mounted) return;
@@ -883,7 +909,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         taskUndoBar(
           l10n.t('“{v0}” moved to tomorrow', {'v0': task.title}),
           () async {
-            await repo.setField('task', task.id, 'due', oldDue);
+            await moved.undo();
             await refreshTaskSurfaces(repo);
             await _load();
           },
@@ -1581,7 +1607,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       for (final task in open) {
         if (inSomedayView(task.raw)) {
           someday.add(task);
-        } else if (inToday(task.raw, today)) {
+        } else if (inToday(task.raw, today, hold: _startTimeHold)) {
           todayTasks.add(task);
         } else {
           final day = _nextScheduledDay(task, today);

@@ -8,7 +8,6 @@ import 'package:share_plus/share_plus.dart';
 
 import '../data/models.dart';
 import '../data/repo.dart';
-import '../data/series.dart';
 import '../e2ee/attachments.dart';
 import '../e2ee/session.dart';
 import '../i18n/catalog.dart' as l10n;
@@ -17,6 +16,7 @@ import '../reminders/service.dart';
 import 'completion_queue.dart';
 import 'font_variations.dart';
 import 'format.dart';
+import 'home/task_undo.dart';
 import 'new_task_sheet.dart';
 import 'notes_field.dart';
 import 'repeat_sheet.dart';
@@ -329,75 +329,48 @@ class _TaskSheetState extends State<TaskSheet> {
     final keepTime = _due?['time'];
     final value = <String, Object?>{'date': date, 'time': ?keepTime};
 
-    // A series cannot move onto a date it has already done, skipped or moved.
-    // The date is derived from its occurrence records, so this works offline.
-    if (_seriesId == null && _recurrence.isNotEmpty) {
-      final all = await widget.repo.tasks();
-      if (!mounted) return;
-      final oldDate = _due?['date']?.toString();
-      final afterCompletion =
-          rules.parseRule(_recurrence).rule?.afterCompletion ?? false;
-      if (!afterCompletion &&
-          exceptionDatesOf(widget.task.id, all).contains(date)) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(
-                l10n.t('{v0} is already done for this series.', {
-                  'v0': friendlyDate(date, _todayIso()),
-                }),
-              ),
-            ),
-          );
-        return;
-      }
-      final shift = oldDate == null ? null : daysBetween(oldDate, date);
-      await widget.repo.setField('task', widget.task.id, 'due', value);
-      // The start and deadline belong to the series too. Move them by the same
-      // number of days as the due date, never turning a missing field into one.
-      if (shift != null && shift != 0) {
-        final current = await widget.repo.task(widget.task.id);
-        String? movedStart;
-        String? movedDeadline;
-        for (final field in ['start', 'deadline']) {
-          final old =
-              current?.raw[field]?.toString() ??
-              widget.task.raw[field]?.toString() ??
-              '';
-          if (old.isEmpty || old == 'someday') continue;
-          final moved = _shiftDate(old, shift);
-          await widget.repo.setField('task', widget.task.id, field, moved);
-          if (field == 'start') movedStart = moved;
-          if (field == 'deadline') movedDeadline = moved;
-        }
-        if (mounted) {
-          setState(() {
-            if (movedStart != null) _start = movedStart;
-            if (movedDeadline != null) _deadline = movedDeadline;
-          });
-        }
-      }
-      if (mounted) setState(() => _due = value);
+    // A series cannot move onto a date it has already done, skipped or moved, and
+    // a late one moves only the occurrence in front of the person.
+    final moved = await widget.repo.reschedule(widget.task, value);
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    if (moved.isRefused) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.t('{v0} is already done for this series.', {
+              'v0': friendlyDate(date, _todayIso()),
+            }),
+          ),
+        ),
+      );
       return;
     }
-
-    await widget.repo.setField('task', widget.task.id, 'due', value);
-    setState(() => _due = value);
+    _showDates(moved.fields);
+    if (!moved.movedAlone) return;
+    // The sheet stays on the series, which is now on its next date.
+    messenger.showSnackBar(
+      taskUndoBar(
+        l10n.t('Moved only this time, to {v0}. Next: {v1}.', {
+          'v0': friendlyDate(date, _todayIso()),
+          'v1': friendlyDate(_due!['date'].toString(), _todayIso()),
+        }),
+        () async {
+          await moved.undo();
+          await refreshTaskSurfaces(widget.repo);
+          if (mounted) _showDates(moved.before);
+        },
+      ),
+    );
   }
 
-  static String _shiftDate(String date, int days) {
-    final parsed = DateTime.tryParse(date);
-    if (parsed == null) return date;
-    final moved = DateTime.utc(
-      parsed.year,
-      parsed.month,
-      parsed.day,
-    ).add(Duration(days: days));
-    return '${moved.year.toString().padLeft(4, '0')}-'
-        '${moved.month.toString().padLeft(2, '0')}-'
-        '${moved.day.toString().padLeft(2, '0')}';
-  }
+  /// Shows dates that were just written to the task.
+  void _showDates(Map<String, Object?> fields) => setState(() {
+    final due = fields['due'];
+    _due = due is Map ? due.cast<String, Object?>() : null;
+    if (fields['start'] case final String start) _start = start;
+    if (fields['deadline'] case final String deadline) _deadline = deadline;
+  });
 
   static String _recurrenceLabel(String rule) {
     final parsed = rules.parseRule(rule);
@@ -493,11 +466,12 @@ class _TaskSheetState extends State<TaskSheet> {
     if (mounted) setState(() => _recurrence = '');
   }
 
-  /// Writes a time chosen in the repeat sheet. On a finished occurrence the date
+  /// Writes a time chosen in the repeat sheet. An occurrence that was moved keeps
+  /// its own due, so its time is its own too. On a finished occurrence the date
   /// belongs to history, so only the time goes to the series, keeping the series'
   /// own (future) date.
   Future<void> _setRepeatDue(Map<String, Object?>? value) async {
-    if (_seriesId == null) {
+    if (_seriesId == null || !widget.task.isCompleted) {
       await widget.repo.setField('task', widget.task.id, 'due', value);
       if (mounted) setState(() => _due = value);
       return;

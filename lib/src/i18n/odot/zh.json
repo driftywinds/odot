@@ -399,6 +399,7 @@
   "Move under another task…": "移至其他任务下…",
   "Move up": "上移",
   "Move “{v0}”": "转载“{v0}”",
+  "Moved only this time, to {v0}. Next: {v1}.": "仅移动这一次，到 {v0}。下次：{v1}。",
   "NEXT REMINDERS": "即将到来的提醒",
   "Name": "名称",
   "Name (optional)": "名称（可选）",

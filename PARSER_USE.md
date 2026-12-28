@@ -137,6 +137,7 @@ Dotted dates like `25.12.` are only accepted in a **day-month** locale; `3.30` i
 | You type | Result |
 |---|---|
 | `Plan in 3 days` | 28 Nov |
+| `Plan in three days` | 28 Nov (counts in words, two to twelve) |
 | `Plan in 2 weeks` | 9 Dec |
 | `Plan in a week` | 2 Dec |
 | `Plan in 1 month` | 25 Dec |
@@ -175,6 +176,7 @@ becomes due tomorrow, and **“someday” stays in the title**.
 | `Dinner 7:30pm` | today, 19:30 |
 | `Dinner 19:30` | today, 19:30 |
 | `Dinner noon` | today, 12:00 |
+| `Call Sam now` | today, 10:00 (only as the last word of the title) |
 | `Dinner midday` | today, 12:00 |
 | `Dinner midnight` | today, 00:00 |
 | `Dinner at 9` | today, 09:00 |

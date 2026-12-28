@@ -126,6 +126,8 @@ class Vocabulary {
     required this.remindWords,
     required this.beforeWords,
     required this.afterWords,
+    this.nowWords = const [],
+    this.countWords = const {},
   });
 
   /// BCP 47 primary language subtag.
@@ -277,10 +279,18 @@ class Vocabulary {
   final List<String> beforeWords;
   final List<String> afterWords;
 
+  /// Words for the current minute (quick-add-now): only as the last word of the
+  /// title do they make a task due now; anywhere else they stay text.
+  final List<String> nowWords;
+
+  /// Counts written as words, two to twelve ("in two weeks", #3625).
+  final Map<String, int> countWords;
+
   /// The word list a TS `v[field]` lookup reads (`wordsAt` and `anyPhraseAt`).
   List<String> listFor(String field) => switch (field) {
     'somedayWords' => somedayWords,
     'eveningWords' => eveningWords,
+    'nowWords' => nowWords,
     'morningWords' => morningWords,
     'afternoonWords' => afternoonWords,
     'afterCompletion' => afterCompletion,

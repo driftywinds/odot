@@ -1,5 +1,6 @@
 import '../quickadd/rule.dart' as rules;
 import 'models.dart';
+import 'series.dart';
 
 /// Every occurrence of [tasks] between [from] and [to] inclusive, as (day, task)
 /// pairs.
@@ -14,8 +15,16 @@ List<(String, Task)> occurrencesBetween(
   int maxPerTask = 500,
 }) {
   final out = <(String, Task)>[];
+  // A date with a record of its own (done, skipped or moved) is that record's
+  // row, not the series'.
+  final recorded = {
+    for (final task in tasks)
+      if (!task.isDeleted && (task.seriesId ?? '').isNotEmpty)
+        '${task.seriesId}|${task.occurrenceDate}',
+  };
   for (final task in tasks) {
     if (task.isDeleted) continue;
+    final standsOnDue = repeatsAfterCompletion(task);
     final due = task.dueDate;
     final rule = task.raw['recurrence']?.toString() ?? '';
     final parsed = rule.isEmpty ? null : rules.parseRule(rule);
@@ -47,7 +56,9 @@ List<(String, Task)> occurrencesBetween(
       guard++
     ) {
       if (until != null && day.compareTo(until) > 0) break;
-      if (day.compareTo(from) >= 0) {
+      if (day.compareTo(from) >= 0 &&
+          (!recorded.contains('${task.id}|$day') ||
+              (standsOnDue && day == due))) {
         out.add((day, task));
         added++;
       }
