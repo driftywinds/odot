@@ -1,5 +1,19 @@
 # Work log
 
+## 2026-12-28 — Launch without waiting for the server
+
+The owner's dev2 launch sat on the start-up spinner for a long time and opened
+at once in airplane mode. `restore()` waited for the session, the server version,
+the second factor and, without a cached key record, the encryption check before
+opening the replica. Each of the first three can take 30 seconds or more. The
+code is older than dev2.
+
+- The replica opens first. The session, version and second-factor checks run
+  behind the lists. Syncing still waits for the encryption check.
+- An expired session still goes to sign-in, now after the lists have shown. The
+  replica and encryption key stay, as before.
+- A late answer is dropped once the account has signed out.
+
 ## 2026-12-28 — OpenTodo 1.31 follow-ups
 
 Fixed the three follow-ups from the 1.31.0 review.

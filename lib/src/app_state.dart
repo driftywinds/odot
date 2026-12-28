@@ -173,6 +173,10 @@ class AppState extends ChangeNotifier {
   /// pull never starts before the device knows it is allowed to store plaintext.
   Future<void> _encryptionReady = Future<void>.value();
 
+  /// Changes whenever the account or its replica is let go, so a slow launch
+  /// check can tell that its answer is about a session that is gone.
+  int _session = 0;
+
   /// The second-factor state of the signed-in account, read once per launch and
   /// after an enrolment. A restricted session may only enrol, so the shell has
   /// to route there before opening the replica.
@@ -318,11 +322,20 @@ class AppState extends ChangeNotifier {
   /// Reads the wrapped key record and keeps what this device already knows. Accounts
   /// without one are untouched: `enabled` stays false and nothing prompts.
   Future<void> loadEncryption() async {
+    await _restoreEncryption();
+    await _checkEncryption();
+  }
+
+  /// What this device already knows. No network, so a launch can wait for it.
+  Future<void> _restoreEncryption() async {
     try {
       await E2eeSession.instance.restore();
     } on Object catch (e) {
       odotLog('ODOT/e2ee: restore failed: $e');
     }
+  }
+
+  Future<void> _checkEncryption() async {
     final client = _client;
     if (client == null) return;
     // A cached record lets the first exchange start without a round trip, but it
@@ -398,13 +411,16 @@ class AppState extends ChangeNotifier {
   Future<void> refreshMfaStatus() async {
     final client = _client;
     if (client == null) return;
+    MfaStatus? status;
     try {
-      _mfaStatus = await const MfaService().status(client);
+      status = await const MfaService().status(client);
     } on ApiException catch (e) {
-      if (e.status == 404) _mfaStatus = MfaStatus.off;
+      if (e.status == 404) status = MfaStatus.off;
     } on Object {
       // Offline: keep what we know and let sync report the real state.
     }
+    if (!identical(client, _client)) return; // signed out meanwhile
+    if (status != null) _mfaStatus = status;
     notifyListeners();
   }
 
@@ -419,11 +435,16 @@ class AppState extends ChangeNotifier {
   }
 
   /// Called after the restricted session confirmed an enrolment: the replica can
-  /// now open and the first copy begins.
+  /// now open, unless a launch already did, and syncing begins.
   Future<void> finishMfaEnrolment() async {
     await refreshMfaStatus();
     if (_mfaStatus?.restricted == true) return; // still required: stay here
-    await _openReplica();
+    final engine = _engine;
+    if (engine == null) {
+      await _openReplica();
+    } else {
+      _beginSync(engine);
+    }
     notifyListeners();
   }
 
@@ -671,6 +692,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _closeReplica() async {
+    _session++;
     _syncController.stop();
     _engine?.stopLive();
     await _db?.close();
@@ -738,6 +760,10 @@ class AppState extends ChangeNotifier {
   }
 
   /// Reloads the stored session, checks it still works, opens the replica.
+  ///
+  /// Nothing here waits for the server: the tasks are already on the device, and
+  /// a slow server used to hold the start-up spinner for minutes. The session,
+  /// the second factor and the server version are checked behind the open lists.
   Future<void> restore() async {
     try {
       final stored = await _store.read();
@@ -755,36 +781,22 @@ class AppState extends ChangeNotifier {
         jar: CookieJar(stored.jar.cookies),
         token: stored.token,
       );
-      try {
-        final me = await _auth.me(client);
-        final user = (me['user'] as Map?)?.cast<String, dynamic>() ?? const {};
-        _server = await _auth.health(client);
-        _account = stored.copyWith(
-          userId: user['id']?.toString(),
-          userEmail: user['email']?.toString(),
-          userName: user['name']?.toString(),
-          userRole: user['role']?.toString(),
-        );
-        await _store.write(_account!);
-      } on ApiException catch (e) {
-        if (e.isUnauthenticated) {
-          await _store.clear();
-          return;
-        }
-        // Offline: open what is already on the device and sync when it returns.
-        _account = stored;
-      }
+      _account = stored;
       _client = client;
-      // A policy-restricted session may only enrol; opening a replica would just
-      // collect 403s, so the shell routes to the enrolment screen instead.
-      await refreshMfaStatus();
-      if (mfaEnrolmentRequired) return;
-      // Before the replica opens: a pull that runs while this device still thinks
-      // the account is unencrypted stores ciphertext in the replica. The record is
-      // cached after the first read, so on later launches this is a local check.
-      _encryptionReady = loadEncryption();
-      await _encryptionReady;
+      // The replica is named after the user id. A record without one, from an
+      // early build, has to ask the server first.
+      final askFirst = stored.userId.isEmpty && stored.dbName == null;
+      if (askFirst) {
+        await _checkSession(client);
+        if (!identical(client, _client) || mfaEnrolmentRequired) return;
+      }
+      // Before the replica opens, so a write made at once is sealed.
+      await _restoreEncryption();
+      // The first pull waits for this one: pulling while this device still thinks
+      // the account is unencrypted stores ciphertext in the replica.
+      _encryptionReady = _checkEncryption();
       await _openReplica();
+      if (!askFirst) unawaited(_checkSession(client));
       unawaited(loadInstanceTheme());
       // The picture is not needed to be online, but fetching it here means a
       // restart shows the account's face instead of initials.
@@ -793,6 +805,70 @@ class AppState extends ChangeNotifier {
       _restoring = false;
       notifyListeners();
     }
+  }
+
+  /// Asks the server who this session is, which version it runs and whether the
+  /// account must still enrol a second factor. Offline keeps what is known.
+  Future<void> _checkSession(ApiClient client) async {
+    final session = _session;
+    bool gone() => session != _session || !identical(client, _client);
+    final secondFactor = refreshMfaStatus();
+    try {
+      final me = await _auth.me(client);
+      if (gone()) return;
+      final user = (me['user'] as Map?)?.cast<String, dynamic>() ?? const {};
+      final account = _account!.copyWith(
+        userId: user['id']?.toString(),
+        userEmail: user['email']?.toString(),
+        userName: user['name']?.toString(),
+        userRole: user['role']?.toString(),
+      );
+      _account = account;
+      await _store.write(account);
+      final server = await _auth.health(client);
+      if (gone()) return;
+      _server = server;
+      final db = _db;
+      if (db != null) {
+        await configureTaskCreator(
+          db,
+          serverUrl: account.serverUrl,
+          userId: account.userId,
+          version: server.version,
+        );
+      }
+      notifyListeners();
+    } on ApiException catch (e) {
+      if (gone()) return;
+      if (e.isUnauthenticated) {
+        await _dropExpiredSession();
+        return;
+      }
+      odotLog('auth: session check failed: $e');
+    } on Object catch (e) {
+      odotLog('auth: session check failed: $e');
+    }
+    await secondFactor;
+    // A restricted session may only enrol and would just collect 403s. The shell
+    // shows the enrolment screen; finishing it starts the sync again.
+    if (!gone() && mfaEnrolmentRequired) {
+      _syncController.stop();
+    }
+  }
+
+  /// The stored session no longer works: back to the sign-in screen. The replica
+  /// and the encryption key stay on the device for the next sign-in.
+  Future<void> _dropExpiredSession() async {
+    odotLog('auth: the stored session has expired');
+    _session++;
+    _account = null;
+    _client = null;
+    _server = null;
+    _mfaStatus = null;
+    notifyListeners();
+    await _store.clear();
+    await _closeReplica();
+    notifyListeners();
   }
 
   ApiClient newClient(Uri server) =>
@@ -940,6 +1016,10 @@ class AppState extends ChangeNotifier {
       }
       notifyListeners();
     });
+    _beginSync(engine);
+  }
+
+  void _beginSync(SyncEngine engine) {
     // A replica that has never completed a first copy is not usable: the gate
     // walks the whole log before the shell opens. Otherwise this is a normal
     // launch and the sync loop starts immediately.
@@ -948,7 +1028,7 @@ class AppState extends ChangeNotifier {
       if (engine.localOnly) {
         unawaited(afterDataChanged());
       } else {
-        _startSyncLoop();
+        unawaited(_startSyncLoop());
       }
       notifyListeners();
     } else {
@@ -964,11 +1044,13 @@ class AppState extends ChangeNotifier {
 
   /// Starts the steady-state timer, the live channel and the first background
   /// exchange. Only called once the replica holds the whole account.
-  void _startSyncLoop() {
+  Future<void> _startSyncLoop() async {
     final engine = _engine;
     if (engine == null) return;
-    _syncController.start();
     unawaited(afterDataChanged());
+    await _encryptionReady;
+    if (!identical(engine, _engine) || mfaEnrolmentRequired) return;
+    _syncController.start();
     odotLog('replica: sync loop started');
   }
 
@@ -1032,7 +1114,7 @@ class AppState extends ChangeNotifier {
         'replica: first copy done: ${result.pulled} op(s) in ${result.pages} page(s), '
         '${DateTime.now().difference(_gateStarted ?? DateTime.now()).inMilliseconds} ms',
       );
-      _startSyncLoop();
+      unawaited(_startSyncLoop());
     } on E2eeLockedException {
       _gate = SyncGate.locked;
       e2eeLocked.value = true;
@@ -1235,6 +1317,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> signOut() async {
+    _session++;
     // Remember the address before the session that holds it goes away: losing it
     // here is what left the sign-in screen with nothing to offer.
     final server = _account?.serverUrl;
@@ -1274,6 +1357,7 @@ class AppState extends ChangeNotifier {
 
   @override
   void dispose() {
+    _session++;
     _syncController.stop();
     _engine?.stopLive();
     _db?.close();
