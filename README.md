@@ -68,7 +68,7 @@ and sign in later when you want to sync.
 - **Not planned** — comments, images inside notes, an in-app PDF viewer, note
   public pages, and the device relay; see [out of scope](docs/out-of-scope.md).
 
-`com.dw.otda` · OpenTodo **v1.25.1** (`/api/v1`), compatible with **v1.5.0+** ·
+`com.dw.otda` · OpenTodo **v1.31.0** (`/api/v1`), compatible with **v1.5.0+** ·
 Android and iOS (widget, quick-add popup and exact alarms are Android only).
 See [the impact history](docs/IMPACT.md) for the server range.
 
@@ -187,7 +187,7 @@ works](docs/quick-add-parser.md).
 | [Home-screen widget](docs/home-screen-widget.md) | Snapshots, native rendering and tap actions. |
 | [Settings](docs/settings.md) | Account preferences versus device-only settings. |
 | [Localization](docs/localization.md) | Experimental languages, translation files and [Crowdin translation PRs](docs/localization.md#crowdin-translation-prs). |
-| [Play Store testing](docs/play-listing.md#closed-testing-access) | Joining the tester group and installing the Play build. |
+| [Play Store listing](docs/play-listing.md) | The public Play link and the listing copy. |
 | [Sign-in](docs/sign-in.md) | Sessions, API tokens and the platform keystore. |
 | [Testing](docs/testing.md) | Local commands, test groups and the integration server. |
 | [Diagnostics](docs/diagnostics.md) | Welcome-screen logs and the `ODOT_DIAGNOSTICS` flag. |
@@ -200,11 +200,8 @@ works](docs/quick-add-parser.md).
 
 ## Install
 
-- **Android — Google Play closed test:** join
-  [otda-testers@googlegroups.com](https://groups.google.com/g/otda-testers), then
-  open [play.google.com/apps/testing/com.dw.otda](https://play.google.com/apps/testing/com.dw.otda),
-  tap **Become a tester**, and install from the link shown. Use the same Google
-  account for the group and Play.
+- **Android — Google Play:** install
+  [Odot from the Play Store](https://play.google.com/store/apps/details?id=com.dw.otda).
 - **Android — Obtainium:** add the [GitHub repo](https://github.com/driftywinds/odot)
   to [Obtainium](https://github.com/ImranR98/Obtainium) for direct APK updates.
 - **iOS — experimental, unsupported:** sideload the `odot-<version>-ios.ipa` from
@@ -212,7 +209,7 @@ works](docs/quick-add-parser.md).
   production platform. No support is offered for Apple platforms — see
   [iOS (experimental)](docs/ios-experimental.md). The widget, quick-add popup and
   exact-alarm reminders are Android only.
-- **Server (optional):** Odot targets OpenTodo **v1.25.1** and supports core
+- **Server (optional):** Odot targets OpenTodo **v1.31.0** and supports core
   task sync from **v1.5.0**. Use a session or a token that permits account
   sync. Workspace-only tokens cannot sync. See [compatibility notes](docs/IMPACT.md#current-status)
   for version requirements, saved filters and encryption on older builds.

@@ -3,28 +3,31 @@
 One running compatibility record, kept up to date after each OpenTodo release.
 **Do not create a new `opentodo-x.y-impact.md`; add a new entry here.**
 
-Last checked: **21 December 2026** against OpenTodo **v1.25.1**.
+Last checked: **28 December 2026** against OpenTodo **v1.31.0**.
 
 ## Current status
 
-- **Target and support.** OpenTodo **v1.25.1**, with core task sync supported
-  from **v1.5.0 through v1.25.1**. Source review of Odot **v1.9.13** found
+- **Target and support.** OpenTodo **v1.31.0**, with core task sync supported
+  from **v1.5.0 through v1.31.0**. Source review of Odot **v1.9.16** found
   no required protocol or local database change for existing task operations.
   This check did not run a live server or exercise an upgrade.
-- **Upgrade order.** Upgrade the server before clients that write new fields.
-  Older servers can reject those writes. No new required settings. Migration
-  `0085` remains the latest and `MinClientVersion` stays at 1.
+- **Upgrade order.** Odot v1.9.16 writes none of the fields added since 1.25.1,
+  so moving a server from 1.25.1 to 1.31.0 does not depend on an Odot update.
+  Server migrations now run to `0088` and `MinClientVersion` stays at 1.
+- **Open follow-ups.** One encryption field, one repeat bug and co-assignee
+  visibility. See [the 1.31.0 entry](#1252-to-1310--21-to-27-december-2026).
 - **Credentials.** Use a session or a token permitted to sync the account.
   A [workspace-limited token](sign-in.md#workspace-limited-tokens) can pass
   identity verification but cannot sync.
-- **Encryption follow-up.** Users of 1.9.13 should read the
-  [field coverage caveat](#encryption-field-coverage-since-1240) before
-  changing encryption on accounts with saved queries or custom forms.
+- **Encryption follow-up.** Read the
+  [field coverage caveat](#encryption-field-coverage-since-1240) before turning
+  encryption on or off in Odot. It affects 1.9.13 with saved queries or custom
+  forms, and every version so far with per-workspace priority names.
 
-### Odot after 1.9.13 — 21 December 2026, pending release
+### Odot after 1.9.13 — 21 December 2026, shipped in 1.9.14
 
 The server release entries below describe the original 1.9.13 review.
-The following client changes supersede those findings on the development branch.
+The following client changes supersede those findings.
 
 - **Accounts.** New sign-ins reject workspace tokens before account adoption.
   A restricted sync error on an existing account points to the credential.
@@ -82,6 +85,76 @@ guide. Odot is a **Path 3 (full offline)** client.
 No guide change is required for OpenTodo 1.20 compatibility.
 
 ## Version history
+
+### 1.25.2 to 1.31.0 — 21 to 27 December 2026
+
+Six published releases: [1.25.2](https://github.com/OpenTodoApp/OpenTodo/releases/tag/v1.25.2),
+[1.26.0](https://github.com/OpenTodoApp/OpenTodo/releases/tag/v1.26.0),
+[1.27.0](https://github.com/OpenTodoApp/OpenTodo/releases/tag/v1.27.0),
+[1.28.0](https://github.com/OpenTodoApp/OpenTodo/releases/tag/v1.28.0),
+[1.29.0](https://github.com/OpenTodoApp/OpenTodo/releases/tag/v1.29.0) and
+[1.31.0](https://github.com/OpenTodoApp/OpenTodo/releases/tag/v1.31.0).
+1.30.0 and 1.30.1 were tagged but never published. Their changes are in 1.31.0.
+See the [source comparison](https://github.com/OpenTodoApp/OpenTodo/compare/v1.25.1...v1.31.0).
+
+**Verdict:** existing task sync needs no change. Three Odot follow-ups are
+listed first below.
+
+| Release | API paths / operations | Migrations | Effect on Odot |
+| --- | --- | --- | --- |
+| 1.25.2 | 338 / 487 | none | None. Fixes to upstream's own native lists. |
+| 1.26.0 | 338 / 487 | none | New display preferences are ignored. |
+| 1.27.0 | 338 / 487 | none | Label icons sync but are not drawn. |
+| 1.28.0 | 338 / 487 | none | None for servers that have an owner. |
+| 1.29.0 | 339 / 488 | none | None. Adds `POST /api/v1/tasks/query`. |
+| 1.31.0 | 347 / 498 | `0086` to `0088` | The follow-ups below. |
+
+No path or operation was removed. The new ones cover task queries, habit
+partners and routine hooks, none of which Odot calls.
+
+**Needs a change in Odot**
+
+- **Encryption coverage.** 1.31.0 adds `user_prefs.workspace_priority_names`
+  to the content table and Odot's [field list](../lib/src/e2ee/fields.dart)
+  lacks it. Turning encryption on in Odot leaves those names in plaintext.
+  Turning it off leaves them as ciphertext after the key record is gone. Only
+  accounts that set priority names per workspace are affected.
+- **"After completion" repeats.** Upstream fixed the due date moving further
+  ahead each time such a task is completed again on the same day. Odot's
+  `nextFree` in [series.dart](../lib/src/data/series.dart) has the same logic
+  as upstream before the fix. The next date should stand even when a record
+  already holds it.
+- **Several assignees.** `task.co_assignees` holds everyone after the first
+  person. Odot reads only `assignee_id`, so personal views hide the task from
+  a co-assignee by default, and the `assigned:me` filter misses it. Both
+  should test the union. This extends the assignment-aware views Odot already
+  supports. It does not call for a picker.
+
+**Behaves differently**
+
+- **Rescheduling a late repeat.** Upstream's Schedule sheet now moves only the
+  late occurrence. Odot writes the new date on the series, so moving an overdue
+  yearly task also moves next year's date.
+- **Anytime.** Upstream hides subtasks whose parent is in Someday, starts later
+  or is blocked. Odot tests each task alone and can still list them.
+- **Today.** Odot ignores `start_time_hold` and `today_view`, so its Today can
+  differ for an account that turned those on.
+- **Time blocks.** Upstream keeps the last block in `due`, which Odot shows.
+  `time_blocks` is preserved. Completing in Odot does not remove blocks that
+  have not started.
+- **Tasks linked to events.** The server moves `due` and Odot receives it as an
+  ordinary change.
+- **Habits.** Odot has no habit surface and lists habits as repeating tasks. An
+  **Avoid** habit can therefore look overdue. Ticking it records a clean day.
+  A slip can only be logged in OpenTodo.
+- **Quick entry.** Odot's parser does not read a trailing `now`, the newly
+  added count words ("in two weeks"), or Ukrainian, Catalan and Swedish.
+- **Completed groups, card covers, tab bar and workspace looks.** The new
+  preferences sync and are ignored.
+
+**Server owners.** Since 1.28.0 a server with no owner asks for the setup code
+from its log by default. Create the owner in the web app first. Servers that
+already have an owner are unaffected.
 
 ### 1.25.1 — 20 December 2026
 
@@ -686,7 +759,7 @@ opaque in the replica.
 
 ### API surface Odot relies on
 
-The v1.5-era `/api/v1` routes Odot calls remain present through v1.25.1. Unknown
+The v1.5-era `/api/v1` routes Odot calls remain present through v1.31.0. Unknown
 fields are preserved in `Task.raw`, `Project.raw` and the other decoded maps, so
 an upstream-only field does not require a client migration.
 
@@ -704,6 +777,10 @@ Use a client that covers these fields for encryption changes on affected
 accounts. The post-1.9.13 change covers enable, disable, unlock and queued
 writes. An upgrade alone cannot repair previously skipped values. Review
 earlier migrations separately before making further encryption changes.
+
+OpenTodo 1.31.0 adds **`user_prefs.workspace_priority_names`**, which no Odot
+version covers yet. Until one does, use OpenTodo's web app to turn encryption on
+or off for an account that names priorities per workspace.
 
 ### Encryption: `enc:v1:` and `enc:v2:`
 

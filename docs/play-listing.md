@@ -1,20 +1,10 @@
 # Play Store listing
 
-## Closed testing access
+## Public listing
 
-To install the Play Store build before a public rollout:
-
-1. Join the open tester group at
-   [groups.google.com/g/otda-testers](https://groups.google.com/g/otda-testers)
-   (or email `otda-testers@googlegroups.com`). Anyone can join.
-2. Open [play.google.com/apps/testing/com.dw.otda](https://play.google.com/apps/testing/com.dw.otda)
-   and tap **Become a tester**.
-3. Download Odot from the Play link shown after signing up. Use the same Google
-   account for the tester group and the Play Store; a different account will not
-   see the test build.
-
-The Play package stays `com.dw.otda`; joining the test does not change existing
-local data.
+Odot is live on the Play Store:
+[play.google.com/store/apps/details?id=com.dw.otda](https://play.google.com/store/apps/details?id=com.dw.otda).
+No tester group or sign-up is needed. The package is `com.dw.otda`.
 
 ## Short description (max 80)
 
