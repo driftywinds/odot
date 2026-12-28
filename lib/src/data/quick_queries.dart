@@ -230,7 +230,7 @@ class _Parser {
       if (key == 'energy' && const {'low', 'medium', 'deep'}.contains(value))
         return (t) => t.raw['energy'] == value;
       if (key == 'assigned' && value == 'me' && userId?.isNotEmpty == true)
-        return (t) => t.raw['assignee_id'] == userId;
+        return (t) => t.assignees.contains(userId);
       throw const FormatException();
     }
     if (const {
@@ -285,8 +285,8 @@ class _Parser {
       'subtask' => (t) => t.parentId != null,
       'notes' => (t) => notes(t).trim().isNotEmpty,
       'no notes' => (t) => notes(t).trim().isEmpty,
-      'assigned' => (t) => t.raw['assignee_id'] != null,
-      'unassigned' => (t) => t.raw['assignee_id'] == null,
+      'assigned' => (t) => t.assignees.isNotEmpty,
+      'unassigned' => (t) => t.assignees.isEmpty,
       _ => throw const FormatException(),
     };
   }

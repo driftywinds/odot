@@ -129,6 +129,17 @@ void main() {
       expect(reminderStillOpen([task()], task(), '2026-11-27'), isTrue);
     });
 
+    test('a completion-relative series is open on its due date', () {
+      final mow = Task('s', {
+        'id': 's',
+        'recurrence': 'every 3 days after completion',
+        'due': {'date': '2026-11-27'},
+      });
+      final tasks = [mow, record('2026-11-24'), record('2026-11-27')];
+      expect(reminderStillOpen(tasks, mow, '2026-11-27'), isTrue);
+      expect(reminderStillOpen(tasks, mow, '2026-11-24'), isFalse);
+    });
+
     test('a repeating task is open per occurrence', () {
       final tasks = [series, record('2026-11-26')];
       expect(

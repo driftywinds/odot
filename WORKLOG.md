@@ -1,5 +1,21 @@
 # Work log
 
+## 2026-12-28 — OpenTodo 1.31 follow-ups
+
+Fixed the three follow-ups from the 1.31.0 review.
+
+- "After completion" series always stand on their own due date, as upstream does,
+  so a second completion in one day no longer leaves the task stuck. Reminders,
+  the notification's Complete action and the date picker follow the same rule. A
+  tap on an outdated row is still ignored.
+- `workspace_priority_names` is encrypted. Turning encryption off now opens
+  ciphertext that an older build left in the replica. An unlocked device does
+  not unlock again after an update, so it would have been written back as is.
+- Personal views and the assigned filters count `co_assignees`.
+
+Left out: occurrence records still do not copy assignees, and rescheduling a late
+repeat still moves the series.
+
 ## 2026-12-28 — Public Play listing and OpenTodo 1.31.0 impact
 
 Replaced the closed-test and Google Group steps with the public

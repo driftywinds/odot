@@ -14,15 +14,16 @@ Last checked: **28 December 2026** against OpenTodo **v1.31.0**.
 - **Upgrade order.** Odot v1.9.16 writes none of the fields added since 1.25.1,
   so moving a server from 1.25.1 to 1.31.0 does not depend on an Odot update.
   Server migrations now run to `0088` and `MinClientVersion` stays at 1.
-- **Open follow-ups.** One repeat bug, one encryption field and co-assignee
-  visibility. See [the 1.31.0 entry](#1252-to-1310--21-to-27-december-2026).
+- **1.31.0 follow-ups.** Fixed after 1.9.16: stuck repeats, one encryption field
+  and co-assignee visibility. See
+  [the 1.31.0 entry](#1252-to-1310--21-to-27-december-2026).
 - **Credentials.** Use a session or a token permitted to sync the account.
   A [workspace-limited token](sign-in.md#workspace-limited-tokens) can pass
   identity verification but cannot sync.
 - **Encryption follow-up.** Read the
   [field coverage caveat](#encryption-field-coverage-since-1240) before turning
   encryption on or off in Odot. It affects 1.9.13 with saved queries or custom
-  forms, and every version so far with per-workspace priority names.
+  forms, and versions through 1.9.16 with per-workspace priority names.
 
 ### Odot after 1.9.13 — 21 December 2026, shipped in 1.9.14
 
@@ -97,8 +98,8 @@ Six published releases: [1.25.2](https://github.com/OpenTodoApp/OpenTodo/release
 1.30.0 and 1.30.1 were tagged but never published. Their changes are in 1.31.0.
 See the [source comparison](https://github.com/OpenTodoApp/OpenTodo/compare/v1.25.1...v1.31.0).
 
-**Verdict:** existing task sync needs no change. Three Odot follow-ups are
-listed first below.
+**Verdict:** existing task sync needs no change. Three Odot follow-ups, listed
+first below, are fixed after 1.9.16.
 
 | Release | API paths / operations | Migrations | Effect on Odot |
 | --- | --- | --- | --- |
@@ -112,7 +113,9 @@ listed first below.
 No path or operation was removed. The new ones cover task queries, habit
 partners and routine hooks, none of which Odot calls.
 
-**Needs a change in Odot**
+**Fixed in Odot after 1.9.16**
+
+These describe 1.9.16 and earlier.
 
 - **"After completion" repeats can get stuck.** Complete an `every 3 days after
   completion` task twice on one day and its due date rests on a day that already
@@ -120,18 +123,19 @@ partners and routine hooks, none of which Odot calls.
   it in `currentOccurrence` ([series.dart](../lib/src/data/series.dart)), then
   `setCompleted` ([repo.dart](../lib/src/data/repo.dart)) treats every later
   tick as stale and ignores it. A run of the series functions reproduced this
-  with completions in Odot alone. Giving the task a new due date should free it.
-  A fix needs upstream's `nextFree` rule and a matching `currentOccurrence`.
+  with completions in Odot alone. Odot now follows upstream: such a series
+  always stands on its own due date, and its reminder there is armed too.
 - **Encryption coverage.** 1.31.0 adds `user_prefs.workspace_priority_names`
   to the content table and Odot's [field list](../lib/src/e2ee/fields.dart)
   lacks it. Turning encryption on in Odot leaves those names in plaintext.
   Turning it off leaves them as ciphertext after the key record is gone. Only
-  accounts that set priority names per workspace are affected.
+  accounts that set priority names per workspace are affected. The field is now
+  covered, and turning encryption off also opens ciphertext that an older build
+  left in the replica.
 - **Several assignees.** `task.co_assignees` holds everyone after the first
   person. Odot reads only `assignee_id`, so personal views hide the task from
-  a co-assignee by default, and the `assigned:me` filter misses it. Both
-  should test the union. This extends the assignment-aware views Odot already
-  supports. It does not call for a picker.
+  a co-assignee by default, and the `assigned:me` filter misses it. Both now
+  test the union. There is still no assignee picker.
 
 **Behaves differently**
 
@@ -781,9 +785,9 @@ accounts. The post-1.9.13 change covers enable, disable, unlock and queued
 writes. An upgrade alone cannot repair previously skipped values. Review
 earlier migrations separately before making further encryption changes.
 
-OpenTodo 1.31.0 adds **`user_prefs.workspace_priority_names`**, which no Odot
-version covers yet. Until one does, use OpenTodo's web app to turn encryption on
-or off for an account that names priorities per workspace.
+OpenTodo 1.31.0 adds **`user_prefs.workspace_priority_names`**, which Odot
+covers after 1.9.16. On 1.9.16 or earlier, use OpenTodo's web app to turn
+encryption on or off for an account that names priorities per workspace.
 
 ### Encryption: `enc:v1:` and `enc:v2:`
 

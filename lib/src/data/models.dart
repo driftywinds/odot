@@ -20,6 +20,21 @@ class Task {
   String? get parentId => raw['parent_id']?.toString();
   int? get estimateMinutes => (raw['estimate_minutes'] as num?)?.toInt();
 
+  /// Everyone the task is assigned to, the assignee first, each once. OpenTodo
+  /// 1.31 keeps the people after the first in `co_assignees`.
+  Set<String> get assignees {
+    final co = raw['co_assignees'];
+    return {
+      raw['assignee_id']?.toString() ?? '',
+      if (co is List)
+        for (final id in co) id?.toString() ?? '',
+    }..remove('');
+  }
+
+  /// Assigned, but not to [userId]: the personal views leave it out.
+  bool assignedToOthersOnly(String userId) =>
+      assignees.isNotEmpty && !assignees.contains(userId);
+
   /// `{date: "YYYY-MM-DD", time?: "HH:MM"}` or null.
   Map<String, Object?>? get due {
     final value = raw['due'];

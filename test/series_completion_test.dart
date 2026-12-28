@@ -477,6 +477,70 @@ void main() {
     },
   );
 
+  group('a series that repeats after completion', () {
+    const rule = 'every 3 days after completion';
+
+    test('keeps its due date when completed again the same day', () async {
+      final (repo, db, clock) = await buildRepo();
+      final id = await addTask(db, clock, 'series-ac1', {
+        'title': 'Mow',
+        'due': {'date': today},
+        'recurrence': rule,
+      });
+      for (var i = 0; i < 4; i++) {
+        await repo.setCompleted(await taskById(repo, id), true);
+        final series = await taskById(repo, id);
+        expect(series.dueDate, shift(today, 3));
+        expect(series.isCompleted, isFalse);
+      }
+    });
+
+    // The state OpenTodo 1.31 leaves: the due date already has a done record.
+    Future<(Repo, String, String)> onRecordedDate(String name) async {
+      final (repo, db, clock) = await buildRepo();
+      final id = await addTask(db, clock, name, {
+        'title': 'Mow',
+        'due': {'date': today},
+        'recurrence': rule,
+      });
+      final record = await addTask(db, clock, occurrenceIdOf(id, today), {
+        'title': 'Mow',
+        'series_id': id,
+        'occurrence_date': today,
+        'due': {'date': today},
+        'completed_at': 1,
+        'skipped': false,
+      });
+      return (repo, id, record);
+    }
+
+    test('is not stuck on a date that already has a record', () async {
+      final (repo, id, record) = await onRecordedDate('series-ac2');
+      final stale = await taskById(repo, id);
+      await repo.setCompleted(stale, true);
+      expect((await taskById(repo, id)).dueDate, shift(today, 3));
+      expect((await taskById(repo, record)).completedAt, greaterThan(1));
+
+      // A second tap on the row as it was changes nothing, wherever the series
+      // has gone since.
+      await repo.setField('task', id, 'due', {'date': shift(today, 9)});
+      await repo.setCompleted(stale, true);
+      expect((await taskById(repo, id)).dueDate, shift(today, 9));
+      expect((await repo.tasks()).where((t) => t.seriesId == id), hasLength(1));
+
+      await repo.setCompleted(await taskById(repo, id), false);
+      expect((await taskById(repo, id)).dueDate, today);
+    });
+
+    test('skipping a recorded date moves on and keeps the record', () async {
+      final (repo, id, record) = await onRecordedDate('series-ac3');
+      await repo.deleteSeries(await taskById(repo, id), SeriesScope.occurrence);
+      expect((await taskById(repo, id)).dueDate, shift(today, 3));
+      expect((await taskById(repo, record)).skipped, isFalse);
+      expect((await taskById(repo, record)).completedAt, 1);
+    });
+  });
+
   group('completing the occurrence a reminder was for', () {
     test('a newer occurrence is recorded on its own, and the series stays on today', () async {
       final (repo, db, clock) = await buildRepo();

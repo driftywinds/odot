@@ -259,6 +259,15 @@ void main() {
     await db.putField('form', 'form-shared', 'name', 'Request form', 1, 'dev');
     const queries = '[{"name":"Today","query":"today"}]';
     await db.putField('user_prefs', 'me', 'quick_queries', queries, 1, 'dev');
+    const names = '{"w1":["Paid","","",""]}';
+    await db.putField(
+      'user_prefs',
+      'me',
+      'workspace_priority_names',
+      names,
+      1,
+      'dev',
+    );
     await db.putField(
       'user_prefs',
       'me',
@@ -316,6 +325,16 @@ void main() {
     );
     expect(wire['form:form-shared:name'], isNull);
     expect(wire['user_prefs:me:quick_queries'], startsWith('enc:v1:'));
+    final sealedNames = wire['user_prefs:me:workspace_priority_names'];
+    expect(sealedNames, startsWith('enc:v1:'));
+    // A build that did not know the field left its ciphertext in the replica,
+    // and an unlocked device does not unlock again after an app update.
+    await db.setLocalValue(
+      'user_prefs',
+      'me',
+      'workspace_priority_names',
+      sealedNames,
+    );
     expect(wire.containsKey('user_prefs:me:quick_filters'), isFalse);
     for (final field in ['brand', 'intro']) {
       expect(wire['form:personal:$field'], startsWith('enc:v1:'));
@@ -330,6 +349,11 @@ void main() {
     expect(wire['task:t-origin:origin'], {'kind': 'import', 'from': 'mail'});
     expect(wire['field:f-personal:default_value'], 'Quote');
     expect(wire['user_prefs:me:quick_queries'], queries);
+    expect(wire['user_prefs:me:workspace_priority_names'], names);
+    expect(
+      await _rawField(db, 'user_prefs', 'me', 'workspace_priority_names'),
+      names,
+    );
     expect(wire['form:personal:brand'], 'My brand');
     expect(wire['form:personal:intro'], 'My intro');
 

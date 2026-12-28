@@ -2,6 +2,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../data/models.dart';
 import '../data/occurrences.dart';
+import '../data/series.dart' show repeatsAfterCompletion;
 import '../i18n/catalog.dart' as l10n;
 
 /// One reminder the OS should hold: a single occurrence of a task.
@@ -96,6 +97,12 @@ List<PlannedReminder> planReminders(
             task.dueDate != null,
       )
       .toList();
+
+  // Except where a completion-relative series still stands: that one is open.
+  finished.removeAll([
+    for (final task in candidates)
+      if (repeatsAfterCompletion(task)) '${task.id}|${task.dueDate}',
+  ]);
 
   final bases = <PlannedReminder>[];
   // The occurrence reminders of each task, so a repeat fire never doubles one.

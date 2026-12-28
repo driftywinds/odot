@@ -22,7 +22,8 @@ import '../data/db.dart';
 import '../data/models.dart';
 import '../data/recurrence.dart' show isRecurring;
 import '../data/repo.dart';
-import '../data/series.dart' show currentOccurrence, occurrenceDateOf;
+import '../data/series.dart'
+    show currentOccurrence, occurrenceDateOf, repeatsAfterCompletion;
 import '../data/sync_engine.dart';
 import '../e2ee/session.dart';
 import '../security/app_lock.dart';
@@ -899,6 +900,8 @@ DateTime? snoozeTarget(String actionId, DateTime now, String reminderTime) {
 bool reminderStillOpen(List<Task> tasks, Task? task, String day) {
   if (task == null || task.isDeleted || task.isCompleted) return false;
   if (day.isEmpty) return true;
+  // A completion-relative series is open on its due date, recorded or not.
+  if (day == task.dueDate && repeatsAfterCompletion(task)) return true;
   return !tasks.any(
     (t) =>
         !t.isDeleted &&

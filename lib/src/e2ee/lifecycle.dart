@@ -159,12 +159,19 @@ class E2eeLifecycle {
           updateLocal = true;
           needsWrite = true;
         }
-      } else if (value != '[Cannot decrypt]' &&
-          contentToString(entity, field, value)?.isNotEmpty == true) {
-        // The replica already shows plaintext, but the server may still hold
-        // ciphertext: every personal content field gets a plaintext overwrite.
-        wire = value;
-        needsWrite = true;
+      } else {
+        // The replica normally shows plaintext, but a field an older build did
+        // not know as content is still ciphertext here. Open it while the key
+        // exists, or it would be written back unreadable.
+        local = session.open(entity, id, field, value);
+        if (local != '[Cannot decrypt]' &&
+            contentToString(entity, field, local)?.isNotEmpty == true) {
+          // The server may still hold ciphertext: every personal content field
+          // gets a plaintext overwrite.
+          wire = local;
+          updateLocal = !identical(local, value);
+          needsWrite = true;
+        }
       }
 
       if (needsWrite && wire != null) {

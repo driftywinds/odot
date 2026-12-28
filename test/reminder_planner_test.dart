@@ -223,6 +223,21 @@ void main() {
     expect(days, contains('2026-11-21'));
   });
 
+  test('a completion-relative series is armed on a date it already holds', () {
+    final series = task('s', {
+      'title': 'Mow',
+      'due': {'date': '2026-11-22', 'time': '09:30'},
+      'recurrence': 'every 3 days after completion',
+    });
+    final record = task('s-2026-11-22', {
+      'series_id': 's',
+      'occurrence_date': '2026-11-22',
+      'completed_at': 1,
+    });
+    final plan = planReminders([series, record], now: now, zone: tz.local);
+    expect(plan.map((r) => r.day), contains('2026-11-22'));
+  });
+
   group('repeating reminders', () {
     test('a repeating reminder fires every interval after the occurrence time', () {
       final plan = planReminders(

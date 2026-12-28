@@ -236,7 +236,15 @@ String? followingOccurrence(
   return next;
 }
 
-/// The next occurrence that is not an exception date.
+/// Whether [task] repeats a set time after it is completed. Such a series always
+/// stands on its own due date, even when a record already holds that date:
+/// completing it twice in one day leaves it there (OpenTodo #3589).
+bool repeatsAfterCompletion(Task task) =>
+    task.recurrence.isNotEmpty &&
+    (rules.parseRule(task.recurrence).rule?.afterCompletion ?? false);
+
+/// The next occurrence that is not an exception date. A completion-relative rule
+/// counts from the completion day alone, so its date stands even when taken.
 String? nextFree(
   String rule,
   String? due,
@@ -246,21 +254,17 @@ String? nextFree(
   Set<String> except,
 ) {
   var next = followingOccurrence(rule, due, today, completedOn, taken);
+  if (rules.parseRule(rule).rule?.afterCompletion ?? false) return next;
   for (var guard = 0; next != null && except.contains(next); guard++) {
     if (guard == 3700) return null;
-    next = followingOccurrence(
-      rule,
-      next,
-      today,
-      rule.contains('after completion') ? next : today,
-      taken,
-    );
+    next = followingOccurrence(rule, next, today, today, taken);
   }
   return next;
 }
 
 /// The occurrence the series stands on for acting: its due date, or the next free
-/// date after one another client already recorded. Null when the series is over.
+/// date after one another client already recorded (a completion-relative series
+/// stays on its due date). Null when the series is over.
 String? currentOccurrence(Task series, List<Task> tasks, String today) {
   final rule = series.raw['recurrence']?.toString() ?? '';
   final parsed = rules.parseRule(rule);
@@ -269,7 +273,8 @@ String? currentOccurrence(Task series, List<Task> tasks, String today) {
   final budget = seriesBudget(series, tasks, exceptDate: date);
   final until = parsed.rule!.until;
   if (until != null && date.compareTo(until) > 0) return null;
-  if (!budget.except.contains(date)) return date;
+  if (!budget.except.contains(date) || parsed.rule!.afterCompletion)
+    return date;
   return nextFree(rule, date, today, today, budget.taken - 1, budget.except);
 }
 
