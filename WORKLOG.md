@@ -16,6 +16,14 @@ Fixed the three follow-ups from the 1.31.0 review.
 Left out: occurrence records still do not copy assignees, and rescheduling a late
 repeat still moves the series.
 
+Merged [#69](https://github.com/driftywinds/odot/pull/69) at d17361e after
+[CI](https://github.com/driftywinds/odot/actions/runs/52288391662) passed
+analysis and 948 tests with one skipped. The Android build passed too.
+Published [v1.9.17-dev2](https://github.com/driftywinds/odot/releases/tag/v1.9.17-dev2)
+via the [workflow](https://github.com/driftywinds/odot/actions/runs/52288869259).
+Verified the tag, notes, prerelease flag and ARM64 checksum. Latest is still
+v1.9.16. Device testing and a run against a live 1.31 server remain open.
+
 ## 2026-12-28 — Public Play listing and OpenTodo 1.31.0 impact
 
 Replaced the closed-test and Google Group steps with the public
