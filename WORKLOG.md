@@ -1,5 +1,21 @@
 # Work log
 
+## 2026-12-28 — Public Play listing and OpenTodo 1.31.0 impact
+
+Replaced the closed-test and Google Group steps with the public
+[Play listing](https://play.google.com/store/apps/details?id=com.dw.otda)
+in README, play-listing.md and releasing.md. The listing page loads without
+signing in.
+
+Reviewed OpenTodo 1.25.2 through 1.31.0 from the release notes, sync schema,
+E2EE content table, migrations and tagged OpenAPI files. Existing task sync
+needs no change, so the documented target moves to v1.31.0 and the v1.5.0
+minimum stays. Recorded three follow-ups in IMPACT.md: "after completion"
+tasks that get stuck after two completions in one day, a missing encryption
+field and co-assignee visibility. Reproduced the stuck task by running the
+series functions with Dart and the guard from setCompleted. No live server
+was run. Docs only, so no app code changed and no release is needed.
+
 ## 2026-12-21 — Crowdin translation PRs
 
 Prepared native GitHub integration for the flat Odot JSON catalogs. Kept

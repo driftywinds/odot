@@ -255,6 +255,9 @@ disable, unlock, queued writes and shared scopes. Assess accounts that
 already ran the old rewrite separately.
 See [field coverage](docs/IMPACT.md#encryption-field-coverage-since-1240).
 
+**OpenTodo 1.31 follow-up · todo.** Add `user_prefs.workspace_priority_names`
+to the content list and extend the enable and disable tests.
+
 **Scope**
 - Enable: passphrase (12+ characters), recovery key shown once, key record stored,
   then the migration below. Confirmation copy that says the server will hold

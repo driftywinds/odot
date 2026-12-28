@@ -1,12 +1,11 @@
 # Releasing
 
-## Tester access
+## Google Play
 
-The Play build is available through closed testing. Send testers to
-[the Play testing steps](play-listing.md#closed-testing-access): join
-[otda-testers@googlegroups.com](https://groups.google.com/g/otda-testers), open the
-[testing page](https://play.google.com/apps/testing/com.dw.otda), tap **Become a
-tester**, then install from the link shown.
+Odot is public on the
+[Play Store](https://play.google.com/store/apps/details?id=com.dw.otda).
+Send people straight there; no tester group is needed. The listing copy is in
+[play-listing.md](play-listing.md).
 
 ## Workflows
 
