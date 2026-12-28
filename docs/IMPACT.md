@@ -137,25 +137,42 @@ These describe 1.9.16 and earlier.
   a co-assignee by default, and the `assigned:me` filter misses it. Both now
   test the union. There is still no assignee picker.
 
+**Fixed in Odot after 1.9.17**
+
+These describe 1.9.17 and earlier.
+
+- **Rescheduling a late repeat** moved the whole series, so moving an overdue
+  yearly task also moved next year's date. Now only the late occurrence moves,
+  as in upstream's Schedule sheet: it becomes an open record with the new date
+  and a copy of the relative reminder.
+- **Occurrences moved in another client** were treated as finished history. They
+  had no reminder and no widget row, the calendar also showed them on the old
+  day, and ticking one completed the series' next date instead. Deleting one
+  marked it done or left the series alone.
+- **Occurrence records** now keep the assignees, day part, span, location and
+  custom fields of their series.
+- **Anytime** listed subtasks whose parent is in Someday, starts later or is
+  blocked. They now wait with their parent.
+- **Wait for start times** (`start_time_hold`) was ignored in Today.
+- **Time blocks** that had not started stayed on a completed task.
+- **Quick entry** did not read a trailing `now` or counts in words ("in two
+  weeks").
+
 **Behaves differently**
 
-- **Rescheduling a late repeat.** Upstream's Schedule sheet now moves only the
-  late occurrence. Odot writes the new date on the series, so moving an overdue
-  yearly task also moves next year's date.
-- **Anytime.** Upstream hides subtasks whose parent is in Someday, starts later
-  or is blocked. Odot tests each task alone and can still list them.
-- **Today.** Odot ignores `start_time_hold` and `today_view`, so its Today can
-  differ for an account that turned those on.
+- **Today.** Odot ignores `today_view`, the saved view an account can add to
+  Today, because it has no saved views. The home-screen widget lists a task due
+  today before its start time even when `start_time_hold` is on.
 - **Time blocks.** Upstream keeps the last block in `due`, which Odot shows.
-  `time_blocks` is preserved. Completing in Odot does not remove blocks that
-  have not started.
+  `time_blocks` is preserved and has no screen.
+- **Take-turns tasks.** Completing one in Odot does not pass it to the next
+  person. `rotation` is preserved.
 - **Tasks linked to events.** The server moves `due` and Odot receives it as an
   ordinary change.
 - **Habits.** Odot has no habit surface and lists habits as repeating tasks. An
   **Avoid** habit can therefore look overdue. Ticking it records a clean day.
   A slip can only be logged in OpenTodo.
-- **Quick entry.** Odot's parser does not read a trailing `now`, the newly
-  added count words ("in two weeks"), or Ukrainian, Catalan and Swedish.
+- **Quick entry.** Odot's parser does not read Ukrainian, Catalan or Swedish.
 - **Completed groups, card covers, tab bar and workspace looks.** The new
   preferences sync and are ignored.
 

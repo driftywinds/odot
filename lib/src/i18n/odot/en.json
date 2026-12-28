@@ -424,6 +424,7 @@
   "Move under another task…": "Move under another task…",
   "Move up": "Move up",
   "Move “{v0}”": "Move “{v0}”",
+  "Moved only this time, to {v0}. Next: {v1}.": "Moved only this time, to {v0}. Next: {v1}.",
   "NEXT REMINDERS": "NEXT REMINDERS",
   "Name": "Name",
   "Name (optional)": "Name (optional)",

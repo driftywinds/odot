@@ -93,6 +93,13 @@ String formatPeriod(Period p) {
   return '${p.year}-Q${p.n}';
 }
 
+/// The first day of a period.
+String periodStart(Period p) => switch (p.kind) {
+  'week' => mondayOfWeek(p.year, p.n),
+  'month' => '${_pad4(p.year)}-${_pad2(p.n)}-01',
+  _ => '${_pad4(p.year)}-${_pad2(p.n * 3 - 2)}-01',
+};
+
 /// The period after `p`, of the same kind.
 Period nextOf(Period p) {
   final max = p.kind == 'week'

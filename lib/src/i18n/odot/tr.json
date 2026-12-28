@@ -389,6 +389,7 @@
   "Move under another task…": "Başka görevin altına taşı…",
   "Move up": "Yukarı taşı",
   "Move “{v0}”": "“{v0}” için tıklayınız",
+  "Moved only this time, to {v0}. Next: {v1}.": "Yalnızca bu sefer taşındı: {v0}. Sonraki: {v1}.",
   "NEXT REMINDERS": "Yaklaşan hatırlatıcılar",
   "Name": "Ad",
   "Name (optional)": "Ad (isteğe bağlı)",

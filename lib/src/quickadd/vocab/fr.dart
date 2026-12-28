@@ -138,4 +138,18 @@ const Vocabulary fr = Vocabulary(
   remindWords: ['rappelle-moi', 'rappelle moi'],
   beforeWords: ['avant', 'plus tôt'],
   afterWords: ['après', 'plus tard'],
+  nowWords: ['maintenant'],
+  countWords: {
+    'deux': 2,
+    'trois': 3,
+    'quatre': 4,
+    'cinq': 5,
+    'six': 6,
+    'sept': 7,
+    'huit': 8,
+    'neuf': 9,
+    'dix': 10,
+    'onze': 11,
+    'douze': 12,
+  },
 );

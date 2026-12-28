@@ -318,6 +318,9 @@ int _yearAt(Token? token) {
   if (t == null || t.quoted) return null;
   if (RegExp(r'^\d{1,3}$').hasMatch(t.norm))
     return (n: 1, count: int.parse(t.norm));
+  for (final MapEntry(key: word, value: count) in v.countWords.entries) {
+    if (normalize(word) == t.norm) return (n: 1, count: count);
+  }
   final one = phraseAt(tokens, i, v.oneWords, '${v.code}:one');
   return one != 0 ? (n: one, count: 1) : null;
 }

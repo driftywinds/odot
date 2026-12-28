@@ -392,6 +392,7 @@
   "Move under another task…": "Anderer Aufgabe unterordnen…",
   "Move up": "Nach oben",
   "Move “{v0}”": "Die „{v0}“",
+  "Moved only this time, to {v0}. Next: {v1}.": "Nur dieses Mal verschoben, auf {v0}. Nächster Termin: {v1}.",
   "NEXT REMINDERS": "Nächste Erinnerungen",
   "Name": "Name",
   "Name (optional)": "Name (optional)",

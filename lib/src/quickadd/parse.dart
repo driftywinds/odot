@@ -302,11 +302,16 @@ ParseResult parse(String line, ParseContext ctx) {
   // Every energy token leaves the title; the last one is the value (task-energy D4).
   final energies = <({String value, Span span})>[];
   final unmatched = <Unmatched>[];
+  // A now word counts only as the last word of the title (quick-add-now):
+  // `titleEnd` is the last token left as text.
+  ({Span span, int from})? nowHit;
+  var titleEnd = -1;
 
   var i = 0;
   while (i < tokens.length) {
     final tok = tokens[i];
     if (tok.quoted) {
+      titleEnd = i;
       i++;
       continue;
     }
@@ -484,6 +489,17 @@ ParseResult parse(String line, ParseContext ctx) {
         rangeEstimate = (value: tm.rangeMinutes!, span: tSpan);
       i = tm.to;
     } else {
+      final nowN = nowHit != null || ctx.now == null
+          ? 0
+          : wordsAt(tokens, i, dctx, 'nowWords');
+      final nowSpan = nowN != 0 ? _spanOf(line, tokens, i, i + nowN) : null;
+      if (nowSpan != null && !_overlaps(nowSpan, dismissed)) {
+        nowHit = (span: nowSpan, from: i);
+        i += nowN;
+        continue;
+      }
+      // What follows stays text on a line with a time, so it ends the title.
+      titleEnd = i;
       final sm = ctx.sectors && sector == null
           ? _sectorAt(line, tokens, i, ctx, dctx, dismissed)
           : null;
@@ -503,6 +519,14 @@ ParseResult parse(String line, ParseContext ctx) {
       }
     }
   }
+  // A now word as the last title word, on a line with no other date, time or
+  // rule: due today at the current minute.
+  if (nowHit != null &&
+      titleEnd < nowHit.from &&
+      date == null &&
+      time == null &&
+      recurrence == null)
+    time = (value: ctx.now!, date: null, span: nowHit.span);
   // An explicit estimate wins even if it follows the time range.
   estimate ??= rangeEstimate;
   // A sector phrase, like a someday phrase, counts only if the line ends up without a date.

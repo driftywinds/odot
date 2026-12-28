@@ -22,10 +22,16 @@ String occurrenceDateOf(Task series, String today) => series.dueDate ?? today;
 /// The deterministic id of the occurrence record for [date] (Go `sync.NameID`,
 /// the web's `occurrenceId`): sha256 of `occurrence:<seriesId>:<date>` cut to a
 /// version-8 UUID, so every client lands on the same row.
-String occurrenceIdOf(String seriesId, String date) {
-  final bytes = [
-    ...sha256.convert(utf8.encode('occurrence:$seriesId:$date')).bytes,
-  ].sublist(0, 16);
+String occurrenceIdOf(String seriesId, String date) =>
+    _nameId('occurrence', '$seriesId:$date');
+
+/// The id of a series reminder's copy on an occurrence that moved on its own.
+String occurrenceReminderIdOf(String recordId, String reminderId) =>
+    _nameId('occurrence-reminder', '$recordId:$reminderId');
+
+String _nameId(String namespace, String name) {
+  final bytes = [...sha256.convert(utf8.encode('$namespace:$name')).bytes]
+      .sublist(0, 16);
   bytes[6] = (bytes[6] & 0x0f) | 0x80;
   bytes[8] = (bytes[8] & 0x3f) | 0x80;
   final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
@@ -106,9 +112,21 @@ Map<String, Object?> occurrenceFields(
     'estimate_minutes',
     'section_id',
     'energy',
+    'assignee_id',
+    'co_assignees',
+    'span',
+    'day_part',
+    'location',
   ]) {
     if (raw[key] != null) fields[key] = raw[key];
   }
+  // Custom field values: not shown in Odot, but part of the occurrence.
+  for (final entry in raw.entries) {
+    if (entry.key.startsWith('fields.') && entry.value != null)
+      fields[entry.key] = entry.value;
+  }
+  // A habit's day starts with an empty note, as the web's record does.
+  if (raw['habit'] == true) fields.remove('description');
   // A someday start is a value, not a date to move.
   if (raw['start'] == 'someday') fields['start'] = 'someday';
   // A completion can be made by a different person. Never substitute the
@@ -276,6 +294,30 @@ String? currentOccurrence(Task series, List<Task> tasks, String today) {
   if (!budget.except.contains(date) || parsed.rule!.afterCompletion)
     return date;
   return nextFree(rule, date, today, today, budget.taken - 1, budget.except);
+}
+
+/// Where the series goes when its late occurrence moves to another day alone
+/// (OpenTodo #3650): the occurrence that moves and the series' next date. Null
+/// when the usual date change applies: the series is not late, repeats after
+/// completion, or has no next occurrence.
+({String date, String next})? lateOccurrence(
+  Task series,
+  List<Task> tasks,
+  String today,
+) {
+  final due = series.dueDate;
+  if (series.isCompleted || series.isDeleted) return null;
+  if (due == null || due.compareTo(today) >= 0) return null;
+  final rule = rules.parseRule(series.recurrence);
+  if (!rule.ok || rule.rule!.afterCompletion) return null;
+  final date = currentOccurrence(series, tasks, today);
+  if (date == null) return null;
+  final budget = seriesBudget(series, tasks, exceptDate: date);
+  final next = nextFree(series.recurrence, date, today, today, budget.taken, {
+    ...budget.except,
+    date,
+  });
+  return next == null ? null : (date: date, next: next);
 }
 
 /// The next occurrence a person would see after [today], honouring the records

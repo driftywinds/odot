@@ -1,3 +1,4 @@
+import '../data/held_back.dart';
 import '../data/models.dart';
 import '../data/recurrence.dart';
 import '../data/views.dart';
@@ -83,6 +84,7 @@ List<_Candidate> _candidates(
 }) {
   final rows = <_Candidate>[];
   final seen = <String>{};
+  final held = HeldBack(tasks);
   bool finishedToday(Task task) {
     final millis = task.completedAt;
     if (millis == null || task.isDeleted) return false;
@@ -112,7 +114,9 @@ List<_Candidate> _candidates(
       rows.add(_Candidate('Done today', task.dueDate ?? today, task));
       continue;
     }
-    if (task.raw['series_id'] != null) continue;
+    // Any other finished occurrence is history. An open one was moved to a day of
+    // its own and is listed there like a plain task.
+    if (task.raw['series_id'] != null && task.isCompleted) continue;
     // Upcoming offers what is *ahead*, so a repeating task due today is projected to
     // tomorrow. A glance surface needs the occurrence in front of you, so the widget
     // takes the current occurrence when it is due today or already overdue and only
@@ -131,7 +135,7 @@ List<_Candidate> _candidates(
       // A task added from the widget's own "+" often has no date yet; hiding it
       // would make the widget look like the add did nothing. It waits under
       // Anytime at the end, like the Upcoming view.
-      if (inAnytime(task.raw, today)) {
+      if (inAnytime(task.raw, today) && !held.holds(task, today)) {
         rows.add(_Candidate('Anytime', '', task));
       }
       continue;
