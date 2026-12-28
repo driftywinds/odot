@@ -54,7 +54,7 @@ dependencies:
   file_picker: ^13.6.3
   mime: ^2.1.0
   local_auth: ^3.0.4
-  markdown: ^7.3.1
+  markdown: ^7.4.0
   flutter_js: ^0.8.7
 dev_dependencies:
   flutter_test:
