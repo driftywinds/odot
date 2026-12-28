@@ -335,7 +335,10 @@ class _TaskSheetState extends State<TaskSheet> {
       final all = await widget.repo.tasks();
       if (!mounted) return;
       final oldDate = _due?['date']?.toString();
-      if (exceptionDatesOf(widget.task.id, all).contains(date)) {
+      final afterCompletion =
+          rules.parseRule(_recurrence).rule?.afterCompletion ?? false;
+      if (!afterCompletion &&
+          exceptionDatesOf(widget.task.id, all).contains(date)) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(

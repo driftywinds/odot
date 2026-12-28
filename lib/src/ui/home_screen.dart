@@ -560,9 +560,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// the Today card keep following this even while other people's rows are shown.
   bool _isMyTask(Task task) {
     final me = widget.state.account?.userId ?? '';
-    if (me.isEmpty) return true;
-    final assignee = task.raw['assignee_id']?.toString() ?? '';
-    return assignee.isEmpty || assignee == me;
+    return me.isEmpty || !task.assignedToOthersOnly(me);
   }
 
   List<Task> get _visible {

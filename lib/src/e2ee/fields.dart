@@ -3,7 +3,7 @@
 /// dates, priority, recurrence, positions, relations, timestamps.
 ///
 /// Mirrors OpenTodo's generated table (`internal/e2ee/contentfields.go` of the
-/// v1.25.1 server, the web client's `CONTENT_FIELDS`): the entity and field
+/// v1.31.0 server, the web client's `CONTENT_FIELDS`): the entity and field
 /// names are exactly the sync op schema's. A field missing here travels in
 /// plaintext and a field wrongly listed breaks a server feature; keep it
 /// aligned when upstream adds content fields.
@@ -47,6 +47,7 @@ const _byEntity = <String, Set<String>>{
     'priority_name_3',
     'priority_name_4',
     'app_link_schemes',
+    'workspace_priority_names',
     'quick_queries',
     'billing_snippets',
   },

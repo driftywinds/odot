@@ -854,15 +854,22 @@ class Repo {
       return;
     }
 
-    // Already done for this occurrence: nothing to roll.
-    final existing = tasks.where(
-      (t) => t.seriesId == task.id && t.occurrenceDate == date,
+    // Already done for this occurrence: nothing to roll. A completion-relative
+    // series can still stand on a recorded date, and has to roll from there; the
+    // stored row says so, as the tapped one may be older.
+    final alreadyDone = tasks.any(
+      (t) =>
+          t.seriesId == task.id &&
+          t.occurrenceDate == date &&
+          !t.isDeleted &&
+          t.isCompleted,
     );
-    for (final record in existing) {
-      if (!record.isDeleted && record.isCompleted) {
-        odotLog('complete: ${task.id} $date already done, not rolling again');
-        return;
-      }
+    final standsHere =
+        repeatsAfterCompletion(task) &&
+        tasks.any((t) => t.id == task.id && t.dueDate == date);
+    if (alreadyDone && !standsHere) {
+      odotLog('complete: ${task.id} $date already done, not rolling again');
+      return;
     }
 
     final budget = seriesBudget(task, tasks, exceptDate: date);
@@ -905,7 +912,10 @@ class Repo {
     // The record id is derived from series and date, so an earlier undo left this
     // same row tombstoned; ticking again must clear that, not write around it.
     fields['deleted_at'] = null;
-    await db.putFields('task', recordId, fields, ts, engine.device);
+    // Skipping a date that is already done moves on without undoing the record.
+    if (!skipped || !alreadyDone) {
+      await db.putFields('task', recordId, fields, ts, engine.device);
+    }
     await db.putFields(
       'task',
       task.id,

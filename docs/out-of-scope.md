@@ -121,8 +121,8 @@ Odot supports the primitive, server-backed sharing that is useful for tasks:
   expiry) and single-task pages (view, reply or tick, expiry).
 - **Shared-project activity** and per-task change history.
 - **Assignment-aware personal views** — personal lists hide tasks assigned to
-  someone else and can opt into showing them (`assignee_id` /
-  `today_assignees`).
+  someone else and can opt into showing them (`assignee_id`,
+  `co_assignees` / `today_assignees`).
 
 Shared projects are never end-to-end encrypted, and an account with encryption
 enabled cannot share a new personal project. Group grants are read-only in
@@ -132,8 +132,8 @@ Odot; managing groups and grants remains a server/web-app job.
 
 - **Task assignment as a workflow** — an assignee picker, assignee rows, an
   **Assigned to me** view, assignment from quick add, assignment notifications
-  and take-turns rotation. Reading `assignee_id` for the personal-view filter
-  above is the only support Odot keeps.
+  and take-turns rotation. Reading `assignee_id` and `co_assignees` for the
+  personal-view filter above is the only support Odot keeps.
 - **Comments** — task and note comment threads, replies, reactions, `@mentions`
   and note-passage anchors. Comment data is already accepted by the replica and
   covered by the E2EE table; Odot will not surface it.

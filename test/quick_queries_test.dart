@@ -144,6 +144,29 @@ void main() {
     expect(compile('due after 2026-12-31 & no deadline')!(sample), isTrue);
     expect(compile('due=tomorrow')!(Task('blank', {})), isFalse);
   });
+  test('assignment terms count everyone on the task', () {
+    final shared = Task('s', {
+      'assignee_id': 'a',
+      'co_assignees': ['me', 'a'],
+    });
+    expect(shared.assignees, ['a', 'me']);
+    expect(compile('assigned:me')!(shared), isTrue);
+    final coOnly = Task('c', {
+      'co_assignees': ['b'],
+    });
+    expect(compile('assigned')!(coOnly), isTrue);
+    expect(compile('unassigned')!(coOnly), isFalse);
+    expect(compile('assigned:me')!(coOnly), isFalse);
+    expect(
+      compile('unassigned')!(Task('n', {'co_assignees': <String>[]})),
+      isTrue,
+    );
+    // Upstream's people.vectors.json, othersOnly.
+    expect(shared.assignedToOthersOnly('me'), isFalse);
+    expect(shared.assignedToOthersOnly('z'), isTrue);
+    expect(coOnly.assignedToOthersOnly('me'), isTrue);
+    expect(Task('n', {}).assignedToOthersOnly('me'), isFalse);
+  });
   test(
     'queries default to open rows unless a term mentions completion state',
     () {
