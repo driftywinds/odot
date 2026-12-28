@@ -1,5 +1,17 @@
 # Work log
 
+## 2026-12-28 — Odot 1.9.17 stable
+
+After the owner confirmed dev3 works on their phone, bumped pubspec to
+1.9.17+17. Only the version and work log differ from dev3. The
+[release workflow](https://github.com/driftywinds/odot/actions/runs/52300369092)
+ran with diagnostics off at bcc318b. Verified the tag and downloaded all four
+APKs and the AAB to check them against SHA256SUMS. Published the notes, which
+cover everything since 1.9.16, and promoted
+[v1.9.17](https://github.com/driftywinds/odot/releases/tag/v1.9.17) at the
+owner's request. GitHub confirmed Latest and stable. Uploading the AAB to Play
+remains with the owner.
+
 ## 2026-12-28 — Launch without waiting for the server
 
 The owner's dev2 launch sat on the start-up spinner for a long time and opened
