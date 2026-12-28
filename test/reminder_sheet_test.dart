@@ -164,6 +164,15 @@ void main() {
         ),
         isTrue,
       );
+      final moved = Task('m', {
+        ...record('2026-11-26', done: false).raw,
+        'due': {'date': '2026-11-30'},
+      });
+      expect(
+        reminderStillOpen([series, moved], series, '2026-11-26'),
+        isFalse,
+        reason: 'it has a reminder on its new day',
+      );
     });
   });
 

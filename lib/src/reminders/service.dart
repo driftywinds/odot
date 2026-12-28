@@ -896,7 +896,7 @@ DateTime? snoozeTarget(String actionId, DateTime now, String reminderTime) {
 }
 
 /// Whether the reminder for [task] on [day] still has something to act on: the task exists and is not
-/// done, and for a repeating task that occurrence has no record of its own (done, skipped or moved). Pure, so it is testable.
+/// done, and for a repeating task that occurrence was not done, skipped or moved to another day. Pure, so it is testable.
 bool reminderStillOpen(List<Task> tasks, Task? task, String day) {
   if (task == null || task.isDeleted || task.isCompleted) return false;
   if (day.isEmpty) return true;
@@ -905,6 +905,7 @@ bool reminderStillOpen(List<Task> tasks, Task? task, String day) {
   return !tasks.any(
     (t) =>
         !t.isDeleted &&
+        (t.isCompleted || t.isMovedOccurrence) &&
         t.raw['series_id']?.toString() == task.id &&
         t.raw['occurrence_date']?.toString() == day,
   );
