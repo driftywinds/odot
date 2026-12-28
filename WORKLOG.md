@@ -14,6 +14,13 @@ code is older than dev2.
   replica and encryption key stay, as before.
 - A late answer is dropped once the account has signed out.
 
+Merged [#70](https://github.com/driftywinds/odot/pull/70) at ae3a7a7 after CI
+passed analysis and 952 tests with one skipped. Published
+[v1.9.17-dev3](https://github.com/driftywinds/odot/releases/tag/v1.9.17-dev3)
+via the [workflow](https://github.com/driftywinds/odot/actions/runs/52297184708).
+Verified the tag, notes, prerelease flag and ARM64 checksum. Latest is still
+v1.9.16. Launch time on the owner's device remains to be confirmed.
+
 ## 2026-12-28 — OpenTodo 1.31 follow-ups
 
 Fixed the three follow-ups from the 1.31.0 review.
